@@ -24,12 +24,32 @@ graphical or web interfaces. See `docs/requirements.md`.
 
 ## Installation and usage
 
-Not available yet. Instructions will be added as features are built.
+PennyTrack has no user-facing features yet.
+
+### Development setup
+
+Requires Python 3.11 or newer.
+
+```bash
+git clone https://github.com/<your-username>/pennytrack.git
+cd pennytrack
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-dev.txt
+```
+
+### Checks
+
+```bash
+pytest
+ruff check .
+ruff format --check .
+```
 
 ## Roadmap
 
-1. Repository foundation (current)
-2. Tooling and CI
+1. Repository foundation
+2. Tooling and CI (current)
 3. Expense model and validation
 4. JSON storage
 5. Services
@@ -43,4 +63,5 @@ Not available yet. Instructions will be added as features are built.
 
 ## Licence
 
-Released under the MIT Licence. See [LICENSE](LICENSE).
+No licence has been chosen. All rights are reserved by the author; the code is
+published for viewing only.
