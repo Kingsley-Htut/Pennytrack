@@ -1,2 +1,46 @@
-# Pennytrack
-PennyTrack is a Python-based personal expense management application that allows users to record, edit, delete, search, filter and analyse their expenses through a command-line interface. 
+# PennyTrack
+
+A local-first personal expense tracker for the command line, written in Python.
+
+> **Status:** Early development. Nothing is implemented yet. See the roadmap below.
+
+## Goals
+
+PennyTrack lets you record, search, filter and summarise personal expenses, with
+data stored locally on your own machine. It is also a learning project that
+aims to demonstrate clean, tested and documented Python.
+
+## Planned features (v1.0)
+
+- Add, view, edit and delete expenses
+- Default and custom categories
+- Search, filter (date, category, amount) and sort
+- Reports: totals, averages, category and monthly summaries
+- Local JSON storage and CSV export
+- Exact money handling with `Decimal`
+
+Out of scope for v1.0: bank integrations, cloud sync, currency conversion,
+graphical or web interfaces. See `docs/requirements.md`.
+
+## Installation and usage
+
+Not available yet. Instructions will be added as features are built.
+
+## Roadmap
+
+1. Repository foundation (current)
+2. Tooling and CI
+3. Expense model and validation
+4. JSON storage
+5. Services
+6. Command-line interface
+7. Search, filter and sort
+8. Reports
+9. CSV export
+10. Hardening
+11. Documentation
+12. Release v1.0.0
+
+## Licence
+
+Released under the MIT Licence. See [LICENSE](LICENSE).
