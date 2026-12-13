@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import Protocol
 
-from pennytrack.models import Expense, next_expense_id
+from pennytrack.models import Expense, id_number, next_expense_id
 from pennytrack.validation import (
     ValidationError,
     ensure_date,
@@ -54,10 +54,6 @@ def _find_index(expenses: list[Expense], expense_id: str) -> int:
         if expense.id == expense_id:
             return index
     raise ExpenseNotFoundError(f"No expense with ID {expense_id}.")
-
-
-def _id_number(expense: Expense) -> int:
-    return int(expense.id.removeprefix("EXP-"))
 
 
 def search_expenses(expenses: Iterable[Expense], query: str) -> list[Expense]:
@@ -134,7 +130,7 @@ def sort_expenses(
         )
     # Python's sort is stable, even with reverse=True: equal keys keep their
     # existing order. Sorting by ID first therefore fixes the tie-break.
-    by_id = sorted(expenses, key=_id_number)
+    by_id = sorted(expenses, key=id_number)
     return sorted(by_id, key=key, reverse=descending)
 
 
