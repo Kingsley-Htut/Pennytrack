@@ -2,7 +2,7 @@
 
 A local-first personal expense tracker for the command line, written in Python.
 
-> **Status:** Early development. You can add, view, edit, delete, search, filter and sort expenses; reports and CSV export are still to come. See the roadmap below.
+> **Status:** Early development. You can add, view, edit, delete, search, filter and sort expenses; view reports, and CSV export is still to come. See the roadmap below.
 
 ## Goals
 
@@ -30,7 +30,7 @@ PennyTrack runs in the terminal and shows a numbered menu:
 python -m pennytrack
 ```
 
-The menu offers: add an expense, view all, view one by ID, search / filter / sort, edit and delete (delete asks for confirmation). Searching matches ID, description or category ignoring case. Filters are optional and combine: date range, category and minimum / maximum amount, with inclusive bounds. Press Enter to skip any question.
+The menu offers: add an expense, view all, view one by ID, search / filter / sort, edit and delete (delete asks for confirmation). Searching matches ID, description or category ignoring case. Filters are optional and combine: date range, category and minimum / maximum amount, with inclusive bounds. The report option shows the number of expenses, the total, average, smallest and largest amount, then totals by category (ignoring case) and by month, optionally for a date range. Averages are rounded half-up to two decimal places. Press Enter to skip any question.
 Use `--data-file` to keep experimental data away from your real data:
 
 ```bash
@@ -69,8 +69,8 @@ ruff format --check .
 4. JSON storage
 5. Services
 6. Command-line interface
-7. Search, filter and sort (current)
-8. Reports
+7. Search, filter and sort
+8. Reports (current)
 9. CSV export
 10. Hardening
 11. Documentation
