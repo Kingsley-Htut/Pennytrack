@@ -2,7 +2,7 @@
 
 A local-first personal expense tracker for the command line, written in Python.
 
-> **Status:** Early development. Nothing is implemented yet. See the roadmap below.
+> **Status:** Early development. You can add and view expenses; editing, search, reports and export are still to come. See the roadmap below.
 
 ## Goals
 
@@ -24,7 +24,22 @@ graphical or web interfaces. See `docs/requirements.md`.
 
 ## Installation and usage
 
-PennyTrack has no user-facing features yet.
+PennyTrack runs in the terminal and shows a numbered menu:
+
+```bash
+python -m pennytrack
+```
+
+Currently you can add an expense, view all expenses and view one by ID.
+Use `--data-file` to keep experimental data away from your real data:
+
+```bash
+python -m pennytrack --data-file demo.json
+```
+
+By default, data is stored **unencrypted** in `~/.pennytrack/expenses.json`
+(on Windows, `C:\Users\<you>\.pennytrack\expenses.json`). If that file is
+corrupt, PennyTrack refuses to start and leaves it untouched.
 
 ### Development setup
 
@@ -52,8 +67,8 @@ ruff format --check .
 2. Tooling and CI
 3. Expense model and validation
 4. JSON storage
-5. Services (current)
-6. Command-line interface
+5. Services
+6. Command-line interface (current)
 7. Search, filter and sort
 8. Reports
 9. CSV export
