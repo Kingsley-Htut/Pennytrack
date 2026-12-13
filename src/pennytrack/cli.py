@@ -13,7 +13,7 @@ from typing import TypeVar
 
 from pennytrack import __version__
 from pennytrack.models import Expense
-from pennytrack.services import ExpenseNotFoundError, ExpenseService
+from pennytrack.services import SORT_FIELDS, ExpenseNotFoundError, ExpenseService
 from pennytrack.storage import JsonExpenseRepository, StorageError
 from pennytrack.validation import (
     ValidationError,
@@ -29,10 +29,15 @@ Menu
   1. Add expense
   2. View all expenses
   3. View expense by ID
-  4. Quit (or q)"""
+  4. Search, filter and sort
+  5. Edit expense
+  6. Delete expense
+  7. Quit (or q)"""
 
 _HEADERS = ("ID", "Date", "Amount", "Category", "Description")
 _AMOUNT_COLUMN = 2
+_ORDERS = ("asc", "desc")
+_YES = {"y", "yes"}
 
 
 def format_expenses(expenses: Sequence[Expense]) -> str:
@@ -70,6 +75,50 @@ def format_expense_detail(expense: Expense) -> str:
     )
 
 
+def _optional(parse: Callable[[str], T]) -> Callable[[str], T | None]:
+    """Wrap a parser so a blank answer means "skip" (None)."""
+
+    def parse_or_skip(raw: str) -> T | None:
+        if not raw.strip():
+            return None
+        return parse(raw)
+
+    return parse_or_skip
+
+
+def _parse_choice(raw: str, options: Sequence[str], default: str) -> str:
+    text = raw.strip().casefold()
+    if not text:
+        return default
+    if text in options:
+        return text
+    raise ValidationError(f"Choose one of: {', '.join(options)}.")
+
+
+def _category_parser(categories: list[str]) -> Callable[[str], str]:
+    """Return a parser for a category given as a menu number or a name."""
+
+    def parse(raw: str) -> str:
+        text = raw.strip()
+        # isascii() matters: str.isdigit() is also True for characters
+        # such as superscript 2, which int() cannot convert.
+        if text.isascii() and text.isdigit():
+            number = int(text)
+            if 1 <= number <= len(categories):
+                return categories[number - 1]
+            raise ValidationError(
+                f"Choose a number from 1 to {len(categories)}, "
+                "or type a new category name."
+            )
+        name = require_text(raw, "Category")
+        for existing in categories:
+            if existing.casefold() == name.casefold():
+                return existing
+        return name
+
+    return parse
+
+
 class Cli:
     """An interactive menu that drives an ExpenseService.
 
@@ -92,6 +141,9 @@ class Cli:
             "1": self._add,
             "2": self._view_all,
             "3": self._view_one,
+            "4": self._find,
+            "5": self._edit,
+            "6": self._delete,
         }
 
     def run(self) -> None:
@@ -101,11 +153,11 @@ class Cli:
             while True:
                 self._output(MENU)
                 choice = self._input("Choose an option: ").strip().lower()
-                if choice in {"4", "q"}:
+                if choice in {"7", "q"}:
                     break
                 action = self._actions.get(choice)
                 if action is None:
-                    self._output("Unknown option. Enter a number from 1 to 4.")
+                    self._output("Unknown option. Enter a number from 1 to 7.")
                     continue
                 try:
                     action()
@@ -129,30 +181,19 @@ class Cli:
             return self._today()
         return parse_date(raw)
 
-    def _choose_category(self, categories: list[str]) -> str:
+    def _show_categories(self, categories: list[str]) -> None:
         self._output("Categories:")
         for number, name in enumerate(categories, start=1):
             self._output(f"  {number}. {name}")
 
-        def parse(raw: str) -> str:
-            text = raw.strip()
-            # isascii() matters: str.isdigit() is also True for characters
-            # such as superscript 2, which int() cannot convert.
-            if text.isascii() and text.isdigit():
-                number = int(text)
-                if 1 <= number <= len(categories):
-                    return categories[number - 1]
-                raise ValidationError(
-                    f"Choose a number from 1 to {len(categories)}, "
-                    "or type a new category name."
-                )
-            name = require_text(raw, "Category")
-            for existing in categories:
-                if existing.casefold() == name.casefold():
-                    return existing
-            return name
+    def _choose_category(self, categories: list[str]) -> str:
+        self._show_categories(categories)
+        return self._ask(
+            "Category (number or new name): ", _category_parser(categories)
+        )
 
-        return self._ask("Category (number or new name): ", parse)
+    def _ask_expense_id(self) -> str:
+        return self._input("Expense ID: ").strip().upper()
 
     def _add(self) -> None:
         # Load categories first: if storage is unreadable we fail before the
@@ -170,18 +211,117 @@ class Cli:
         expense = self._service.add_expense(expense_date, amount, category, description)
         self._output(f"Added {expense.id}.")
 
+    def _show_expenses(self, expenses: list[Expense], noun: str) -> None:
+        count = len(expenses)
+        self._output(format_expenses(expenses))
+        self._output(f"{count} {noun}{'s' if count != 1 else ''}.")
+
     def _view_all(self) -> None:
         expenses = self._service.list_expenses()
         if not expenses:
             self._output("No expenses recorded yet.")
             return
-        self._output(format_expenses(expenses))
-        count = len(expenses)
-        self._output(f"{count} expense{'s' if count != 1 else ''}.")
+        self._show_expenses(expenses, "expense")
 
     def _view_one(self) -> None:
-        expense_id = self._input("Expense ID: ").strip().upper()
-        self._output(format_expense_detail(self._service.get_expense(expense_id)))
+        expense = self._service.get_expense(self._ask_expense_id())
+        self._output(format_expense_detail(expense))
+
+    def _find(self) -> None:
+        self._output("Search, filter and sort (press Enter to skip a question)")
+        text = self._ask(
+            "Search text (ID, description or category): ",
+            _optional(lambda raw: require_text(raw, "Search text")),
+        )
+        start = self._ask("From date (YYYY-MM-DD): ", _optional(parse_date))
+
+        def parse_end(raw: str) -> datetime.date:
+            end_date = parse_date(raw)
+            if start is not None and end_date < start:
+                raise ValidationError("The 'To' date cannot be before 'From'.")
+            return end_date
+
+        end = self._ask("To date (YYYY-MM-DD): ", _optional(parse_end))
+        category = self._ask(
+            "Category: ", _optional(lambda raw: require_text(raw, "Category"))
+        )
+        min_amount = self._ask("Minimum amount: ", _optional(parse_amount))
+
+        def parse_max(raw: str) -> object:
+            maximum = parse_amount(raw)
+            if min_amount is not None and maximum < min_amount:
+                raise ValidationError("The maximum cannot be below the minimum.")
+            return maximum
+
+        max_amount = self._ask("Maximum amount: ", _optional(parse_max))
+        sort_by = self._ask(
+            f"Sort by ({' or '.join(SORT_FIELDS)}, Enter for date): ",
+            lambda raw: _parse_choice(raw, SORT_FIELDS, "date"),
+        )
+        order = self._ask(
+            f"Order ({' or '.join(_ORDERS)}, Enter for asc): ",
+            lambda raw: _parse_choice(raw, _ORDERS, "asc"),
+        )
+
+        results = self._service.find_expenses(
+            text=text,
+            start=start,
+            end=end,
+            category=category,
+            min_amount=min_amount,
+            max_amount=max_amount,  # type: ignore[arg-type]
+            sort_by=sort_by,
+            descending=order == "desc",
+        )
+        if not results:
+            self._output("No matching expenses.")
+            return
+        self._show_expenses(results, "matching expense")
+
+    def _edit(self) -> None:
+        current = self._service.get_expense(self._ask_expense_id())
+        self._output(format_expense_detail(current))
+        self._output("Press Enter to keep a value.")
+        new_date = self._ask(
+            f"Date [{current.date.isoformat()}]: ", _optional(parse_date)
+        )
+        new_amount = self._ask(f"Amount [{current.amount}]: ", _optional(parse_amount))
+        categories = self._service.list_categories()
+        self._show_categories(categories)
+        new_category = self._ask(
+            f"Category [{current.category}] (number or new name): ",
+            _optional(_category_parser(categories)),
+        )
+        new_description = self._ask(
+            "Description: ",
+            _optional(lambda raw: require_text(raw, "Description")),
+        )
+        if (new_date, new_amount, new_category, new_description) == (
+            None,
+            None,
+            None,
+            None,
+        ):
+            self._output("No changes made.")
+            return
+        updated = self._service.update_expense(
+            current.id,
+            expense_date=new_date,
+            amount=new_amount,
+            category=new_category,
+            description=new_description,
+        )
+        self._output(f"Updated {updated.id}.")
+
+    def _delete(self) -> None:
+        expense = self._service.get_expense(self._ask_expense_id())
+        self._output(format_expense_detail(expense))
+        answer = self._input("Delete this expense? Type 'yes' to confirm: ")
+        if answer.strip().casefold() not in _YES:
+            self._output("Cancelled. Nothing was deleted.")
+            return
+        self._service.delete_expense(expense.id)
+        self._output(f"Deleted {expense.id}.")
 
 
 def build_parser() -> argparse.ArgumentParser:
