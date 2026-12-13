@@ -24,8 +24,10 @@ class Script:
     def __init__(self, *answers: str) -> None:
         self._answers = list(answers)
         self.lines: list[str] = []
+        self.prompts: list[str] = []
 
     def read(self, prompt: str) -> str:
+        self.prompts.append(prompt)
         if not self._answers:
             raise EOFError  # ends the session, so a test can never hang
         return self._answers.pop(0)
@@ -110,7 +112,7 @@ def test_format_expense_detail_shows_every_field() -> None:
 # --- Menu and exiting ---
 
 
-@pytest.mark.parametrize("answer", ["8", "q", "Q", " 8 "])
+@pytest.mark.parametrize("answer", ["9", "q", "Q", " 9 "])
 def test_quit_options_exit_cleanly(service: ExpenseService, answer: str) -> None:
     script = run_cli(service, answer)
     assert script.lines[-1] == "Goodbye."
@@ -132,7 +134,7 @@ def test_ctrl_c_exits_cleanly(service: ExpenseService) -> None:
 def test_unknown_options_are_reported_and_menu_continues(
     service: ExpenseService,
 ) -> None:
-    script = run_cli(service, "9", "", "banana", "8")
+    script = run_cli(service, "99", "", "banana", "9")
     assert script.output.count("Unknown option") == 3
     assert script.lines[-1] == "Goodbye."
 
@@ -141,7 +143,7 @@ def test_unknown_options_are_reported_and_menu_continues(
 
 
 def test_add_expense_saves_and_confirms(service: ExpenseService) -> None:
-    script = run_cli(service, "1", "2026-12-10", "45.9", FOOD, "Weekly groceries", "8")
+    script = run_cli(service, "1", "2026-12-10", "45.9", FOOD, "Weekly groceries", "9")
     assert "Added EXP-0001." in script.output
     [expense] = service.list_expenses()
     assert expense.date == datetime.date(2026, 12, 10)
@@ -151,13 +153,13 @@ def test_add_expense_saves_and_confirms(service: ExpenseService) -> None:
 
 
 def test_add_lists_the_available_categories(service: ExpenseService) -> None:
-    script = run_cli(service, "1", "2026-12-10", "5", FOOD, "Lunch", "8")
+    script = run_cli(service, "1", "2026-12-10", "5", FOOD, "Lunch", "9")
     for name in DEFAULT_CATEGORIES:
         assert name in script.output
 
 
 def test_blank_date_means_today(service: ExpenseService) -> None:
-    run_cli(service, "1", "", "5", FOOD, "Lunch", "8", today=datetime.date(2026, 1, 2))
+    run_cli(service, "1", "", "5", FOOD, "Lunch", "9", today=datetime.date(2026, 1, 2))
     assert service.list_expenses()[0].date == datetime.date(2026, 1, 2)
 
 
@@ -178,7 +180,7 @@ def test_invalid_answers_reprompt_only_that_field(service: ExpenseService) -> No
         "",  # blank descriptions
         "   ",
         "Lunch",
-        "8",
+        "9",
     )
     assert script.output.count("Invalid input") == 9
     [expense] = service.list_expenses()
@@ -198,7 +200,7 @@ def test_nothing_is_saved_if_input_ends_mid_form(
 
 
 def test_new_category_names_are_accepted(service: ExpenseService) -> None:
-    run_cli(service, "1", "2026-12-10", "5", "Pets", "Dog food", "8")
+    run_cli(service, "1", "2026-12-10", "5", "Pets", "Dog food", "9")
     assert service.list_expenses()[0].category == "Pets"
     assert "Pets" in service.list_categories()
 
@@ -211,7 +213,7 @@ def test_typed_category_matches_existing_ignoring_case(
         "1", "2026-12-10", "5", "Pets", "Dog food",
         "1", "2026-12-11", "6", "pets", "Cat food",
         "1", "2026-12-12", "9", "food", "Lunch",
-        "8",
+        "9",
     )  # fmt: skip
     categories = [e.category for e in service.list_expenses()]
     assert categories == ["Pets", "Pets", "Food"]
@@ -222,7 +224,7 @@ def test_added_expenses_get_sequential_ids(service: ExpenseService) -> None:
         service,
         "1", "2026-12-10", "5", FOOD, "One",
         "1", "2026-12-11", "6", FOOD, "Two",
-        "8",
+        "9",
     )  # fmt: skip
     assert [e.id for e in service.list_expenses()] == ["EXP-0001", "EXP-0002"]
 
@@ -231,14 +233,14 @@ def test_added_expenses_get_sequential_ids(service: ExpenseService) -> None:
 
 
 def test_view_all_when_empty(service: ExpenseService) -> None:
-    script = run_cli(service, "2", "8")
+    script = run_cli(service, "2", "9")
     assert "No expenses recorded yet." in script.output
 
 
 def test_view_all_shows_table_and_count(service: ExpenseService) -> None:
     add_sample(service)
     add_sample(service, "Coffee")
-    script = run_cli(service, "2", "8")
+    script = run_cli(service, "2", "9")
     assert "EXP-0001" in script.output
     assert "Coffee" in script.output
     assert "2 expenses." in script.output
@@ -246,32 +248,32 @@ def test_view_all_shows_table_and_count(service: ExpenseService) -> None:
 
 def test_view_all_uses_singular_for_one_expense(service: ExpenseService) -> None:
     add_sample(service)
-    assert "1 expense." in run_cli(service, "2", "8").output
+    assert "1 expense." in run_cli(service, "2", "9").output
 
 
 def test_view_one_shows_details(service: ExpenseService) -> None:
     add_sample(service)
-    script = run_cli(service, "3", "EXP-0001", "8")
+    script = run_cli(service, "3", "EXP-0001", "9")
     assert "Description: Weekly groceries" in script.output
     assert "Amount:      45.90" in script.output
 
 
 def test_view_one_accepts_lowercase_ids(service: ExpenseService) -> None:
     add_sample(service)
-    assert "Weekly groceries" in run_cli(service, "3", " exp-0001 ", "8").output
+    assert "Weekly groceries" in run_cli(service, "3", " exp-0001 ", "9").output
 
 
 def test_view_unknown_id_reports_error_and_continues(
     service: ExpenseService,
 ) -> None:
-    script = run_cli(service, "3", "EXP-0099", "8")
+    script = run_cli(service, "3", "EXP-0099", "9")
     assert "Error: No expense with ID EXP-0099." in script.output
     assert script.output.count("Menu") == 2
 
 
 @pytest.mark.parametrize("bad_id", ["banana", "", "EXP-1"])
 def test_view_malformed_id_reports_error(service: ExpenseService, bad_id: str) -> None:
-    script = run_cli(service, "3", bad_id, "8")
+    script = run_cli(service, "3", bad_id, "9")
     assert "Error: ID must look like EXP-0001" in script.output
     assert script.lines[-1] == "Goodbye."
 
@@ -283,7 +285,7 @@ def test_corrupt_file_during_session_is_reported_not_modified(
     service: ExpenseService, data_path: Path
 ) -> None:
     data_path.write_text("{ broken", encoding="utf-8")
-    script = run_cli(service, "2", "8")
+    script = run_cli(service, "2", "9")
     assert "Error:" in script.output
     assert "not valid JSON" in script.output
     assert script.lines[-1] == "Goodbye."
@@ -294,9 +296,9 @@ def test_add_fails_before_prompting_when_storage_is_corrupt(
     service: ExpenseService, data_path: Path
 ) -> None:
     data_path.write_text("{ broken", encoding="utf-8")
-    script = run_cli(service, "1", "8")
+    script = run_cli(service, "1", "9")
     assert "Error:" in script.output
-    assert "Invalid input" not in script.output  # "8" was read as a menu choice
+    assert "Invalid input" not in script.output  # "9" was read as a menu choice
     assert data_path.read_text(encoding="utf-8") == "{ broken"
 
 
@@ -336,12 +338,12 @@ def run_app(data_path: Path, typed: str) -> subprocess.CompletedProcess[str]:
 
 
 def test_python_dash_m_runs_end_to_end_and_persists(data_path: Path) -> None:
-    first = run_app(data_path, "1\n2026-12-10\n45.9\nFood\nGroceries\n8\n")
+    first = run_app(data_path, "1\n2026-12-10\n45.9\nFood\nGroceries\n9\n")
     assert first.returncode == 0
     assert "Added EXP-0001." in first.stdout
     assert "Data file:" in first.stdout
 
-    second = run_app(data_path, "2\n8\n")
+    second = run_app(data_path, "2\n9\n")
     assert second.returncode == 0
     assert "EXP-0001" in second.stdout
     assert "45.90" in second.stdout
@@ -354,7 +356,7 @@ TRANSPORT = str(sorted(DEFAULT_CATEGORIES, key=str.casefold).index("Transport") 
 
 
 def test_menu_lists_the_new_options(service: ExpenseService) -> None:
-    output = run_cli(service, "8").output
+    output = run_cli(service, "9").output
     assert "Search, filter and sort" in output
     assert "Edit expense" in output
     assert "Delete expense" in output
@@ -366,7 +368,7 @@ def test_menu_lists_the_new_options(service: ExpenseService) -> None:
 def test_edit_changes_only_the_fields_given(service: ExpenseService) -> None:
     add_sample(service)
     original = service.list_expenses()[0]
-    script = run_cli(service, "5", "exp-0001", "", "60", "", "", "8")
+    script = run_cli(service, "5", "exp-0001", "", "60", "", "", "9")
     assert "Updated EXP-0001." in script.output
     [edited] = service.list_expenses()
     assert edited.amount == Decimal("60.00")
@@ -377,7 +379,7 @@ def test_edit_changes_only_the_fields_given(service: ExpenseService) -> None:
 
 def test_edit_can_change_every_field(service: ExpenseService) -> None:
     add_sample(service)
-    run_cli(service, "5", "EXP-0001", "2026-01-02", "12.5", "Pets", "Dog food", "8")
+    run_cli(service, "5", "EXP-0001", "2026-01-02", "12.5", "Pets", "Dog food", "9")
     [edited] = service.list_expenses()
     assert edited.date == datetime.date(2026, 1, 2)
     assert edited.amount == Decimal("12.50")
@@ -387,14 +389,14 @@ def test_edit_can_change_every_field(service: ExpenseService) -> None:
 
 def test_edit_shows_the_current_values(service: ExpenseService) -> None:
     add_sample(service)
-    script = run_cli(service, "5", "EXP-0001", "", "", "", "", "8")
+    script = run_cli(service, "5", "EXP-0001", "", "", "", "", "9")
     assert "Weekly groceries" in script.output
 
 
 def test_edit_with_no_changes_saves_nothing(service: ExpenseService) -> None:
     add_sample(service)
     original = service.list_expenses()
-    script = run_cli(service, "5", "EXP-0001", "", "", "", "", "8")
+    script = run_cli(service, "5", "EXP-0001", "", "", "", "", "9")
     assert "No changes made." in script.output
     assert service.list_expenses() == original
 
@@ -402,7 +404,7 @@ def test_edit_with_no_changes_saves_nothing(service: ExpenseService) -> None:
 @pytest.mark.parametrize("answer", [TRANSPORT, "transport"])
 def test_edit_category_by_number_or_name(service: ExpenseService, answer: str) -> None:
     add_sample(service)
-    run_cli(service, "5", "EXP-0001", "", "", answer, "", "8")
+    run_cli(service, "5", "EXP-0001", "", "", answer, "", "9")
     assert service.list_expenses()[0].category == "Transport"
 
 
@@ -414,7 +416,7 @@ def test_edit_reprompts_only_the_invalid_field(service: ExpenseService) -> None:
         "bad", "2026-03-04",  # date
         "abc", "0", "7.25",  # amount
         "", "",  # category and description kept
-        "8",
+        "9",
     )  # fmt: skip
     assert script.output.count("Invalid input") == 3
     [edited] = service.list_expenses()
@@ -427,7 +429,7 @@ def test_edit_reprompts_only_the_invalid_field(service: ExpenseService) -> None:
 def test_edit_unknown_id_reports_error_and_continues(
     service: ExpenseService,
 ) -> None:
-    script = run_cli(service, "5", "EXP-0099", "8")
+    script = run_cli(service, "5", "EXP-0099", "9")
     assert "Error: No expense with ID EXP-0099." in script.output
     assert script.lines[-1] == "Goodbye."
 
@@ -448,7 +450,7 @@ def test_delete_with_confirmation_removes_the_expense(
     service: ExpenseService, answer: str
 ) -> None:
     add_sample(service)
-    script = run_cli(service, "6", "EXP-0001", answer, "8")
+    script = run_cli(service, "6", "EXP-0001", answer, "9")
     assert "Deleted EXP-0001." in script.output
     assert service.list_expenses() == []
 
@@ -458,27 +460,27 @@ def test_delete_without_clear_confirmation_cancels(
     service: ExpenseService, answer: str
 ) -> None:
     add_sample(service)
-    script = run_cli(service, "6", "EXP-0001", answer, "8")
+    script = run_cli(service, "6", "EXP-0001", answer, "9")
     assert "Cancelled. Nothing was deleted." in script.output
     assert len(service.list_expenses()) == 1
 
 
 def test_delete_shows_the_expense_before_asking(service: ExpenseService) -> None:
     add_sample(service)
-    script = run_cli(service, "6", "EXP-0001", "no", "8")
+    script = run_cli(service, "6", "EXP-0001", "no", "9")
     assert "Weekly groceries" in script.output
 
 
 def test_delete_removes_only_the_chosen_expense(service: ExpenseService) -> None:
     add_sample(service, "First")
     add_sample(service, "Second")
-    run_cli(service, "6", "EXP-0002", "yes", "8")
+    run_cli(service, "6", "EXP-0002", "yes", "9")
     assert [e.description for e in service.list_expenses()] == ["First"]
 
 
 def test_delete_unknown_id_reports_error(service: ExpenseService) -> None:
     add_sample(service)
-    script = run_cli(service, "6", "EXP-0099", "8")
+    script = run_cli(service, "6", "EXP-0099", "9")
     assert "Error: No expense with ID EXP-0099." in script.output
     assert len(service.list_expenses()) == 1
 
@@ -515,7 +517,7 @@ def find_answers(
     sort_by: str = "",
     order: str = "",
 ) -> list[str]:
-    return ["4", text, start, end, category, low, high, sort_by, order, "8"]
+    return ["4", text, start, end, category, low, high, sort_by, order, "9"]
 
 
 def test_find_with_no_criteria_lists_everything_by_date(
@@ -588,7 +590,7 @@ def test_find_reprompts_only_the_invalid_field(service: ExpenseService) -> None:
         "",  # maximum
         "colour", "date",  # sort by
         "up", "desc",  # order
-        "8",
+        "9",
     )  # fmt: skip
     assert script.output.count("Invalid input") == 5
     assert "2 matching expenses." in script.output
@@ -602,7 +604,7 @@ def test_find_rejects_a_maximum_below_the_minimum(service: ExpenseService) -> No
         "50",  # minimum
         "10", "100",  # maximum (first is below the minimum)
         "", "",  # sort by, order
-        "8",
+        "9",
     )  # fmt: skip
     assert script.output.count("Invalid input") == 1
     assert "1 matching expense." in script.output
@@ -624,7 +626,7 @@ from pennytrack.reporting import GroupTotal, summarise  # noqa: E402
 
 
 def test_menu_lists_reports(service: ExpenseService) -> None:
-    assert "Reports" in run_cli(service, "8").output
+    assert "Reports" in run_cli(service, "9").output
 
 
 def test_format_group_totals_builds_an_aligned_table() -> None:
@@ -663,7 +665,7 @@ def test_report_shows_summary_categories_and_months(
     service: ExpenseService,
 ) -> None:
     seed_for_find(service)
-    output = run_cli(service, "7", "", "", "8").output
+    output = run_cli(service, "7", "", "", "9").output
     assert "Expenses: 4" in output
     assert "Total:    138.50" in output
     assert "Average:  34.63" in output  # 34.625 rounds half-up
@@ -680,14 +682,14 @@ def test_report_lists_categories_largest_total_first(
     service: ExpenseService,
 ) -> None:
     seed_for_find(service)
-    output = run_cli(service, "7", "", "", "8").output
+    output = run_cli(service, "7", "", "", "9").output
     positions = [output.index(name) for name in ("Housing", "Food", "Transport")]
     assert positions == sorted(positions)
 
 
 def test_report_for_a_date_range(service: ExpenseService) -> None:
     seed_for_find(service)
-    output = run_cli(service, "7", "2026-02-01", "2026-02-28", "8").output
+    output = run_cli(service, "7", "2026-02-01", "2026-02-28", "9").output
     assert "Expenses: 2" in output
     assert "Total:    28.50" in output
     assert "2026-02" in output
@@ -696,20 +698,20 @@ def test_report_for_a_date_range(service: ExpenseService) -> None:
 
 
 def test_report_with_no_expenses(service: ExpenseService) -> None:
-    output = run_cli(service, "7", "", "", "8").output
+    output = run_cli(service, "7", "", "", "9").output
     assert "No expenses to report." in output
     assert "None" not in output
 
 
 def test_report_with_no_expenses_in_range(service: ExpenseService) -> None:
     seed_for_find(service)
-    output = run_cli(service, "7", "2030-01-01", "2030-12-31", "8").output
+    output = run_cli(service, "7", "2030-01-01", "2030-12-31", "9").output
     assert "No expenses to report." in output
 
 
 def test_report_reprompts_when_to_is_before_from(service: ExpenseService) -> None:
     seed_for_find(service)
-    script = run_cli(service, "7", "2026-02-01", "2026-01-01", "2026-02-28", "8")
+    script = run_cli(service, "7", "2026-02-01", "2026-01-01", "2026-02-28", "9")
     assert script.output.count("Invalid input") == 1
     assert "Expenses: 2" in script.output
 
@@ -719,7 +721,7 @@ def test_report_never_changes_stored_data(
 ) -> None:
     seed_for_find(service)
     before = data_path.read_bytes()
-    run_cli(service, "7", "", "", "8")
+    run_cli(service, "7", "", "", "9")
     assert data_path.read_bytes() == before
 
 
@@ -727,7 +729,192 @@ def test_report_reports_corrupt_storage_and_continues(
     service: ExpenseService, data_path: Path
 ) -> None:
     data_path.write_text("{ broken", encoding="utf-8")
-    script = run_cli(service, "7", "", "", "8")
+    script = run_cli(service, "7", "", "", "9")
+    assert "Error:" in script.output
+    assert script.lines[-1] == "Goodbye."
+    assert data_path.read_text(encoding="utf-8") == "{ broken"
+
+
+# --- Export ---
+
+HEADER = "id,date,amount,category,description"
+
+
+def export_lines(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8-sig").splitlines()
+
+
+def test_menu_lists_export(service: ExpenseService) -> None:
+    assert "Export to CSV" in run_cli(service, "9").output
+
+
+def test_export_all_expenses(service: ExpenseService, tmp_path: Path) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    script = run_cli(service, "8", "", "", str(out), "9")
+    assert "Exported 4 expenses to" in script.output
+    lines = export_lines(out)
+    assert lines[0] == HEADER
+    assert [line.split(",")[0] for line in lines[1:]] == [
+        "EXP-0001",
+        "EXP-0002",
+        "EXP-0003",
+        "EXP-0004",
+    ]
+    assert lines[1] == "EXP-0001,2026-01-15,10.00,Food,Weekly groceries"
+
+
+def test_export_a_date_range(service: ExpenseService, tmp_path: Path) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    script = run_cli(service, "8", "2026-02-01", "2026-02-28", str(out), "9")
+    assert "Exported 2 expenses to" in script.output
+    assert [line.split(",")[0] for line in export_lines(out)[1:]] == [
+        "EXP-0002",
+        "EXP-0003",
+    ]
+
+
+def test_export_uses_singular_for_one_expense(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    script = run_cli(service, "8", "2026-03-01", "2026-03-31", str(out), "9")
+    assert "Exported 1 expense to" in script.output
+
+
+def test_blank_file_name_uses_the_default_in_the_current_folder(
+    service: ExpenseService, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_for_find(service)
+    monkeypatch.chdir(tmp_path)
+    run_cli(service, "8", "", "", "", "9")
+    assert (tmp_path / "pennytrack-export.csv").exists()
+
+
+def test_missing_extension_is_added(service: ExpenseService, tmp_path: Path) -> None:
+    seed_for_find(service)
+    run_cli(service, "8", "", "", str(tmp_path / "report"), "9")
+    assert (tmp_path / "report.csv").exists()
+
+
+def test_quoted_paths_are_accepted(service: ExpenseService, tmp_path: Path) -> None:
+    seed_for_find(service)
+    out = tmp_path / "my report.csv"
+    run_cli(service, "8", "", "", f'"{out}"', "9")
+    assert out.exists()
+
+
+def test_bad_file_names_reprompt_only_that_question(
+    service: ExpenseService, tmp_path: Path, data_path: Path
+) -> None:
+    seed_for_find(service)
+    before = data_path.read_bytes()
+    out = tmp_path / "out.csv"
+    script = run_cli(service, "8", "", "", "notes.txt", "expenses.json", str(out), "9")
+    assert script.output.count("Invalid input") == 2
+    assert out.exists()
+    assert data_path.read_bytes() == before
+
+
+def test_export_reprompts_when_to_is_before_from(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    script = run_cli(
+        service, "8", "2026-02-01", "2026-01-01", "2026-02-28", str(out), "9"
+    )
+    assert script.output.count("Invalid input") == 1
+    assert "Exported 2 expenses to" in script.output
+
+
+def test_existing_file_is_overwritten_after_confirmation(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    out.write_text("old", encoding="utf-8")
+    script = run_cli(service, "8", "", "", str(out), "YES", "9")
+    assert any("already exists" in p for p in script.prompts)
+    assert "Exported 4 expenses to" in script.output
+    assert export_lines(out)[0] == HEADER
+
+
+@pytest.mark.parametrize("answer", ["", "no", "maybe"])
+def test_existing_file_is_kept_without_clear_confirmation(
+    service: ExpenseService, tmp_path: Path, answer: str
+) -> None:
+    seed_for_find(service)
+    out = tmp_path / "out.csv"
+    out.write_text("old", encoding="utf-8")
+    script = run_cli(service, "8", "", "", str(out), answer, "9")
+    assert "Cancelled. Nothing was exported." in script.output
+    assert out.read_text(encoding="utf-8") == "old"
+
+
+def test_no_expenses_means_nothing_to_export(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    script = run_cli(service, "8", "", "", "9")
+    assert "No expenses to export." in script.output
+    assert list(tmp_path.glob("*.csv")) == []
+
+
+def test_no_expenses_in_range_means_nothing_to_export(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    script = run_cli(service, "8", "2030-01-01", "2030-12-31", "9")
+    assert "No expenses to export." in script.output
+    assert list(tmp_path.glob("*.csv")) == []
+
+
+def test_missing_folder_is_reported_and_not_created(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    script = run_cli(service, "8", "", "", str(tmp_path / "nope" / "out.csv"), "9")
+    assert "Error: Folder does not exist" in script.output
+    assert script.lines[-1] == "Goodbye."
+    assert not (tmp_path / "nope").exists()
+
+
+def test_exporting_to_a_folder_is_reported(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    folder = tmp_path / "folder.csv"
+    folder.mkdir()
+    script = run_cli(service, "8", "", "", str(folder), "9")
+    assert "is a folder" in script.output
+    assert script.lines[-1] == "Goodbye."
+
+
+def test_abandoning_export_at_the_file_name_writes_nothing(
+    service: ExpenseService, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    script = run_cli(service, "8", "", "")  # input then ends
+    assert script.lines[-1] == "Goodbye."
+    assert list(tmp_path.glob("*.csv")) == []
+
+
+def test_export_never_changes_stored_data(
+    service: ExpenseService, data_path: Path, tmp_path: Path
+) -> None:
+    seed_for_find(service)
+    before = data_path.read_bytes()
+    run_cli(service, "8", "", "", str(tmp_path / "out.csv"), "9")
+    assert data_path.read_bytes() == before
+
+
+def test_export_reports_corrupt_storage_and_continues(
+    service: ExpenseService, data_path: Path
+) -> None:
+    data_path.write_text("{ broken", encoding="utf-8")
+    script = run_cli(service, "8", "", "", "9")
     assert "Error:" in script.output
     assert script.lines[-1] == "Goodbye."
     assert data_path.read_text(encoding="utf-8") == "{ broken"

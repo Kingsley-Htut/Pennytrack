@@ -1,8 +1,8 @@
 """Command-line interface for PennyTrack.
 
 This module only talks to the user. Validation rules live in validation.py,
-use cases in services.py and calculations in reporting.py, so nothing here
-reads or writes files directly.
+use cases in services.py, calculations in reporting.py and file output in
+export.py, so nothing here reads or writes files directly.
 """
 
 import argparse
@@ -14,6 +14,13 @@ from pathlib import Path
 from typing import TypeVar
 
 from pennytrack import __version__
+from pennytrack.export import (
+    DEFAULT_EXPORT_NAME,
+    ExportError,
+    ExportFileExistsError,
+    export_expenses,
+    resolve_export_path,
+)
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -42,12 +49,19 @@ Menu
   5. Edit expense
   6. Delete expense
   7. Reports
-  8. Quit (or q)"""
+  8. Export to CSV
+  9. Quit (or q)"""
 
 _HEADERS = ("ID", "Date", "Amount", "Category", "Description")
 _AMOUNT_COLUMN = 2
 _ORDERS = ("asc", "desc")
 _YES = {"y", "yes"}
+_HANDLED_ERRORS = (
+    ValidationError,
+    ExpenseNotFoundError,
+    StorageError,
+    ExportError,
+)
 
 
 def format_expenses(expenses: Sequence[Expense]) -> str:
@@ -142,6 +156,11 @@ def _parse_choice(raw: str, options: Sequence[str], default: str) -> str:
     raise ValidationError(f"Choose one of: {', '.join(options)}.")
 
 
+def _parse_export_path(raw: str) -> Path:
+    """A blank answer means the default export file name."""
+    return resolve_export_path(raw if raw.strip() else DEFAULT_EXPORT_NAME)
+
+
 def _category_parser(categories: list[str]) -> Callable[[str], str]:
     """Return a parser for a category given as a menu number or a name."""
 
@@ -192,6 +211,7 @@ class Cli:
             "5": self._edit,
             "6": self._delete,
             "7": self._report,
+            "8": self._export,
         }
 
     def run(self) -> None:
@@ -201,15 +221,15 @@ class Cli:
             while True:
                 self._output(MENU)
                 choice = self._input("Choose an option: ").strip().lower()
-                if choice in {"8", "q"}:
+                if choice in {"9", "q"}:
                     break
                 action = self._actions.get(choice)
                 if action is None:
-                    self._output("Unknown option. Enter a number from 1 to 8.")
+                    self._output("Unknown option. Enter a number from 1 to 9.")
                     continue
                 try:
                     action()
-                except (ValidationError, ExpenseNotFoundError, StorageError) as exc:
+                except _HANDLED_ERRORS as exc:
                     self._output(f"Error: {exc}")
         except (EOFError, KeyboardInterrupt):
             self._output("")
@@ -393,6 +413,25 @@ class Cli:
         self._output("")
         self._output("By month")
         self._output(format_group_totals("Month", totals_by_month(expenses)))
+
+    def _export(self) -> None:
+        self._output("Export to CSV (press Enter to skip a question)")
+        start, end = self._ask_date_range()
+        expenses = self._service.find_expenses(start=start, end=end)
+        if not expenses:
+            self._output("No expenses to export.")
+            return
+        path = self._ask(f"File name [{DEFAULT_EXPORT_NAME}]: ", _parse_export_path)
+        try:
+            count = export_expenses(path, expenses)
+        except ExportFileExistsError:
+            answer = self._input(f"{path} already exists. Type 'yes' to overwrite: ")
+            if answer.strip().casefold() not in _YES:
+                self._output("Cancelled. Nothing was exported.")
+                return
+            count = export_expenses(path, expenses, overwrite=True)
+        noun = "expense" if count == 1 else "expenses"
+        self._output(f"Exported {count} {noun} to {path.resolve()}.")
 
 
 def build_parser() -> argparse.ArgumentParser:
