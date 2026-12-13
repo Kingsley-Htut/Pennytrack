@@ -32,6 +32,8 @@ A single person tracking their own spending on their own computer.
 - `amount`: `Decimal`, greater than zero, stored as a decimal string
 - `category`, `description`: non-empty after trimming
 - Money never uses `float`.
+- Totals are exact; averages are rounded half-up to two decimal places.
+- Reports group categories ignoring case.
 - One configurable currency; no conversion.
 - Categories: a built-in default list plus any category already used by an expense. There is no separate category store in v1.0.
 

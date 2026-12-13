@@ -1,18 +1,27 @@
 """Command-line interface for PennyTrack.
 
-This module only talks to the user. Validation rules live in validation.py and
-use cases in services.py, so nothing here reads or writes files directly.
+This module only talks to the user. Validation rules live in validation.py,
+use cases in services.py and calculations in reporting.py, so nothing here
+reads or writes files directly.
 """
 
 import argparse
 import datetime
 import sys
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import TypeVar
 
 from pennytrack import __version__
 from pennytrack.models import Expense
+from pennytrack.reporting import (
+    GroupTotal,
+    Summary,
+    summarise,
+    totals_by_category,
+    totals_by_month,
+)
 from pennytrack.services import SORT_FIELDS, ExpenseNotFoundError, ExpenseService
 from pennytrack.storage import JsonExpenseRepository, StorageError
 from pennytrack.validation import (
@@ -32,7 +41,8 @@ Menu
   4. Search, filter and sort
   5. Edit expense
   6. Delete expense
-  7. Quit (or q)"""
+  7. Reports
+  8. Quit (or q)"""
 
 _HEADERS = ("ID", "Date", "Amount", "Category", "Description")
 _AMOUNT_COLUMN = 2
@@ -73,6 +83,43 @@ def format_expense_detail(expense: Expense) -> str:
             f"Description: {expense.description}",
         ]
     )
+
+
+def format_summary(summary: Summary) -> str:
+    """Return the headline report figures as labelled lines.
+
+    Only call this for a non-empty summary: the average, smallest and largest
+    amounts are None when there are no expenses.
+    """
+    return "\n".join(
+        [
+            f"Expenses: {summary.count}",
+            f"Total:    {summary.total}",
+            f"Average:  {summary.average}",
+            f"Smallest: {summary.minimum}",
+            f"Largest:  {summary.maximum}",
+        ]
+    )
+
+
+def format_group_totals(heading: str, groups: Sequence[GroupTotal]) -> str:
+    """Return group totals as a table with the given first-column heading."""
+    headers = (heading, "Count", "Total")
+    rows = [(group.label, str(group.count), str(group.total)) for group in groups]
+    widths = [
+        max([len(header), *(len(row[i]) for row in rows)])
+        for i, header in enumerate(headers)
+    ]
+
+    def line(cells: Sequence[str]) -> str:
+        padded = [
+            cell.ljust(width) if index == 0 else cell.rjust(width)
+            for index, (cell, width) in enumerate(zip(cells, widths, strict=True))
+        ]
+        return "  ".join(padded).rstrip()
+
+    rule = "  ".join("-" * width for width in widths)
+    return "\n".join([line(headers), rule, *(line(row) for row in rows)])
 
 
 def _optional(parse: Callable[[str], T]) -> Callable[[str], T | None]:
@@ -144,6 +191,7 @@ class Cli:
             "4": self._find,
             "5": self._edit,
             "6": self._delete,
+            "7": self._report,
         }
 
     def run(self) -> None:
@@ -153,11 +201,11 @@ class Cli:
             while True:
                 self._output(MENU)
                 choice = self._input("Choose an option: ").strip().lower()
-                if choice in {"7", "q"}:
+                if choice in {"8", "q"}:
                     break
                 action = self._actions.get(choice)
                 if action is None:
-                    self._output("Unknown option. Enter a number from 1 to 7.")
+                    self._output("Unknown option. Enter a number from 1 to 8.")
                     continue
                 try:
                     action()
@@ -180,6 +228,21 @@ class Cli:
         if not raw.strip():
             return self._today()
         return parse_date(raw)
+
+    def _ask_date_range(
+        self,
+    ) -> tuple[datetime.date | None, datetime.date | None]:
+        """Ask for an optional From and To date; To cannot be before From."""
+        start = self._ask("From date (YYYY-MM-DD): ", _optional(parse_date))
+
+        def parse_end(raw: str) -> datetime.date:
+            end_date = parse_date(raw)
+            if start is not None and end_date < start:
+                raise ValidationError("The 'To' date cannot be before 'From'.")
+            return end_date
+
+        end = self._ask("To date (YYYY-MM-DD): ", _optional(parse_end))
+        return start, end
 
     def _show_categories(self, categories: list[str]) -> None:
         self._output("Categories:")
@@ -233,21 +296,13 @@ class Cli:
             "Search text (ID, description or category): ",
             _optional(lambda raw: require_text(raw, "Search text")),
         )
-        start = self._ask("From date (YYYY-MM-DD): ", _optional(parse_date))
-
-        def parse_end(raw: str) -> datetime.date:
-            end_date = parse_date(raw)
-            if start is not None and end_date < start:
-                raise ValidationError("The 'To' date cannot be before 'From'.")
-            return end_date
-
-        end = self._ask("To date (YYYY-MM-DD): ", _optional(parse_end))
+        start, end = self._ask_date_range()
         category = self._ask(
             "Category: ", _optional(lambda raw: require_text(raw, "Category"))
         )
         min_amount = self._ask("Minimum amount: ", _optional(parse_amount))
 
-        def parse_max(raw: str) -> object:
+        def parse_max(raw: str) -> Decimal:
             maximum = parse_amount(raw)
             if min_amount is not None and maximum < min_amount:
                 raise ValidationError("The maximum cannot be below the minimum.")
@@ -269,7 +324,7 @@ class Cli:
             end=end,
             category=category,
             min_amount=min_amount,
-            max_amount=max_amount,  # type: ignore[arg-type]
+            max_amount=max_amount,
             sort_by=sort_by,
             descending=order == "desc",
         )
@@ -322,6 +377,22 @@ class Cli:
             return
         self._service.delete_expense(expense.id)
         self._output(f"Deleted {expense.id}.")
+
+    def _report(self) -> None:
+        self._output("Report (press Enter to skip a question)")
+        start, end = self._ask_date_range()
+        expenses = self._service.find_expenses(start=start, end=end)
+        summary = summarise(expenses)
+        if summary.count == 0:
+            self._output("No expenses to report.")
+            return
+        self._output(format_summary(summary))
+        self._output("")
+        self._output("By category")
+        self._output(format_group_totals("Category", totals_by_category(expenses)))
+        self._output("")
+        self._output("By month")
+        self._output(format_group_totals("Month", totals_by_month(expenses)))
 
 
 def build_parser() -> argparse.ArgumentParser:
