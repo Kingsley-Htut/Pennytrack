@@ -1,0 +1,62 @@
+# Testing
+
+## Running the checks
+
+```bash
+python -m pytest              # all tests
+ruff check .                  # lint
+ruff format --check .         # formatting
+```
+
+All three must pass before a pull request is merged. To fix formatting
+automatically, run `ruff format .`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull
+request. It installs `requirements-dev.txt` on Ubuntu with Python 3.11 and
+3.13, then runs `ruff check .`, `ruff format --check .` and `pytest`.
+
+## Test layout
+
+| Test file | Covers |
+|---|---|
+| `tests/test_validation.py` | Amount, date, text and ID parsing and their error cases |
+| `tests/test_models.py` | `Expense` construction, immutability, normalisation and ID generation |
+| `tests/test_storage.py` | JSON load and save, round trips, corrupt files, safe writes |
+| `tests/test_services.py` | Add, get, list, update, delete and categories, including failing saves |
+| `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
+| `tests/test_reporting.py` | Summary, category totals and monthly totals |
+| `tests/test_export.py` | CSV bytes, ordering, formula protection, overwrite and temp-file handling |
+| `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
+| `tests/test_package.py` | The package exposes a version |
+
+## How the tests are written
+
+- **Unit tests** check one function or class at a time with small, made-up
+  expenses.
+- **Service and storage tests** cover whole create, view, edit and delete flows,
+  for example that changes survive recreating the service and that a corrupt
+  data file is never overwritten.
+- **CLI tests** run the `Cli` class with scripted input and captured output, and
+  check prompts, re-prompting, confirmations and what is printed. One test runs
+  `python -m pennytrack` end to end and checks that data persists.
+- **Edge cases** include an empty data set, missing or corrupt files, invalid
+  dates, zero and negative amounts, amounts at and above the
+  maximum, unknown IDs, inclusive date and amount boundaries, and totals that
+  would drift with `float`.
+- **Failure paths** include tests where saving fails, to prove that a failed
+  save changes nothing, and checks that temporary files are cleaned up.
+
+All test data is synthetic. No real financial data is used anywhere.
+
+## Known limitations
+
+- Test coverage is not measured; no coverage tool is configured.
+- The tests check the bytes of the CSV file (byte order mark, CRLF line endings,
+  formula protection). They do not open the file in Excel or LibreOffice, so
+  spreadsheet compatibility needs an occasional manual check.
+- Behaviour that depends on operating-system file permissions can differ
+  between Windows, macOS and Linux. CI runs on Linux only.
+- There are no performance tests. The design assumes thousands of records at
+  most.
