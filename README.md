@@ -136,6 +136,8 @@ push to `main` and every pull request. See [docs/testing.md](docs/testing.md).
 
 ## Known limitations
 
+The full list is in [docs/known_limitations.md](docs/known_limitations.md).
+
 - Interactive only: there are no command-line flags for adding or listing
   expenses, so it cannot be scripted in v1.0.
 - One currency, two decimal places, amounts up to 999,999,999.99. No currency

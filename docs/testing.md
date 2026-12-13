@@ -60,3 +60,17 @@ All test data is synthetic. No real financial data is used anywhere.
   between Windows, macOS and Linux. CI runs on Linux only.
 - There are no performance tests. The design assumes thousands of records at
   most.
+
+## Hardening tests
+
+- `tests/test_integration.py` crosses module boundaries: a full lifecycle
+  across restarts, Ctrl+C during a save, an export and a half-finished form,
+  a data path that is a folder, corrupt data, a complete scripted session of
+  the real program, and a console that cannot encode non-ASCII text.
+- `tests/test_regression.py` pins down specific edge cases: the amount
+  ceiling, exact sums, leap days and year boundaries, consistent handling of
+  upper and lower case, and CSV formula protection.
+
+Ctrl+C is simulated by making `os.fsync` raise `KeyboardInterrupt` part-way
+through a write. The tests then check that the original file is untouched and
+that no temporary files are left behind.
