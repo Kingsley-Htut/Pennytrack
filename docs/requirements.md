@@ -34,6 +34,9 @@ A single person tracking their own spending on their own computer.
 - Money never uses `float`.
 - Totals are exact; averages are rounded half-up to two decimal places.
 - Reports group categories ignoring case.
+- CSV export is UTF-8 with a byte order mark, uses the columns id, date, amount, category and description, and lists expenses by date then ID.
+- CSV text starting with =, +, - or @ is prefixed with an apostrophe so spreadsheets do not run it as a formula.
+- Export only writes files ending in .csv and never overwrites a file without confirmation.
 - One configurable currency; no conversion.
 - Categories: a built-in default list plus any category already used by an expense. There is no separate category store in v1.0.
 
