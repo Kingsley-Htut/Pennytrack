@@ -2,12 +2,16 @@
 
 import re
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 _AMOUNT_PATTERN = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 _DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ID_PATTERN = re.compile(r"EXP-[0-9]{4,}")
 _CENT = Decimal("0.01")
+
+# Decimal arithmetic silently rounds past 28 significant digits. Capping each
+# amount keeps every total, even a sum of millions of expenses, exact.
+MAX_AMOUNT = Decimal("999999999.99")
 
 
 class ValidationError(ValueError):
@@ -15,11 +19,12 @@ class ValidationError(ValueError):
 
 
 def parse_amount(value: str | Decimal) -> Decimal:
-    """Return a positive Decimal with exactly two decimal places.
+    """Return a positive Decimal of at most MAX_AMOUNT, with two decimal places.
 
     Accepts a string such as "45.9" or an existing Decimal. Floats are
     rejected because they cannot represent most decimal amounts exactly.
-    Amounts with more than two decimal places are rejected, not rounded.
+    Amounts with more than two decimal places are rejected, not rounded, and
+    so are amounts above MAX_AMOUNT.
     """
     if isinstance(value, Decimal):
         amount = value
@@ -37,11 +42,10 @@ def parse_amount(value: str | Decimal) -> Decimal:
         raise ValidationError(f"Invalid amount: {value!r}.")
     if amount <= 0:
         raise ValidationError("Amount must be greater than zero.")
+    if amount > MAX_AMOUNT:
+        raise ValidationError(f"Amount cannot be more than {MAX_AMOUNT:,}.")
 
-    try:
-        rounded = amount.quantize(_CENT)
-    except InvalidOperation:
-        raise ValidationError("Amount is too large.") from None
+    rounded = amount.quantize(_CENT)
     if rounded != amount:
         raise ValidationError("Amount cannot have more than 2 decimal places.")
     return rounded

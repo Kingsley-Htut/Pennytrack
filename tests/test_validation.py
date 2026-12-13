@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 
 from pennytrack.validation import (
+    MAX_AMOUNT,
     ValidationError,
     ensure_date,
     parse_amount,
@@ -56,6 +57,19 @@ def test_parse_amount_rejects_invalid_decimal(value: Decimal) -> None:
 
 def test_parse_amount_accepts_decimal() -> None:
     assert parse_amount(Decimal("7.5")) == Decimal("7.50")
+
+
+def test_parse_amount_accepts_the_maximum() -> None:
+    assert parse_amount("999999999.99") == MAX_AMOUNT
+    assert parse_amount(MAX_AMOUNT) == MAX_AMOUNT
+
+
+@pytest.mark.parametrize("raw", ["1000000000", "1000000000.00", "9" * 40])
+def test_parse_amount_rejects_amounts_above_the_maximum(raw: str) -> None:
+    with pytest.raises(ValidationError, match=r"more than 999,999,999\.99"):
+        parse_amount(raw)
+    with pytest.raises(ValidationError, match=r"more than 999,999,999\.99"):
+        parse_amount(Decimal(raw))
 
 
 @pytest.mark.parametrize(
