@@ -13,10 +13,13 @@ from pennytrack.cli import (
     Cli,
     format_expense_detail,
     format_expenses,
+    format_group_totals,
+    format_summary,
     main,
     make_output_safe,
 )
 from pennytrack.models import Expense
+from pennytrack.reporting import GroupTotal, summarise
 from pennytrack.services import DEFAULT_CATEGORIES, ExpenseService
 from pennytrack.storage import JsonExpenseRepository
 
@@ -662,9 +665,6 @@ def test_find_never_changes_stored_data(
 
 
 # --- Reports ---
-
-from pennytrack.cli import format_group_totals, format_summary  # noqa: E402
-from pennytrack.reporting import GroupTotal, summarise  # noqa: E402
 
 
 def test_menu_lists_reports(service: ExpenseService) -> None:
