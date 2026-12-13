@@ -192,6 +192,7 @@ def test_load_rejects_non_utf8_bytes(tmp_path: Path) -> None:
         valid_record(amount="1.005"),
         valid_record(amount=45.9),
         valid_record(amount=45),
+        valid_record(amount="1000000000.00"),
         valid_record(id="bad"),
         valid_record(category="  "),
         valid_record(description=None),

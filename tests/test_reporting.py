@@ -60,6 +60,16 @@ def test_totals_are_exact_where_floats_drift() -> None:
     assert summary.average == Decimal("0.10")
 
 
+def test_totals_stay_exact_at_the_largest_allowed_amounts() -> None:
+    expenses = [
+        make(f"EXP-{n:04d}", D(2026, 1, 1), "999999999.99") for n in range(1, 1001)
+    ]
+    summary = summarise(expenses)
+    assert summary.total == Decimal("999999999990.00")
+    assert summary.average == Decimal("999999999.99")
+    assert totals_by_category(expenses)[0].total == summary.total
+
+
 def test_average_rounds_halves_up() -> None:
     # 0.05 / 2 = 0.025 exactly. Half-up gives 0.03; half-even would give 0.02.
     expenses = [
