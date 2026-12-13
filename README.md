@@ -170,4 +170,4 @@ handled and how to report a vulnerability.
 
 ## Licence
 
-Released under the [MIT Licence](LICENSE).
+No licence has been chosen. All rights are reserved by the author. The code is published for viewing only; you do not have permission to copy, modify or redistribute it without asking.
