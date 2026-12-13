@@ -50,8 +50,8 @@ ruff format --check .
 
 1. Repository foundation
 2. Tooling and CI
-3. Expense model and validation (current)
-4. JSON storage
+3. Expense model and validation
+4. JSON storage (current)
 5. Services
 6. Command-line interface
 7. Search, filter and sort
