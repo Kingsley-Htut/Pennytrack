@@ -9,8 +9,8 @@ Your data stays in a JSON file on your computer: there are no accounts, no
 network access and no third-party runtime dependencies. It is also a learning
 project that aims to show clean, tested and documented Python.
 
-> **Status:** every version 1.0 feature is implemented and tested. The v1.0.0
-> release is waiting on final checks (see the [roadmap](#roadmap)).
+> **Status:** version 1.0.0 is released. See the [changelog](CHANGELOG.md) and
+> the [roadmap](#roadmap).
 
 ## Features
 
@@ -132,6 +132,7 @@ push to `main` and every pull request. See [docs/testing.md](docs/testing.md).
   [0003 Decimal for money](docs/decisions/0003-decimal-for-money.md),
   [0004 CSV export](docs/decisions/0004-csv-export.md)
 - [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md)
 - Sample data: [examples/sample_expenses.json](examples/sample_expenses.json)
 
 ## Known limitations
@@ -155,8 +156,8 @@ The full list is in [docs/known_limitations.md](docs/known_limitations.md).
 | Step | Status |
 |---|---|
 | 1-10: foundation, model, storage, services, CLI, transaction tools, reports, CSV export, hardening | Done |
-| 11: documentation | This branch |
-| 12: release v1.0.0 | Next |
+| 11: documentation | Done |
+| 12: release v1.0.0 | Done |
 
 Ideas for a possible version 2.0, not part of v1.0: budget limits and alerts,
 SQLite storage, chart-based analytics, and a web interface that reuses the
