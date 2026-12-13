@@ -1,4 +1,5 @@
 import datetime
+import io
 import os
 import subprocess
 import sys
@@ -8,7 +9,13 @@ from pathlib import Path
 import pytest
 
 import pennytrack
-from pennytrack.cli import Cli, format_expense_detail, format_expenses, main
+from pennytrack.cli import (
+    Cli,
+    format_expense_detail,
+    format_expenses,
+    main,
+    make_output_safe,
+)
 from pennytrack.models import Expense
 from pennytrack.services import DEFAULT_CATEGORIES, ExpenseService
 from pennytrack.storage import JsonExpenseRepository
@@ -348,6 +355,41 @@ def test_python_dash_m_runs_end_to_end_and_persists(data_path: Path) -> None:
     assert "EXP-0001" in second.stdout
     assert "45.90" in second.stdout
     assert "Groceries" in second.stdout
+
+
+def test_make_output_safe_replaces_unencodable_characters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="cp1252", errors="strict", newline="\n")
+    monkeypatch.setattr(sys, "stdout", stream)
+    with pytest.raises(UnicodeEncodeError):
+        print("caf\u00e9 \u65e5\u672c")  # the crash this guards against
+
+    make_output_safe()
+    print("caf\u00e9 \u65e5\u672c")
+    stream.flush()
+    assert raw.getvalue() == b"caf\xe9 ??\n"
+
+
+def test_unencodable_text_does_not_crash_a_limited_console(data_path: Path) -> None:
+    service = ExpenseService(JsonExpenseRepository(data_path))
+    add_sample(service, "caf\u00e9 \u65e5\u672c")
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252:strict"}
+    result = subprocess.run(
+        [sys.executable, "-m", "pennytrack", "--data-file", str(data_path)],
+        input="2\n9\n",
+        capture_output=True,
+        text=True,
+        encoding="cp1252",
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "Traceback" not in result.stderr
+    assert "caf\xe9 ??" in result.stdout
+    assert "caf\u00e9 \u65e5\u672c" in data_path.read_text(encoding="utf-8")
 
 
 # --- Menu additions ---

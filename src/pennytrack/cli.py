@@ -452,8 +452,24 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def make_output_safe() -> None:
+    """Make printing never fail on text the terminal cannot show.
+
+    A console or redirected stream with a limited encoding (such as cp1252)
+    raises UnicodeEncodeError for characters outside it. Replacing those with
+    "?" keeps the app running. Stored data is never affected.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        # Some streams (or None, when there is no console) cannot be
+        # reconfigured; those are left alone.
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
+    make_output_safe()
     args = build_parser().parse_args(argv)
     repository = JsonExpenseRepository(args.data_file)
     service = ExpenseService(repository)
