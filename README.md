@@ -49,8 +49,8 @@ ruff format --check .
 ## Roadmap
 
 1. Repository foundation
-2. Tooling and CI (current)
-3. Expense model and validation
+2. Tooling and CI
+3. Expense model and validation (current)
 4. JSON storage
 5. Services
 6. Command-line interface
