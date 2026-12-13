@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from pennytrack.models import Expense
+from pennytrack.models import Expense, id_number
 
 _ZERO = Decimal("0.00")
 _CENT = Decimal("0.01")
@@ -38,10 +38,6 @@ class GroupTotal:
     total: Decimal
 
 
-def _id_number(expense: Expense) -> int:
-    return int(expense.id.removeprefix("EXP-"))
-
-
 def summarise(expenses: Iterable[Expense]) -> Summary:
     """Return count, total, average, smallest and largest amount.
 
@@ -66,7 +62,7 @@ def totals_by_category(expenses: Iterable[Expense]) -> list[GroupTotal]:
     labels: dict[str, str] = {}
     counts: dict[str, int] = {}
     totals: dict[str, Decimal] = {}
-    for expense in sorted(expenses, key=_id_number):
+    for expense in sorted(expenses, key=id_number):
         key = expense.category.casefold()
         labels.setdefault(key, expense.category)
         counts[key] = counts.get(key, 0) + 1

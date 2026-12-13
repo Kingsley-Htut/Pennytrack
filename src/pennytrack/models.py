@@ -46,3 +46,11 @@ def next_expense_id(existing_ids: Iterable[str]) -> str:
         default=0,
     )
     return f"EXP-{highest + 1:04d}"
+
+
+def id_number(expense: Expense) -> int:
+    """Return the numeric part of an expense's ID, e.g. 42 for EXP-0042.
+
+    Used as a sort key so IDs order numerically (EXP-9999 before EXP-10000).
+    """
+    return int(expense.id.removeprefix("EXP-"))
