@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "expenses": [
+    {
+      "id": "EXP-0001",
+      "date": "2026-10-03",
+      "amount": "45.90",
+      "category": "Food",
+      "description": "Weekly groceries"
+    },
+    {
+      "id": "EXP-0002",
+      "date": "2026-10-05",
+      "amount": "12.50",
+      "category": "Transport",
+      "description": "Tram top-up"
+    },
+    {
+      "id": "EXP-0003",
+      "date": "2026-10-12",
+      "amount": "1200.00",
+      "category": "Housing",
+      "description": "October rent"
+    },
+    {
+      "id": "EXP-0004",
+      "date": "2026-10-18",
+      "amount": "68.40",
+      "category": "Utilities",
+      "description": "Electricity bill"
+    },
+    {
+      "id": "EXP-0005",
+      "date": "2026-10-22",
+      "amount": "24.00",
+      "category": "Entertainment",
+      "description": "Cinema tickets"
+    },
+    {
+      "id": "EXP-0006",
+      "date": "2026-11-02",
+      "amount": "52.15",
+      "category": "Food",
+      "description": "Weekly groceries"
+    },
+    {
+      "id": "EXP-0007",
+      "date": "2026-11-09",
+      "amount": "1200.00",
+      "category": "Housing",
+      "description": "November rent"
+    },
+    {
+      "id": "EXP-0008",
+      "date": "2026-11-14",
+      "amount": "18.75",
+      "category": "Health",
+      "description": "Pharmacy"
+    },
+    {
+      "id": "EXP-0009",
+      "date": "2026-11-21",
+      "amount": "89.99",
+      "category": "Shopping",
+      "description": "Running shoes"
+    },
+    {
+      "id": "EXP-0010",
+      "date": "2026-11-28",
+      "amount": "9.80",
+      "category": "Food",
+      "description": "Cafe lunch"
+    },
+    {
+      "id": "EXP-0011",
+      "date": "2026-12-01",
+      "amount": "1200.00",
+      "category": "Housing",
+      "description": "December rent"
+    },
+    {
+      "id": "EXP-0012",
+      "date": "2026-12-06",
+      "amount": "37.20",
+      "category": "Transport",
+      "description": "Train fare to airport"
+    },
+    {
+      "id": "EXP-0013",
+      "date": "2026-12-10",
+      "amount": "61.35",
+      "category": "Food",
+      "description": "Weekly groceries"
+    }
+  ]
+}
