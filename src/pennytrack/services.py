@@ -2,12 +2,18 @@
 
 import dataclasses
 import datetime
-from collections.abc import Iterable
+import operator
+from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import Protocol
 
 from pennytrack.models import Expense, next_expense_id
-from pennytrack.validation import ValidationError, validate_expense_id
+from pennytrack.validation import (
+    ValidationError,
+    ensure_date,
+    require_text,
+    validate_expense_id,
+)
 
 DEFAULT_CATEGORIES = (
     "Food",
@@ -19,6 +25,12 @@ DEFAULT_CATEGORIES = (
     "Shopping",
     "Other",
 )
+
+SORT_FIELDS = ("date", "amount")
+_SORT_KEYS: dict[str, Callable[[Expense], object]] = {
+    "date": operator.attrgetter("date"),
+    "amount": operator.attrgetter("amount"),
+}
 
 
 class ExpenseRepository(Protocol):
@@ -42,6 +54,88 @@ def _find_index(expenses: list[Expense], expense_id: str) -> int:
         if expense.id == expense_id:
             return index
     raise ExpenseNotFoundError(f"No expense with ID {expense_id}.")
+
+
+def _id_number(expense: Expense) -> int:
+    return int(expense.id.removeprefix("EXP-"))
+
+
+def search_expenses(expenses: Iterable[Expense], query: str) -> list[Expense]:
+    """Return expenses whose ID, description or category contains the query.
+
+    Matching ignores case. The input is not modified; a new list is returned.
+    """
+    needle = require_text(query, "Search text").casefold()
+    return [
+        expense
+        for expense in expenses
+        if needle in expense.id.casefold()
+        or needle in expense.description.casefold()
+        or needle in expense.category.casefold()
+    ]
+
+
+def _check_amount_bound(value: Decimal | None, name: str) -> None:
+    if value is None:
+        return
+    if not isinstance(value, Decimal) or not value.is_finite():
+        raise ValidationError(f"{name} must be a finite Decimal.")
+
+
+def filter_expenses(
+    expenses: Iterable[Expense],
+    *,
+    start: datetime.date | None = None,
+    end: datetime.date | None = None,
+    category: str | None = None,
+    min_amount: Decimal | None = None,
+    max_amount: Decimal | None = None,
+) -> list[Expense]:
+    """Return expenses matching every given criterion (bounds are inclusive).
+
+    Criteria left as None are ignored. The input is not modified.
+    """
+    if start is not None:
+        ensure_date(start)
+    if end is not None:
+        ensure_date(end)
+    if start is not None and end is not None and start > end:
+        raise ValidationError("The start date cannot be after the end date.")
+    _check_amount_bound(min_amount, "Minimum amount")
+    _check_amount_bound(max_amount, "Maximum amount")
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        raise ValidationError("The minimum amount cannot exceed the maximum.")
+    wanted = None if category is None else require_text(category, "Category")
+    wanted_folded = None if wanted is None else wanted.casefold()
+
+    def keep(expense: Expense) -> bool:
+        return (
+            (start is None or expense.date >= start)
+            and (end is None or expense.date <= end)
+            and (wanted_folded is None or expense.category.casefold() == wanted_folded)
+            and (min_amount is None or expense.amount >= min_amount)
+            and (max_amount is None or expense.amount <= max_amount)
+        )
+
+    return [expense for expense in expenses if keep(expense)]
+
+
+def sort_expenses(
+    expenses: Iterable[Expense], by: str = "date", *, descending: bool = False
+) -> list[Expense]:
+    """Return expenses sorted by "date" or "amount" as a new list.
+
+    Ties are always broken by ID number, ascending, so output is deterministic.
+    """
+    key = _SORT_KEYS.get(by)
+    if key is None:
+        raise ValidationError(
+            f"Sort field must be one of: {', '.join(SORT_FIELDS)} (got {by!r})."
+        )
+    # Python's sort is stable, even with reverse=True: equal keys keep their
+    # existing order. Sorting by ID first therefore fixes the tie-break.
+    by_id = sorted(expenses, key=_id_number)
+    return sorted(by_id, key=key, reverse=descending)
 
 
 class ExpenseService:
@@ -83,6 +177,32 @@ class ExpenseService:
     def list_expenses(self) -> list[Expense]:
         """Return all expenses in stored order, as a new list."""
         return self._load()
+
+    def find_expenses(
+        self,
+        *,
+        text: str | None = None,
+        start: datetime.date | None = None,
+        end: datetime.date | None = None,
+        category: str | None = None,
+        min_amount: Decimal | None = None,
+        max_amount: Decimal | None = None,
+        sort_by: str = "date",
+        descending: bool = False,
+    ) -> list[Expense]:
+        """Search, filter and sort in one step. Stored data is never changed."""
+        results = self._load()
+        if text is not None:
+            results = search_expenses(results, text)
+        results = filter_expenses(
+            results,
+            start=start,
+            end=end,
+            category=category,
+            min_amount=min_amount,
+            max_amount=max_amount,
+        )
+        return sort_expenses(results, sort_by, descending=descending)
 
     def update_expense(
         self,
