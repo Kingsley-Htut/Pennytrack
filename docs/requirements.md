@@ -33,6 +33,7 @@ A single person tracking their own spending on their own computer.
 - `category`, `description`: non-empty after trimming
 - Money never uses `float`.
 - One configurable currency; no conversion.
+- Categories: a built-in default list plus any category already used by an expense. There is no separate category store in v1.0.
 
 ## Non-functional requirements
 
