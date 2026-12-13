@@ -1,82 +1,171 @@
 # PennyTrack
 
+[![CI](https://github.com/Kingsley-Htut/Pennytrack/actions/workflows/ci.yml/badge.svg)](https://github.com/Kingsley-Htut/Pennytrack/actions/workflows/ci.yml)
+
 A local-first personal expense tracker for the command line, written in Python.
 
-> **Status:** Early development. You can add, view, edit, delete, search, filter and sort expenses; view reports and export them to CSV. See the roadmap below.
+PennyTrack lets you record, search, filter and summarise your own spending.
+Your data stays in a JSON file on your computer: there are no accounts, no
+network access and no third-party runtime dependencies. It is also a learning
+project that aims to show clean, tested and documented Python.
 
-## Goals
+> **Status:** every version 1.0 feature is implemented and tested. The v1.0.0
+> release is waiting on final checks (see the [roadmap](#roadmap)).
 
-PennyTrack lets you record, search, filter and summarise personal expenses, with
-data stored locally on your own machine. It is also a learning project that
-aims to demonstrate clean, tested and documented Python.
+## Features
 
-## Planned features (v1.0)
+- Add, view, edit and delete expenses (delete asks for confirmation)
+- Default categories plus your own custom categories
+- Search by ID, description or category
+- Filter by date range, category and minimum / maximum amount
+- Sort by date or amount, ascending or descending
+- Reports: count, total, average, smallest and largest amount, totals by
+  category and totals by month
+- Local JSON storage that survives restarts, with safe writes
+- CSV export of all expenses or a date range, ready for spreadsheets
+- Exact money handling with `Decimal` (never `float`)
 
-- Add, view, edit and delete expenses
-- Default and custom categories
-- Search, filter (date, category, amount) and sort
-- Reports: totals, averages, category and monthly summaries
-- Local JSON storage and CSV export
-- Exact money handling with `Decimal`
+## Requirements
 
-Out of scope for v1.0: bank integrations, cloud sync, currency conversion,
-graphical or web interfaces. See `docs/requirements.md`.
+- Python 3.11 or newer
+- Nothing else: PennyTrack uses only the Python standard library
 
-## Installation and usage
+## Installation
 
-PennyTrack runs in the terminal and shows a numbered menu:
+```bash
+git clone https://github.com/Kingsley-Htut/Pennytrack.git
+cd Pennytrack
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -e .
+```
+
+To work on the code, install the development tools instead:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+## Usage
+
+Start the interactive menu:
 
 ```bash
 python -m pennytrack
 ```
 
-The menu offers: add an expense, view all, view one by ID, search / filter / sort, edit and delete (delete asks for confirmation). Searching matches ID, description or category ignoring case. Filters are optional and combine: date range, category and minimum / maximum amount, with inclusive bounds. The report option shows the number of expenses, the total, average, smallest and largest amount, then totals by category (ignoring case) and by month, optionally for a date range. Averages are rounded half-up to two decimal places. Export writes a CSV file with the columns `id`, `date`, `amount`, `category` and `description`, for all expenses or a date range, oldest first. The default file is `pennytrack-export.csv` in the folder you started PennyTrack from. The file name must end in `.csv`, and PennyTrack asks before overwriting an existing file. If another program such as Excel has the file open, close it and try again. The file is UTF-8 with a byte order mark so Excel reads accented characters correctly. Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so spreadsheets do not run it as a formula. Exports are unencrypted and `.gitignore` excludes `*.csv`. Press Enter to skip any question.
-Use `--data-file` to keep experimental data away from your real data:
-
-```bash
-python -m pennytrack --data-file demo.json
+```text
+Menu
+  1. Add expense
+  2. View all expenses
+  3. View expense by ID
+  4. Search, filter and sort
+  5. Edit expense
+  6. Delete expense
+  7. Reports
+  8. Export to CSV
+  9. Quit (or q)
 ```
 
-By default, data is stored **unencrypted** in `~/.pennytrack/expenses.json`
-(on Windows, `C:\Users\<you>\.pennytrack\expenses.json`). If that file is
-corrupt, PennyTrack refuses to start and leaves it untouched.
-
-### Development setup
-
-Requires Python 3.11 or newer.
+Press Enter to skip any optional question. Other options:
 
 ```bash
-git clone https://github.com/<your-username>/pennytrack.git
-cd pennytrack
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install -r requirements-dev.txt
+python -m pennytrack --data-file demo.json   # use a different data file
+python -m pennytrack --version
 ```
 
-### Checks
+Using `--data-file` is a good way to try the program without touching your
+real data. A worked example is in [docs/demo.md](docs/demo.md), and every menu
+option is explained in the [user guide](docs/user_guide.md).
+
+## Where your data lives
+
+By default expenses are stored in `~/.pennytrack/expenses.json` (on Windows,
+`C:\Users\<you>\.pennytrack\expenses.json`). The file is created the first time
+you save an expense.
+
+**The file is not encrypted and PennyTrack makes no backups.** Anyone who can
+read your user folder can read your expenses. Copy the file to back it up. If
+the file is corrupt, PennyTrack refuses to start and leaves it untouched.
+
+CSV exports are also unencrypted plain text. `.gitignore` excludes `*.csv`,
+`.pennytrack/` and `exports/` so personal data is not committed by accident.
+
+## Architecture overview
+
+PennyTrack is a small layered application: the CLI talks to the user, services
+implement the use cases, a repository handles persistence, and reporting and
+export are separate modules.
+
+| Module | Responsibility |
+|---|---|
+| `cli.py` | Menus, prompts and printed output |
+| `services.py` | Add, get, update, delete, search, filter and sort |
+| `storage.py` | JSON repository: load, save, safe writes |
+| `reporting.py` | Pure report calculations |
+| `export.py` | CSV export |
+| `models.py` | The `Expense` model and ID generation |
+| `validation.py` | Parsing and validation helpers |
+
+See [docs/architecture.md](docs/architecture.md) for details.
+
+## Testing
 
 ```bash
-pytest
+python -m pytest
 ruff check .
 ruff format --check .
 ```
 
+GitHub Actions runs the same three checks on Python 3.11 and 3.13 for every
+push to `main` and every pull request. See [docs/testing.md](docs/testing.md).
+
+## Documentation
+
+- [User guide](docs/user_guide.md) and [demo](docs/demo.md)
+- [Requirements](docs/requirements.md)
+- [Architecture](docs/architecture.md)
+- [Testing](docs/testing.md)
+- [AI-assisted workflow](docs/ai_workflow.md)
+- Architecture decisions: [0001 CLI](docs/decisions/0001-cli-interface.md),
+  [0002 JSON storage](docs/decisions/0002-json-storage.md),
+  [0003 Decimal for money](docs/decisions/0003-decimal-for-money.md),
+  [0004 CSV export](docs/decisions/0004-csv-export.md)
+- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
+- Sample data: [examples/sample_expenses.json](examples/sample_expenses.json)
+
+## Known limitations
+
+- Interactive only: there are no command-line flags for adding or listing
+  expenses, so it cannot be scripted in v1.0.
+- One currency, two decimal places, amounts up to 999,999,999.99. No currency
+  conversion and no currency symbol.
+- Data and exports are unencrypted, and there are no automatic backups.
+- There is no file locking. Do not run two copies against the same data file.
+- A custom category exists only while at least one expense uses it.
+- IDs are one higher than the largest existing number, so deleting the newest
+  expense frees its ID for the next one.
+- There is no way to cancel a form part-way. Quitting during a form discards
+  it, because nothing is saved until the form is complete.
+
 ## Roadmap
 
-1. Repository foundation
-2. Tooling and CI
-3. Expense model and validation
-4. JSON storage
-5. Services
-6. Command-line interface
-7. Search, filter and sort
-8. Reports
-9. CSV export (current)
-10. Hardening
-11. Documentation
-12. Release v1.0.0
+| Step | Status |
+|---|---|
+| 1-10: foundation, model, storage, services, CLI, transaction tools, reports, CSV export, hardening | Done |
+| 11: documentation | This branch |
+| 12: release v1.0.0 | Next |
+
+Ideas for a possible version 2.0, not part of v1.0: budget limits and alerts,
+SQLite storage, chart-based analytics, and a web interface that reuses the
+service layer.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, branch names, commit messages
+and pull request expectations, and [SECURITY.md](SECURITY.md) for how data is
+handled and how to report a vulnerability.
 
 ## Licence
 
-No licence has been chosen. All rights are reserved by the author; the code is
-published for viewing only.
+Released under the [MIT Licence](LICENSE).
