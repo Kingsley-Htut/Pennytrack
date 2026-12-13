@@ -57,3 +57,18 @@ cloud sync, predictive analytics, graphical dashboards, currency conversion.
 
 Detailed per-feature acceptance criteria are written in each feature's issue
 before implementation starts.
+
+## User stories
+
+- As a person tracking my spending, I can add an expense with a date, amount,
+  category and description so that I have a record of it. (FR-01)
+- I can list all my expenses and look one up by ID. (FR-02)
+- I can fix a mistake by editing an expense, and delete one only after
+  confirming. (FR-03)
+- I can pick from sensible categories or create my own. (FR-04)
+- I can search for an expense by ID, description or category. (FR-05)
+- I can narrow the list by date range, category and amount range. (FR-06)
+- I can sort by date or amount, either way round. (FR-07)
+- I can see totals, averages and breakdowns by category and month. (FR-08)
+- I can close the program and find my expenses there next time. (FR-09)
+- I can export my expenses, or a date range, to open in a spreadsheet. (FR-10)
