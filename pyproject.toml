@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=62.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,10 +8,17 @@ dynamic = ["version"]
 description = "Local-first personal expense tracker (Python CLI)"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "Flask>=3.1,<4",  # web framework with Jinja2 templates (ADR 0005)
+    "Flask-WTF>=1.3,<2",  # CSRF protection for state-changing requests
+    "waitress>=3.0,<4",  # pure-Python server for pennytrack serve
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+pennytrack = ["static/**/*", "templates/**/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pennytrack.__version__" }
