@@ -382,8 +382,9 @@ categories, and choosing duplicates row by row on import.
 | Decision | Where it is recorded |
 |----------|----------------------|
 | Web framework, frontend approach and how the CLI is treated: DECIDED (Flask with server-rendered templates; CLI kept) | ADR 0005 (accepted) |
-| How money is stored in SQLite, the schema, the migration strategy, and where categories and settings are stored | ADR 0006 (Step 6) |
-| Chart approach and offline asset handling | ADR 0007 (Step 7) |
+| How money is stored in SQLite, the schema approach and the migration strategy: DECIDED (integer cents; built-in sqlite3 with PRAGMA user_version; forward-only migrations with a backup first; explicit JSON copy command) | ADR 0006 (accepted) |
+| Where categories and settings are stored (table layout) | Step 12 (schema design) |
+| Chart approach and offline asset handling: DECIDED (hand-built inline SVG charts; local static files and system fonts) | ADR 0007 (accepted) |
 | Visual design, paging approach and empty and error states | docs/ui-design.md (Step 9) |
 | What a second run of the 1.0 migration does | Step 14 |
 | Maximum import file size and backup retention | Step 15 |

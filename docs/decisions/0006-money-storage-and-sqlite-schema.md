@@ -1,8 +1,11 @@
-# ADR 0006: Money storage, schema approach and migration strategy for SQLite
+# 0006: Money storage, schema approach and migration strategy for SQLite
 
-- Status: Accepted
-- Date: 2026-12-16
-- Related: ADR 0002 (JSON storage), ADR 0003 (Decimal money), ADR 0005 (web framework and CLI), issue #30
+## Status
+
+Accepted (2026-12-16)
+
+Related: ADR 0002 (JSON storage), ADR 0003 (Decimal money), ADR 0005 (web
+framework and CLI), issue #30.
 
 ## Context
 
