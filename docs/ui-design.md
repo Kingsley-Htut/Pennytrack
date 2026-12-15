@@ -54,16 +54,16 @@ Why this direction:
 
 | Page | Address (proposed) | Question it answers | Main parts |
 |---|---|---|---|
-| Dashboard | `/` | How is this month going? | Month picker, four summary figures, charts, budget progress |
+| Dashboard | `/` | How is this month going? | Month picker, four summary figures, a summary of Approaching and Exceeded budgets, four charts with their date and month controls (FR-19) |
 | Expenses | `/expenses` | What did I spend, and where is that one expense? | Search, filters, sortable table, paging |
 | Add expense | `/expenses/new` | (a form) | Date, amount, category, description |
 | Edit expense | `/expenses/<id>/edit` | (a form) | Same form, filled in |
 | Delete expense | `/expenses/<id>/delete` | Am I sure? | The expense's details, Delete and Cancel |
-| Categories | `/categories` | Which categories exist? | Default and custom categories, add custom (see FR-13) |
-| Budgets | `/budgets` | Am I within my limits? | Overall budget, category budgets, status, edit |
+| Categories | `/categories` | Which categories exist? | Default, custom and in-use categories, sorted ignoring case; add a custom category (FR-13) |
+| Budgets | `/budgets` | Am I within my limits? | Month picker (default: this month); for each budget: category, amount, spent, remaining, percentage used, status; edit |
 | Reports | `/reports` | What are my totals? | Date range, summary, category totals, monthly summaries |
 | Import / Export | `/import-export` | How do I move data in and out? | CSV export, CSV import with preview and error report |
-| Settings | `/settings` | How do I set up the app? | Currency and the other settings in FR-21 |
+| Settings | `/settings` | How do I set up the app? | Currency symbol (display only, default `$`); read-only data folder, database location and version (FR-21) |
 | Error pages | (any address) | What went wrong? | 404 and 500 pages in the same layout |
 
 The addresses are proposals. Steps 18 to 22 confirm them and update this
@@ -340,7 +340,7 @@ request.
 
 ### 6.6 Budget status
 
-Each budget shows a bar, the amounts, the percentage and a status word with a
+Each budget shows a bar, the budget amount, spent, remaining, the percentage and a status word with a
 shape. All levels follow section 5 of the requirements: OK below 80%,
 Approaching from 80% up to and including 100%, Exceeded above 100%.
 
@@ -351,7 +351,7 @@ Approaching from 80% up to and including 100%, Exceeded above 100%.
 | Exceeded | Exceeded | square with a cross | `--color-bad` on `--color-bad-bg` |
 
 The bar is a small SVG made by a pure Python function (ADR 0007), with marks
-at 80% and 100% and a direct label such as "412.50 of 500.00 (82%)". An
+at 80% and 100% and a direct label such as "412.50 of 500.00 (82%), 87.50 left". An
 exceeded bar fills the track and shows a hatched end section, so the overspend
 is visible without colour. The shapes are drawn with `aria-hidden`, because
 the word carries the meaning.
@@ -390,10 +390,10 @@ against FR-19 in Step 24.
 
 | Chart | Form | Why |
 |---|---|---|
-| Spending over time | Column chart | Few points, easy to read exact values |
+| Spending over time | Column chart of monthly totals over a chosen date range | Few points, easy to read exact values |
 | Category breakdown | Horizontal bars, largest first | Long category names fit; easier than a pie chart |
 | Budget progress | Budget bars (section 6.6) | Same component as the Budgets page |
-| Month-by-month comparison | Column chart, one column per month | Direct comparison of totals |
+| Month comparison | Grouped columns: two chosen months, by total and by category (default: this month against last) | Direct comparison of two months |
 
 Rules for every chart:
 
@@ -435,7 +435,7 @@ Plain-text sketches. They fix structure and order, not exact styling.
 | | [table of the same data]    | | [table of the same data]           | |
 | +-----------------------------+ +------------------------------------+ |
 | +-----------------------------+ +------------------------------------+ |
-| | Spending over time          | | Month by month                     | |
+| | Spending over time          | | Compare months                     | |
 | | [columns + data table]      | | [columns + data table]             | |
 | +-----------------------------+ +------------------------------------+ |
 +------------------------------------------------------------------------+
