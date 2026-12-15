@@ -203,9 +203,12 @@ Details are in section 7. In summary:
 
 #### FR-22 JSON API
 
-*Story:* As the web interface, I use one API for everything I show.
+*Story:* As a user or a script, I can use everything the web pages offer
+through a JSON API.
 
-- The web interface uses the JSON API and contains no business rules.
+- The web pages call the services directly. The JSON API is a second thin layer
+  over the same services, so both follow the same rules. Neither contains
+  business rules (ADR 0005).
 - The API covers expenses (including search, filter and sort), categories,
   budgets, reports, CSV import (dry run and apply) and CSV export.
 - Amounts are exchanged as strings, never as JSON numbers.
@@ -214,10 +217,15 @@ Details are in section 7. In summary:
 
 #### FR-23 The 1.0 command-line interface
 
-- Until ADR 0005 decides otherwise, the 1.0 CLI keeps working. If it is kept,
-  it uses the same services and repository as the web application, with no
-  duplicated logic.
-- This requirement is updated if ADR 0005 changes how the CLI is treated.
+- The 1.0 command-line interface is kept (ADR 0005). It offers the 1.0 expense
+  features only. Budgets, CSV import and charts are web-only in 2.0.
+- It uses the same services and the same SQLite repository as the web
+  application, with no duplicated logic.
+- It switches from the JSON file to SQLite only after the migration exists
+  (FR-12). If it finds 1.0 JSON data and no database, it says so and points to
+  the migration instead of showing an empty list.
+- Running `pennytrack` with no subcommand still opens the interactive menu. The
+  web application is started with a new `pennytrack serve` command.
 
 ## 5. Budget and alert rules
 
@@ -373,9 +381,10 @@ categories, and choosing duplicates row by row on import.
 
 | Decision | Where it is recorded |
 |----------|----------------------|
-| Web framework, frontend approach and how the CLI is treated | ADR 0005 (Step 5) |
-| How money is stored in SQLite, the schema, the migration strategy, and where categories and settings are stored | ADR 0006 (Step 6) |
-| Chart approach and offline asset handling | ADR 0007 (Step 7) |
+| Web framework, frontend approach and how the CLI is treated: DECIDED (Flask with server-rendered templates; CLI kept) | ADR 0005 (accepted) |
+| How money is stored in SQLite, the schema approach and the migration strategy: DECIDED (integer cents; built-in sqlite3 with PRAGMA user_version; forward-only migrations with a backup first; explicit JSON copy command) | ADR 0006 (accepted) |
+| Where categories and settings are stored (table layout) | Step 12 (schema design) |
+| Chart approach and offline asset handling: DECIDED (hand-built inline SVG charts; local static files and system fonts) | ADR 0007 (accepted) |
 | Visual design, paging approach and empty and error states | docs/ui-design.md (Step 9) |
 | What a second run of the 1.0 migration does | Step 14 |
 | Maximum import file size and backup retention | Step 15 |
