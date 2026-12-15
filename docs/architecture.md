@@ -1,7 +1,11 @@
 # PennyTrack architecture
 
-This document describes the code as it is today. If it ever disagrees with the
-source, the source is right and this file needs fixing.
+This document has two parts. Every section before "PennyTrack 2.0 design"
+describes the code as it is today (version 1.0, on `main`). If it ever
+disagrees with the source, the source is right and this file needs fixing.
+The last section, "PennyTrack 2.0 design", is a plan, not working code.
+Nothing in it exists until the step named beside it is finished, and that
+step updates this file in the same commit.
 
 ## Layers
 
@@ -134,3 +138,198 @@ Module imports flow one way: `cli` imports `export`, `reporting`, `services`,
 `storage`, `models` and `validation`; `export` imports `services.sort_expenses`;
 `services` and `storage` import `models` and `validation`; `reporting` imports
 `models`; `models` imports `validation`.
+
+## PennyTrack 2.0 design (planned, not yet built)
+
+PennyTrack 2.0 turns the command-line tracker into a local web app: a Python
+backend, a browser UI, local SQLite storage, budgets with alerts, a charts
+dashboard, CSV import and a safe migration of 1.0 JSON data. This section is
+the target design. It follows [the 2.0 requirements](requirements-v2.md) and
+[ADR 0005](decisions/0005-flask-server-rendered-web-app.md),
+[ADR 0006](decisions/0006-money-storage-and-sqlite-schema.md) and
+[ADR 0007](decisions/0007-charts-and-offline-assets.md). Where those documents
+and this section disagree, the ADRs win and this section needs fixing.
+
+### Planned layers
+
+```text
+Browser            HTML pages, CSS, small plain JavaScript where needed
+  |
+  v
+Web layer          page routes (Jinja2 templates)    JSON API routes
+  |                        |                               |
+  |                        '--- both call the same -------'
+  |                                    |
+cli.py (kept) ---------------------+   |
+                                   v   v
+Services           expenses, categories, budgets, CSV import, settings
+  |                uses pure modules: models, validation, reporting,
+  |                budget calculations, SVG chart functions
+  v
+Repository         interface (the port): services depend only on this
+  |
+  v
+SQLite repository  the adapter       --> database file under ~/.pennytrack/
+
+JSON repository    kept only for the one-time 1.0 migration --> expenses.json
+```
+
+The rules that keep the 2.0 layers apart:
+
+- Layers only talk downward. Pure modules depend on nothing above them.
+- Route handlers are thin. They parse and validate input, call a service and
+  shape the response. There is no SQL and no business rule in a route or a
+  template.
+- Page routes call the services directly. The JSON API is a thin second layer
+  over the same services, not a separate code path.
+- The 1.0 CLI stays. It uses the same services and the same SQLite repository
+  as the web app, with no duplicated logic. If it finds JSON data and no
+  database, it warns the user. Running `pennytrack` with no arguments still
+  opens the menu; Step 26 adds `pennytrack serve`.
+- Services receive their repository as a parameter, so tests use fakes or a
+  temporary SQLite database and never touch real data.
+
+### What stays and what changes
+
+| Part | In 2.0 |
+|---|---|
+| `models.py`, `validation.py`, `reporting.py` | Kept. Pure logic is reused as it is, and charts and budgets are built on `reporting.py`. |
+| `services.py` | Same use cases. It will depend on a larger repository interface than today's `load()` and `save()` (Step 11). |
+| `storage.py` | The JSON repository is kept only as the source for the migration (Step 14). |
+| `cli.py` | Kept, on the same services and the SQLite repository. |
+| Expense IDs | Stored as an integer primary key. `EXP-0001` becomes a display format. 1.0 IDs carry over exactly. |
+
+### Money and the database (ADR 0006)
+
+- Money is stored as INTEGER cents, so 12.10 is stored as 1210. Budgets use
+  the same representation.
+- The conversion between `Decimal` and cents happens in one place, the
+  repository boundary, using `Decimal` and integer arithmetic only. A value
+  with more than two decimal places is rejected, not rounded.
+- The 1.0 limits carry over: amount greater than 0 and at most 999,999,999.99,
+  which is 99,999,999,999 cents. A CHECK constraint enforces this in the
+  database as well.
+- The app uses Python's built-in `sqlite3` module with hand-written,
+  parameterised SQL. There is no ORM and no migration library.
+- Multi-statement changes run inside explicit transactions.
+
+### Schema versioning (ADR 0006)
+
+- `PRAGMA user_version` holds the schema version.
+- Migrations are ordered, numbered steps. Each runs in one transaction that
+  also raises `user_version`.
+- An existing database is copied to a backup before it is upgraded.
+- A database that is newer than the app is refused.
+- Migrations only go forward. There are no downgrades.
+- A failed migration leaves both the data and `user_version` unchanged, and a
+  test proves it (Step 12).
+
+### Planned data flows
+
+Adding an expense in the browser:
+
+1. The browser submits the form to a page route.
+2. The route checks the request, parses the fields with the helpers in
+   `validation.py` and calls the expense service.
+3. The service builds a validated `Expense` and asks the repository to store
+   it.
+4. The SQLite repository converts the `Decimal` amount to integer cents and
+   runs a parameterised `INSERT` in a transaction.
+5. The route shows the result, or a clear error with the correct HTTP status.
+
+Budget status for a month:
+
+1. The budget service asks the repository for that month's expenses and the
+   budget amounts in effect for that month.
+2. `reporting.py` totals the spending. Pure budget code compares each total
+   with its budget.
+3. The level is OK below 80% of the budget, Approaching from 80% up to and
+   including 100%, and Exceeded above 100%. The 80% value is one fixed
+   constant, and there is no rollover between months.
+4. Pages show the level as text, never by colour alone.
+
+CSV import:
+
+1. The user uploads a file. The service parses and validates every row.
+2. Any invalid row blocks the whole import, and the report lists each bad row
+   with its number and the reason. There is never a partial silent import.
+3. Duplicates are found by date, amount, category and description (text
+   compared ignoring spaces and case, amounts as exact `Decimal` values),
+   including duplicates inside the file.
+4. The dry-run preview lists and counts the duplicates. They are skipped by
+   default, with one choice to import them all anyway.
+5. When the user confirms, the rows are written in one transaction with new
+   IDs. An `id` column in the file is ignored.
+
+Migrating 1.0 JSON data:
+
+1. The user runs an explicit command. It never runs automatically.
+2. The JSON repository reads `expenses.json`. The JSON file is never changed
+   or deleted.
+3. A backup is made, then everything is written in one all-or-nothing
+   transaction.
+4. The command ends with a verification report comparing the two stores.
+
+### Charts and static files (ADR 0007)
+
+- Charts are hand-built inline SVG, made by small pure Python functions that
+  take data from the existing reporting and budget code. There is no chart
+  library and no matplotlib.
+- Every chart has an SVG title and description, plus an HTML table holding the
+  same data. Meaning never depends on colour alone.
+- All user text that goes into an SVG, such as a category name, is escaped.
+- There are no hover tooltips and no zoom. Values appear as labels and in the
+  table.
+- All assets live in `src/pennytrack/static/` and Flask serves them. The app
+  uses the system font stack. Nothing loads from an external CDN, so the app
+  works offline.
+
+### Local-only and security
+
+- The server binds to 127.0.0.1 by default. Binding to 0.0.0.0 would need an
+  explicit decision and a documented warning.
+- There is no authentication in 2.0. It is a single-user local app, and the
+  documentation says so plainly.
+- All user text is escaped in HTML. State-changing requests will be protected
+  against cross-site request forgery. The mechanism is still open (see below).
+- Step 28 adds a Content-Security-Policy header limited to `'self'`, so the
+  browser enforces the offline rule.
+
+### Planned parts and the step that builds each
+
+| Part | Step |
+|---|---|
+| Repository interface and shared contract tests | 11 |
+| Versioned SQLite schema and migration runner | 12 |
+| SQLite expense repository | 13 |
+| 1.0 JSON to SQLite migration | 14 |
+| CSV import with dry run | 15 |
+| Budget models and pure alert calculations | 16 |
+| Budget persistence and budget services | 17 |
+| Web app skeleton: app factory, configuration, error handling, health check | 18 |
+| Expenses and categories API | 19 |
+| Budgets, reports and import/export API | 20 |
+| Base UI: layout, navigation, design tokens, static files | 21 |
+| Expenses pages | 22 |
+| Budgets page with alerts | 23 |
+| Dashboard and charts | 24 |
+| Import/export pages and settings | 25 |
+| `pennytrack serve` entry point | 26 |
+
+### Decisions still open
+
+| Question | Decided in |
+|---|---|
+| CSRF mechanism, and which server runs the app | Step 10 |
+| Visual design, paging approach, empty and error states | Step 9 |
+| Where categories and settings are stored (table layout) | Step 12 |
+| Meaning of `--data-file` in 2.0, and what a second run of the JSON migration does | Step 14 |
+| Maximum import file size, and backup retention | Step 15 |
+
+### Dependencies in 2.0
+
+- Runtime: Flask (which brings Jinja2), plus whatever Step 10 shows is needed
+  to serve the app. Every new dependency needs a one-line reason and must work
+  on Python 3.11 and 3.13.
+- Development: unchanged, `pytest` and `ruff`.
+- No Node.js and no build step for the frontend.
