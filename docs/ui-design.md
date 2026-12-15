@@ -1,0 +1,605 @@
+# PennyTrack 2.0 UI design
+
+Status: decided on 2026-12-16 (Step 9, issue #32). This is the plan for the
+2.0 interface, not working code. Nothing here exists until Steps 21 to 25
+build it, and each of those steps updates this file in the same commit if the
+build differs from the plan. It follows [the 2.0 requirements](requirements-v2.md)
+and ADRs [0005](decisions/0005-flask-server-rendered-web-app.md) and
+[0007](decisions/0007-charts-and-offline-assets.md). Where they disagree, the
+ADRs win.
+
+## 1. Design direction
+
+The project owner asked for the direction to be chosen from current design
+practice and checked against accessibility rules, so this section records
+what was chosen and why.
+
+- **Mood:** calm, trustworthy and numbers-first. Quiet surfaces, one accent
+  colour, and loud colour only when a budget needs attention.
+- **Theme:** light and dark, following the operating system setting. There is
+  no theme switch in 2.0.
+- **Palette:** "Harbour", a deep teal accent on soft neutral surfaces. Two
+  alternatives, "Ink" and "Graphite", are in section 5.3.
+- **Density:** comfortable. Generous spacing, with tables compact enough to
+  scan about 25 rows on a laptop screen.
+- **Type:** the system font stack from ADR 0007. Amounts use tabular
+  (equal-width) digits so columns of money line up.
+- **Look:** flat. Borders separate areas instead of shadows. No gradients and
+  no decorative images.
+
+Why this direction:
+
+- Finance interfaces that earn trust are described as calm and uncluttered,
+  with clear hierarchy and short text. Dense data should become clear, not
+  impressive.
+- A dashboard should make plain which question it answers. Charts are there to
+  answer questions, not to fill space.
+- A teal accent cannot be mistaken for a status colour. Green, amber and red
+  are reserved for budget levels, so an accent never looks like an alert.
+
+## 2. Principles
+
+1. Each page answers one question (the "question" column in section 3).
+2. Numbers are the main content: large, right-aligned and tabular.
+3. Calm by default. Status colour appears only for budget levels and errors.
+4. Meaning never depends on colour alone. Status always shows text and a
+   shape; charts always have labels, patterns and a table.
+5. Pages work without JavaScript. JavaScript only improves things.
+6. Everything loads from the app itself. No external fonts, scripts, styles or
+   images, so the app works offline.
+7. Colours, sizes and spacing come from tokens only. No raw colour values
+   outside the token file.
+
+## 3. Page map
+
+| Page | Address (proposed) | Question it answers | Main parts |
+|---|---|---|---|
+| Dashboard | `/` | How is this month going? | Month picker, four summary figures, charts, budget progress |
+| Expenses | `/expenses` | What did I spend, and where is that one expense? | Search, filters, sortable table, paging |
+| Add expense | `/expenses/new` | (a form) | Date, amount, category, description |
+| Edit expense | `/expenses/<id>/edit` | (a form) | Same form, filled in |
+| Delete expense | `/expenses/<id>/delete` | Am I sure? | The expense's details, Delete and Cancel |
+| Categories | `/categories` | Which categories exist? | Default and custom categories, add custom (see FR-13) |
+| Budgets | `/budgets` | Am I within my limits? | Overall budget, category budgets, status, edit |
+| Reports | `/reports` | What are my totals? | Date range, summary, category totals, monthly summaries |
+| Import / Export | `/import-export` | How do I move data in and out? | CSV export, CSV import with preview and error report |
+| Settings | `/settings` | How do I set up the app? | Currency and the other settings in FR-21 |
+| Error pages | (any address) | What went wrong? | 404 and 500 pages in the same layout |
+
+The addresses are proposals. Steps 18 to 22 confirm them and update this
+table. The JSON API (FR-22) lives under `/api/` and is separate from these
+pages.
+
+Navigation order: Dashboard, Expenses, Budgets, Reports, Categories,
+Import / Export, Settings. "Add expense" is a primary button in the header on
+every page, because it is the most frequent action.
+
+## 4. Layout and responsive behaviour
+
+- **Width:** content has a maximum width of 72rem and is centred.
+- **Breakpoints:** narrow is below 40rem, medium is 40rem up to 64rem, wide is
+  64rem and above. Layout is written mobile-first.
+- **Navigation:** on wide screens, a top bar with all links. Below 64rem, the
+  links sit inside a `<details>` "Menu" disclosure, which works with the
+  keyboard and without JavaScript.
+- **Skip link:** the first focusable element on every page is "Skip to main
+  content".
+- **Grid:** the dashboard shows one column on narrow screens and two columns
+  from medium width.
+- **Tables:** data tables sit in a horizontally scrolling wrapper that is
+  keyboard focusable and labelled. Tables are the only parts allowed to scroll
+  sideways. Everything else reflows down to 320 CSS pixels wide and at 200%
+  zoom.
+- **Touch targets:** buttons, links in lists and form controls are at least
+  2.75rem (44px) tall.
+- **Print:** a small print stylesheet hides navigation and forms so Reports
+  print cleanly. The page's own text and tables print as they are.
+- **Motion:** none required. Any transition is turned off under
+  `prefers-reduced-motion`.
+
+## 5. Design tokens
+
+All tokens are CSS custom properties defined in
+`src/pennytrack/static/css/tokens.css` (built in Step 21). Components use
+tokens only. Dark values replace light values under
+`prefers-color-scheme: dark`.
+
+### 5.1 Colour tokens (Harbour)
+
+```css
+:root {
+  color-scheme: light dark;
+  --color-bg: #f6f8f8;
+  --color-surface: #ffffff;
+  --color-text: #16282a;
+  --color-text-muted: #46585a;
+  --color-border: #d5dede;
+  --color-border-ui: #6f8284;
+  --color-accent: #0b6b6f;
+  --color-on-accent: #ffffff;
+  --color-link: #0b6b6f;
+  --color-focus: #0b3fa8;
+  --color-ok: #1b6a3c;
+  --color-ok-bg: #e4f3ea;
+  --color-warn: #8a5300;
+  --color-warn-bg: #fbefd9;
+  --color-bad: #b3261e;
+  --color-bad-bg: #fbe4e2;
+  --chart-1: #0072b2;
+  --chart-2: #c04a00;
+  --chart-3: #00785a;
+  --chart-4: #8a4a9e;
+  --chart-5: #9a6200;
+  --chart-6: #5c6b73;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0e1a1c;
+    --color-surface: #162427;
+    --color-text: #e8f0f0;
+    --color-text-muted: #a8babb;
+    --color-border: #2c4044;
+    --color-border-ui: #6f8a8c;
+    --color-accent: #4dc1c6;
+    --color-on-accent: #08181a;
+    --color-link: #4dc1c6;
+    --color-focus: #8fb4ff;
+    --color-ok: #6fd39a;
+    --color-ok-bg: #14301f;
+    --color-warn: #f0b04a;
+    --color-warn-bg: #33270e;
+    --color-bad: #ff8a80;
+    --color-bad-bg: #3a1816;
+    --chart-1: #5db8f0;
+    --chart-2: #ff8a4c;
+    --chart-3: #3fd0a0;
+    --chart-4: #d69ae6;
+    --chart-5: #f0b04a;
+    --chart-6: #a9b7be;
+  }
+}
+```
+
+`--color-border` is decorative (card edges, row dividers) and is not required
+to meet 3:1. `--color-border-ui` is for input borders and other controls, and
+it does meet 3:1. Hover and pressed colours are added in Step 21 and checked
+the same way. They must also change something other than colour, such as an
+underline or a border.
+
+### 5.2 Measured contrast (Harbour)
+
+Ratios were computed with the WCAG relative-luminance formula, not estimated.
+Step 21 repeats the check against the real stylesheet.
+
+| Pair | Needed | Light | Dark |
+|---|---|---|---|
+| Text on page background | 4.5 | 14.37 | 15.34 |
+| Muted text on surface | 4.5 | 7.49 | 7.91 |
+| Link and accent text on surface | 4.5 | 6.27 | 7.42 |
+| Text on accent buttons | 4.5 | 6.27 | 8.44 |
+| Input border on page background | 3.0 | 3.79 | 4.81 |
+| Focus ring on page background | 3.0 | 8.60 | 8.57 |
+| OK text on OK tint | 4.5 | 5.77 | 7.78 |
+| Approaching text on its tint | 4.5 | 5.56 | 7.66 |
+| Exceeded text on its tint | 4.5 | 5.38 | 6.96 |
+| Lowest chart colour on its background | 3.0 | 4.67 | 6.83 |
+
+Rules that come out of the measurements:
+
+- The focus ring is drawn with a 2px gap (`outline-offset`), so it sits
+  against the page background and not against a filled button. Drawn directly
+  on a button, it measured below 3:1 in every palette.
+- The chart colours are darker versions of the Okabe-Ito colour-blind-safe set.
+  The original yellow and light blue fail 3:1 on white, so they were adjusted.
+- Status text always sits on its tint or on the surface, never on the page
+  background, and always comes with a shape and a word.
+
+### 5.3 Alternative palettes
+
+Only the values below differ. Status and chart colours stay the same, except
+Graphite's light Approaching text. Switching palettes is a change to
+`tokens.css` alone. All pairs in 5.2 were also checked for both
+alternatives and pass.
+
+**Ink (blue)** is cool and corporate. Its accent is close to a default link
+blue.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--color-bg` | `#f7f8fb` | `#0f1220` |
+| `--color-surface` | `#ffffff` | `#181c30` |
+| `--color-text` | `#171c2b` | `#e9ecf8` |
+| `--color-text-muted` | `#4a5168` | `#aeb4ce` |
+| `--color-border-ui` | `#707890` | `#7983a8` |
+| `--color-accent` and `--color-link` | `#2447b5` | `#8ea6ff` |
+| `--color-on-accent` | `#ffffff` | `#0a0e24` |
+| `--color-focus` | `#7a1fa2` | `#ffd166` |
+
+**Graphite (warm)** is earthy. Its rust accent can read like a warning, which
+is why it is not the default.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--color-bg` | `#f8f6f2` | `#171512` |
+| `--color-surface` | `#ffffff` | `#211f1a` |
+| `--color-text` | `#222018` | `#f0ede6` |
+| `--color-text-muted` | `#57534a` | `#b8b2a4` |
+| `--color-border-ui` | `#807a6c` | `#8a8474` |
+| `--color-accent` and `--color-link` | `#8f3b12` | `#f0a070` |
+| `--color-on-accent` | `#ffffff` | `#1e1105` |
+| `--color-warn` | `#7a4b00` | `#f0b04a` |
+| `--color-focus` | `#0b3fa8` | `#8fb4ff` |
+
+### 5.4 Type
+
+```css
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --leading-body: 1.5;
+  --leading-heading: 1.25;
+}
+```
+
+- Body text is 1rem. Nothing is smaller than 0.875rem.
+- The scale grows by a ratio of 1.25.
+- Amounts use `font-variant-numeric: tabular-nums` and are right-aligned in
+  tables.
+- Sizes are in `rem`, so the browser's text-size setting is respected.
+
+### 5.5 Spacing, shape and size
+
+```css
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-pill: 999px;
+  --size-touch: 2.75rem;
+  --size-content: 72rem;
+  --size-form: 36rem;
+}
+```
+
+### 5.6 Planned static files
+
+| File | Holds |
+|---|---|
+| `static/css/tokens.css` | Every token above and nothing else |
+| `static/css/base.css` | Reset, typography, layout, skip link, focus styles, print rules |
+| `static/css/components.css` | Buttons, forms, tables, banners, status badges, charts |
+| `static/js/app.js` | Small enhancements only (section 6.9) |
+
+No inline `style` attributes and no inline scripts anywhere, so the Step 28
+Content-Security-Policy limited to `'self'` can be strict. SVG charts use
+CSS classes (for example `series-1`), not style attributes, so they follow
+the theme automatically.
+
+## 6. Components
+
+### 6.1 Buttons and links
+
+- Primary (accent fill), secondary (outlined) and danger (used only on the
+  delete confirmation page).
+- A link inside text is always underlined.
+- Every button has visible text. Icon-only buttons are not used.
+
+### 6.2 Forms
+
+- A visible `<label>` above every field. Placeholder text is never a label.
+- Hint text sits under the label and is linked with `aria-describedby`.
+- The amount field is `type="text"` with `inputmode="decimal"`, not
+  `type="number"`. This keeps the typed text exactly as entered, so the server
+  parses it into a `Decimal` and never a float. The server is the only
+  authority on validity.
+- The date field is `type="date"`.
+- Category is a `<select>` of the existing categories.
+- Errors appear in two places: a summary at the top of the form that links to
+  each field, and a message under each field with the problem and how to fix
+  it. The summary uses `role="alert"`. The submitted values are kept in the
+  form.
+
+### 6.3 Tables
+
+- Real `<table>` markup with a `<caption>`, header cells with `scope`, and
+  `aria-sort` on the sorted column.
+- Sorting uses links in the column headers. The default order is date
+  descending, then ID descending, so it is deterministic.
+- Amounts are right-aligned with tabular digits. The row actions "Edit" and
+  "Delete" are text links that include the expense in their accessible name,
+  for example "Edit EXP-0007".
+
+### 6.4 Paging and filters (decided here)
+
+- Server-side paging with 25 rows per page and `?page=N` in the address.
+- Search, filters and sort are a GET form, so every view has its own address
+  that can be bookmarked and the Back button works.
+- Under the table: "Showing 26 to 50 of 132" and Previous and Next links. A
+  link that cannot be followed is not shown as a dead link.
+- Filters follow the 1.0 set: text search, date range, category, minimum and
+  maximum amount.
+
+### 6.5 Delete confirmation (decided here)
+
+Delete opens its own page (`/expenses/<id>/delete`) that shows the expense and
+two buttons, "Delete expense" and "Cancel". This needs no JavaScript and no
+modal, so there is no focus trap to get wrong. Nothing is deleted by a GET
+request.
+
+### 6.6 Budget status
+
+Each budget shows a bar, the amounts, the percentage and a status word with a
+shape. All levels follow section 5 of the requirements: OK below 80%,
+Approaching from 80% up to and including 100%, Exceeded above 100%.
+
+| Level | Word | Shape | Colour tokens |
+|---|---|---|---|
+| OK | OK | circle with a tick | `--color-ok` on `--color-ok-bg` |
+| Approaching | Approaching | triangle with an exclamation mark | `--color-warn` on `--color-warn-bg` |
+| Exceeded | Exceeded | square with a cross | `--color-bad` on `--color-bad-bg` |
+
+The bar is a small SVG made by a pure Python function (ADR 0007), with marks
+at 80% and 100% and a direct label such as "412.50 of 500.00 (82%)". An
+exceeded bar fills the track and shows a hatched end section, so the overspend
+is visible without colour. The shapes are drawn with `aria-hidden`, because
+the word carries the meaning.
+
+### 6.7 Banners
+
+- Success: a short message after a change, such as "Expense EXP-0007 added",
+  with `role="status"`. It uses the OK colours, a tick shape and text.
+- Error: the same pattern with `role="alert"`, the Exceeded colours and a
+  cross shape.
+- Success messages are shown after a redirect, so a refresh never repeats the
+  action. How they are carried (a signed cookie) is tied to the CSRF decision
+  in Step 10.
+
+### 6.8 Cards
+
+Summary figures on the dashboard are cards with a small label, a large
+tabular figure and, where useful, one line of context. A card is a plain
+`<section>` with a heading. It is not clickable as a whole.
+
+### 6.9 JavaScript (enhancement only)
+
+Plain JavaScript, and only for these:
+
+- Move focus to the error summary after a failed submit.
+- Change a submit button to "Importing..." and disable it after a click, so a
+  large import is not sent twice.
+
+Everything else works without it.
+
+## 7. Charts
+
+Charts follow ADR 0007: hand-built SVG from pure Python functions, with an
+HTML table holding the same data. The exact data for each chart is settled
+against FR-19 in Step 24.
+
+| Chart | Form | Why |
+|---|---|---|
+| Spending over time | Column chart | Few points, easy to read exact values |
+| Category breakdown | Horizontal bars, largest first | Long category names fit; easier than a pie chart |
+| Budget progress | Budget bars (section 6.6) | Same component as the Budgets page |
+| Month-by-month comparison | Column chart, one column per month | Direct comparison of totals |
+
+Rules for every chart:
+
+- An SVG `<title>` and `<desc>` that state what it shows and the main finding.
+- A table with the same numbers, directly after the chart.
+- Direct labels on bars or columns. No legend that needs matching colours.
+- Series use `--chart-1` to `--chart-6` and also a pattern: solid, diagonal
+  stripes, dots, cross-hatch, horizontal lines, then solid with a dark outline.
+  Categories beyond six are grouped into "Other".
+- Every mark has at least 3:1 contrast against its background in both themes.
+- All text inside the SVG is escaped, including category names.
+- A chart with no data is replaced by a sentence (section 9), not an empty
+  frame.
+- No tooltips, zoom or animation.
+
+## 8. Wireframes
+
+Plain-text sketches. They fix structure and order, not exact styling.
+
+### 8.1 Dashboard (wide)
+
+```text
++------------------------------------------------------------------------+
+| PennyTrack   Dashboard Expenses Budgets Reports Categories ...  [+ Add]|
++------------------------------------------------------------------------+
+| Dashboard                              Month [ December 2026 v ] [Show]|
+|                                                                        |
+| +-------------+ +-------------+ +-------------+ +--------------------+ |
+| | Spent       | | Expenses    | | Average     | | Overall budget     | |
+| |  1,284.50   | |  37         | |  34.72      | |  (!) Approaching   | |
+| |             | |             | |             | |  86% of 1,500.00   | |
+| +-------------+ +-------------+ +-------------+ +--------------------+ |
+|                                                                        |
+| +-----------------------------+ +------------------------------------+ |
+| | Spending by category        | | Budget progress                    | |
+| | Food      ########  412.50  | | Food      [#######|--] (!) Approach | |
+| | Transport ####      230.00  | | Transport [####---|--] (o) OK      | |
+| | Rent      ######### 640.00  | | Fun       [##########]# [x] Exceed | |
+| | [table of the same data]    | | [table of the same data]           | |
+| +-----------------------------+ +------------------------------------+ |
+| +-----------------------------+ +------------------------------------+ |
+| | Spending over time          | | Month by month                     | |
+| | [columns + data table]      | | [columns + data table]             | |
+| +-----------------------------+ +------------------------------------+ |
++------------------------------------------------------------------------+
+```
+
+### 8.2 Expenses (wide)
+
+```text
+| Expenses                                              [+ Add expense]  |
+|                                                                        |
+| Search [__________]  From [____] To [____]  Category [All v]           |
+| Min [____] Max [____]  Sort [Date, newest v]      [Apply] [Clear]      |
+|                                                                        |
+| Expenses, newest first                                                 |
+| +--------+------------+-----------------------+----------+-----------+ |
+| | ID     | Date    v  | Description           | Category |    Amount | |
+| +--------+------------+-----------------------+----------+-----------+ |
+| |EXP-0132| 2026-12-14 | Weekly groceries      | Food     |     45.90 | |
+| |        |            |      Edit EXP-0132  Delete EXP-0132          | |
+| +--------+------------+-----------------------+----------+-----------+ |
+|                                                                        |
+| Showing 1 to 25 of 132                       [Previous]  [Next]        |
+```
+
+### 8.3 Add or edit expense (narrow)
+
+```text
+| [Menu v]  PennyTrack        |
+| Add expense                 |
+|                             |
+| (error summary, if any)     |
+|                             |
+| Date                        |
+| [ 2026-12-16            ]   |
+| Amount                      |
+| [ 0.00                  ]   |
+| Up to 2 decimal places.     |
+| Category                    |
+| [ Food                v ]   |
+| Description                 |
+| [                       ]   |
+|                             |
+| [ Save expense ]  [Cancel]  |
+```
+
+### 8.4 Budgets (wide)
+
+```text
+| Budgets                                    Month [ December 2026 v ]   |
+|                                                                        |
+| Overall monthly budget           (!) Approaching  1,284.50 of 1,500.00 |
+|                                  [###########|-]  86%     [Edit]      |
+|                                                                        |
+| Category budgets                                   [+ Add budget]      |
+| Food        (!) Approaching  412.50 of 500.00   82%     [Edit]         |
+| Transport   (o) OK           230.00 of 400.00   58%     [Edit]         |
+| Fun         [x] Exceeded     210.00 of 150.00  140%     [Edit]         |
+|                                                                        |
+| Editing a budget sets an amount from a chosen month. Earlier months    |
+| keep their old amount.                                                 |
+```
+
+### 8.5 Import preview (wide)
+
+```text
+| Import / Export                                                        |
+| Export        [From ____] [To ____]  [Download CSV]                    |
+|                                                                        |
+| Import        File [Choose file]   [Preview import]                    |
+|                                                                        |
+| Preview (nothing has been imported yet)                                |
+|  120 rows read | 112 new | 8 duplicates | 0 errors                     |
+|  [ ] Import the duplicates as well                                     |
+|  (table of the first rows and the duplicates)                          |
+|                                                                        |
+|  [Import 112 expenses]   [Cancel]                                      |
+|                                                                        |
+| If any row has an error, nothing can be imported. Each bad row is      |
+| listed with its row number and the reason.                             |
+```
+
+## 9. Empty, loading, error and success states
+
+Empty states say what is missing and offer the next action in a sentence and
+one button.
+
+| Where | Message | Action |
+|---|---|---|
+| Expenses, no data | "No expenses yet. Add your first expense to get started." | Add expense, and Import CSV |
+| Expenses, no match | "No expenses match these filters." | Clear filters |
+| Dashboard, no data this month | "Nothing recorded for December 2026." Charts are replaced by this sentence. | Add expense |
+| Budgets, none set | "No budgets yet. A budget shows how much of a limit you have used." | Add budget |
+| Reports, empty range | "No expenses in this date range." | Change dates |
+| Import, before upload | "Choose a CSV file to preview it. Nothing is imported until you confirm." | None |
+
+**Loading:** pages are rendered by the server, so there is no client-side
+loading state. For a large import, the button changes to "Importing..." and
+is disabled (section 6.9). Without JavaScript, the browser's own loading
+indicator shows.
+
+**Errors** name the problem and the fix, and say whether anything changed:
+
+| Situation | Behaviour |
+|---|---|
+| Invalid field | Field message plus the error summary (section 6.2); the form keeps the values |
+| Import with bad rows | Import is blocked; every bad row is listed with its number and reason |
+| Unknown address or expense | 404 page: "That page or expense was not found." with links to Expenses and the Dashboard |
+| Server error | 500 page: "Something went wrong. Your data was not changed." No stack trace is shown |
+| Database problems | Corrupt, locked, missing or newer-than-the-app databases get a plain-language message. The cases are built and tested in Step 28 |
+
+**Success:** a status banner after the change (section 6.7).
+
+## 10. Accessibility checklist
+
+This list is used when building each UI step and again in the Step 28 pass.
+
+- [ ] One `<h1>` per page, with headings in order and no skipped levels.
+- [ ] Landmarks: `<header>`, `<nav>` with a label, `<main>` and `<footer>`.
+- [ ] A skip link as the first focusable element.
+- [ ] The page `lang` attribute is set and each page has a unique `<title>`.
+- [ ] Everything works with the keyboard alone, in a logical order.
+- [ ] A visible focus ring on every interactive element: 2px, gap of 2px,
+      using `--color-focus`.
+- [ ] Text contrast of at least 4.5:1, and at least 3:1 for large text, input
+      borders, chart marks and focus rings, in both themes.
+- [ ] Meaning is never carried by colour alone (status words and shapes,
+      chart labels and patterns).
+- [ ] Every form field has a visible label; errors are linked to their field.
+- [ ] Links in text are underlined.
+- [ ] Touch targets are at least 2.75rem.
+- [ ] No content lost at 200% zoom or at 320 CSS pixels wide, apart from
+      scrolling data tables.
+- [ ] `prefers-reduced-motion` and forced-colors mode are respected; borders
+      and focus rings stay visible in forced-colors mode.
+- [ ] Charts have a title, a description and a data table.
+- [ ] Changes after an action are announced with `role="status"` or
+      `role="alert"`.
+- [ ] Destructive actions need a separate confirmation.
+- [ ] Checked with a screen reader on at least the Expenses and Budgets pages
+      (recorded in the manual UI test checklist, Step 27).
+
+## 11. Decisions made here and what is still open
+
+Decided here:
+
+- The Harbour palette, with light and dark following the system setting.
+- Section 4's layout, breakpoints and navigation.
+- Server-side paging at 25 rows with GET filters (6.4).
+- A delete confirmation page, not a modal (6.5).
+- Charts as listed in section 7, subject to FR-19 in Step 24.
+
+Still open:
+
+- Hover and pressed colours: Step 21.
+- The CSRF mechanism and how success messages are carried: Step 10.
+- Exact addresses of the pages: Steps 18 to 22.
+- Whether a manual theme switch is wanted. It is out of scope for 2.0 unless
+  the project owner decides otherwise.
+
+## 12. Sources consulted
+
+- W3C, Web Content Accessibility Guidelines 2.2: success criteria 1.4.1,
+  1.4.3, 1.4.11, 2.4.13 and the Understanding documents for them.
+- Okabe and Ito, the colour-blind-safe qualitative palette (also known as the
+  Wong palette), used as the starting point for the chart colours.
+- Published reviews of current finance dashboards and fintech UX practice
+  (2026), used for the calm, clear-hierarchy direction.
