@@ -323,7 +323,7 @@ Migrating 1.0 JSON data:
 |---|---|
 | CSRF mechanism, and which server runs the app | Step 10 |
 | Visual design, paging approach, empty and error states | Step 9 |
-| Where categories and settings are stored (table layout) | Step 12 |
+| Where categories and settings are stored (table layout) | Decided in ADR 0008 (Step 12) |
 | Meaning of `--data-file` in 2.0, and what a second run of the JSON migration does | Step 14 |
 | Maximum import file size, and backup retention | Step 15 |
 
