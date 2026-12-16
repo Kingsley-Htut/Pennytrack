@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `pennytrack migrate-json` copies 1.0 JSON data into the SQLite database,
+  keeping a backup and leaving the JSON file unchanged.
+
+### Changed
+
+- The menu now stores data in a SQLite database
+  (`~/.pennytrack/pennytrack.db`). `--data-file` names a database, not a JSON
+  file. If you have 1.0 data, run `pennytrack migrate-json` once.
+
 ## [1.0.0] - 2026-12-14
 
 First release.

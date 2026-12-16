@@ -18,15 +18,19 @@ python -m pip install -e .
 python -m pennytrack
 ```
 
-PennyTrack prints the data file it is using, then the menu. To keep
+PennyTrack prints the database it is using, then the menu. To keep
 experiments away from your real data, point it at another file:
 
 ```bash
-python -m pennytrack --data-file demo.json
+python -m pennytrack --data-file demo.db
 ```
 
-Your expenses are stored in `~/.pennytrack/expenses.json` by default. The file
-and its folder are created when you save your first expense.
+Your expenses are stored in `~/.pennytrack/pennytrack.db` by default. The
+database and its folder are created when PennyTrack first starts.
+
+If you have data from 1.0, PennyTrack asks you to run `pennytrack migrate-json`
+first. This copies your expenses into the database and does not change your
+JSON file.
 
 ## The menu
 
@@ -135,14 +139,15 @@ Exports are plain, unencrypted text. Do not commit them.
 
 ## Backing up your data
 
-Copy `expenses.json` (the path is printed when PennyTrack starts). PennyTrack
+Close PennyTrack, then copy `pennytrack.db` (the path is printed when it starts). PennyTrack
 does not make backups for you.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| `Error: ... is not valid JSON` or `... record 3 is invalid` at startup | The data file is damaged. PennyTrack refuses to start and leaves it untouched. Restore a backup or fix the file by hand. You can start with a clean file by using `--data-file`. |
+| `Error: Found 1.0 data in ...` at startup | Run `pennytrack migrate-json` once, then start PennyTrack again. |
+| `Error: ... is not a SQLite database` | `--data-file` must name a database. To copy a 1.0 JSON file into one, run the command shown in the message. |
 | `Cannot export to ...` | Another program such as Excel probably has the file open. Close it and try again. |
 | `Folder does not exist` | Create the folder first, or choose a file name in an existing folder. |
 | `The file name must end in .csv` | Exports only write `.csv` files, so they can never overwrite your JSON data. |

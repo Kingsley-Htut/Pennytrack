@@ -7,6 +7,7 @@ export.py, so nothing here reads or writes files directly.
 
 import argparse
 import datetime
+import shlex
 import sys
 from collections.abc import Callable, Sequence
 from decimal import Decimal
@@ -41,7 +42,7 @@ from pennytrack.reporting import (
 from pennytrack.repository import ExpenseNotFoundError
 from pennytrack.services import SORT_FIELDS, ExpenseService
 from pennytrack.sqlite_repository import SqliteExpenseRepository, default_database_path
-from pennytrack.storage import JsonExpenseRepository, StorageError, default_data_path
+from pennytrack.storage import StorageError, default_data_path
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -455,7 +456,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--data-file",
         type=Path,
         default=None,
-        help="JSON data file to use (default: ~/.pennytrack/expenses.json)",
+        help="SQLite database file to use (default: ~/.pennytrack/pennytrack.db)",
     )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
@@ -586,6 +587,63 @@ def run_import_csv(
     return 0
 
 
+_SQLITE_HEADER = b"SQLite format 3\x00"
+
+
+def database_problem(data_file: Path | None) -> str | None:
+    """Say why the menu cannot use the database, or None when it can.
+
+    This only looks. It never creates, changes or opens a file as a database.
+    A missing database is fine: it is created on first use (ADR 0012).
+    """
+    if data_file is None:
+        db_path = default_database_path()
+        json_path = default_data_path()
+        if not db_path.exists() and json_path.exists():
+            return (
+                f"Found 1.0 data in {json_path} but no database at {db_path}. "
+                "Run 'pennytrack migrate-json' to copy your data into the new "
+                "database. Your JSON file is not changed."
+            )
+    else:
+        db_path = data_file
+    if db_path.is_dir():
+        return f"{db_path} is a folder, not a database file."
+    try:
+        with db_path.open("rb") as handle:
+            header = handle.read(len(_SQLITE_HEADER))
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        return f"{db_path} cannot be read: {exc.strerror or exc}"
+    if header and header != _SQLITE_HEADER:
+        return (
+            f"{db_path} is not a SQLite database. If it is a 1.0 JSON data "
+            "file, copy it into a database with: pennytrack migrate-json "
+            f"--json-file {shlex.quote(str(db_path))}"
+        )
+    return None
+
+
+def run_menu(data_file: Path | None) -> int:
+    """Open the interactive menu on the SQLite database."""
+    problem = database_problem(data_file)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
+    db_path = default_database_path() if data_file is None else data_file
+    repository = SqliteExpenseRepository(db_path)
+    service = ExpenseService(repository)
+    try:
+        service.list_expenses()
+    except StorageError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Database: {repository.path}")
+    Cli(service).run()
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
@@ -599,13 +657,4 @@ def main(argv: Sequence[str] | None = None) -> int:
             apply=args.apply,
             include_duplicates=args.include_duplicates,
         )
-    repository = JsonExpenseRepository(args.data_file)
-    service = ExpenseService(repository)
-    try:
-        service.list_expenses()
-    except StorageError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 1
-    print(f"Data file: {repository.path}")
-    Cli(service).run()
-    return 0
+    return run_menu(args.data_file)
