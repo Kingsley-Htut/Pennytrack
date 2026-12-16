@@ -7,15 +7,12 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from pennytrack.models import Expense
+from pennytrack.models import Expense, NewExpense, next_expense_id
+from pennytrack.repository import StorageError, find_index
 from pennytrack.validation import ValidationError, parse_amount, parse_date
 
 SCHEMA_VERSION = 1
 _FIELDS = frozenset({"id", "date", "amount", "category", "description"})
-
-
-class StorageError(Exception):
-    """Raised when expenses cannot be read from or written to storage."""
 
 
 def default_data_path() -> Path:
@@ -59,6 +56,10 @@ def expense_from_dict(data: object) -> Expense:
 
 class JsonExpenseRepository:
     """Stores expenses in a single JSON file.
+
+    Each change loads the whole file and writes it all back. That is simple and
+    safe for one local user. load() and save() stay public for the one-time
+    migration to SQLite.
 
     Loading is strict: a corrupt file raises StorageError instead of being
     partly loaded, so a later save can never overwrite data we failed to read.
@@ -119,6 +120,35 @@ class JsonExpenseRepository:
             if temp_name is not None:
                 with contextlib.suppress(OSError):
                     Path(temp_name).unlink(missing_ok=True)
+
+    def list_all(self) -> list[Expense]:
+        """Return all expenses in stored order."""
+        return self.load()
+
+    def get(self, expense_id: str) -> Expense:
+        """Return one expense, or raise ExpenseNotFoundError."""
+        expenses = self.load()
+        return expenses[find_index(expenses, expense_id)]
+
+    def add(self, new_expense: NewExpense) -> Expense:
+        """Store a new expense under the next free ID and return it."""
+        expenses = self.load()
+        expense = new_expense.with_id(next_expense_id(e.id for e in expenses))
+        self.save([*expenses, expense])
+        return expense
+
+    def update(self, expense: Expense) -> None:
+        """Replace the stored expense with the same ID, keeping its place."""
+        expenses = self.load()
+        expenses[find_index(expenses, expense.id)] = expense
+        self.save(expenses)
+
+    def delete(self, expense_id: str) -> Expense:
+        """Remove an expense and return it."""
+        expenses = self.load()
+        removed = expenses.pop(find_index(expenses, expense_id))
+        self.save(expenses)
+        return removed
 
     def _parse_document(self, document: object) -> list[Expense]:
         if not isinstance(document, dict):

@@ -12,7 +12,7 @@ step updates this file in the same commit.
 ```text
 cli.py        prompts, menu, printed tables         (talks to the user)
   |-- services.py    use cases: add, get, update, delete, search, filter, sort
-  |      '-- ExpenseRepository (a Protocol)
+  |      '-- repository.py  ExpenseRepository (a Protocol), StorageError
   |             ^
   |             '-- storage.py  JsonExpenseRepository  --> expenses.json
   |-- reporting.py   pure report calculations
@@ -36,11 +36,12 @@ The rules that keep the layers apart:
 | `__main__.py` | Entry point for `python -m pennytrack`; calls `cli.main()`. |
 | `__init__.py` | Package docstring and `__version__`. |
 | `cli.py` | The `Cli` class (menu and forms), table formatting, `build_parser()`, `make_output_safe()` and `main()`. |
-| `services.py` | `ExpenseService` (add, get, list, find, update, delete, categories), plus `search_expenses`, `filter_expenses`, `sort_expenses`, `DEFAULT_CATEGORIES` and the `ExpenseRepository` protocol. |
-| `storage.py` | `JsonExpenseRepository`, record conversion (`expense_to_dict`, `expense_from_dict`), `default_data_path()` and `StorageError`. |
+| `services.py` | `ExpenseService` (add, get, list, find, update, delete, categories), plus `search_expenses`, `filter_expenses`, `sort_expenses` and `DEFAULT_CATEGORIES`. |
+| `repository.py` | The `ExpenseRepository` protocol (`list_all`, `get`, `add`, `update`, `delete`), `StorageError`, `ExpenseNotFoundError` and `find_index()`. |
+| `storage.py` | `JsonExpenseRepository` (the interface built on its public `load()` and `save()`), record conversion (`expense_to_dict`, `expense_from_dict`) and `default_data_path()`. |
 | `reporting.py` | `summarise()`, `totals_by_category()`, `totals_by_month()` and the `Summary` and `GroupTotal` dataclasses. |
 | `export.py` | `export_expenses()`, `resolve_export_path()`, `ExportError` and `ExportFileExistsError`. |
-| `models.py` | The frozen `Expense` dataclass and `next_expense_id()`. |
+| `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()` and `id_number()`. |
 | `validation.py` | `parse_amount`, `parse_date`, `ensure_date`, `require_text`, `validate_expense_id`, `MAX_AMOUNT` and `ValidationError`. |
 
 `export.py` is not part of the original project brief's module list. It was
@@ -72,16 +73,16 @@ holds a label, a count and a total.
    this fails before the user types anything.
 2. Each answer is parsed with the helpers in `validation.py`. A bad answer is
    reported and only that question is asked again.
-3. `ExpenseService.add_expense` loads the current list from the repository,
-   creates the next ID with `next_expense_id()`, builds a validated `Expense`
-   and calls `repository.save()`.
-4. `JsonExpenseRepository.save` writes a temporary file in the same folder,
+3. `ExpenseService.add_expense` builds a validated `NewExpense` (an expense
+   with no ID yet) and calls `repository.add()`.
+4. `JsonExpenseRepository.add` loads the file, gives the expense the next ID
+   with `next_expense_id()`, then writes a temporary file in the same folder,
    flushes it to disk and swaps it in with `os.replace`.
 5. The CLI prints `Added EXP-0001.`
 
-Every service operation loads from the repository and every change saves back.
-The service keeps no copy of the data, so the repository is the single source
-of truth, and a failed save changes nothing.
+Every service operation goes to the repository. The service keeps no copy of
+the data, so the repository is the single source of truth, and a failed write
+changes nothing.
 
 ## Storage format
 
@@ -194,7 +195,7 @@ The rules that keep the 2.0 layers apart:
 | Part | In 2.0 |
 |---|---|
 | `models.py`, `validation.py`, `reporting.py` | Kept. Pure logic is reused as it is, and charts and budgets are built on `reporting.py`. |
-| `services.py` | Same use cases. It will depend on a larger repository interface than today's `load()` and `save()` (Step 11). |
+| `services.py` | Same use cases. It depends on the repository interface in `repository.py` (`list_all`, `get`, `add`, `update`, `delete`), added in Step 11. |
 | `storage.py` | The JSON repository is kept only as the source for the migration (Step 14). |
 | `cli.py` | Kept, on the same services and the SQLite repository. |
 | Expense IDs | Stored as an integer primary key. `EXP-0001` becomes a display format. 1.0 IDs carry over exactly. |
@@ -231,8 +232,8 @@ Adding an expense in the browser:
 1. The browser submits the form to a page route.
 2. The route checks the request, parses the fields with the helpers in
    `validation.py` and calls the expense service.
-3. The service builds a validated `Expense` and asks the repository to store
-   it.
+3. The service builds a validated `NewExpense` and asks the repository to
+   store it. The repository assigns the ID.
 4. The SQLite repository converts the `Decimal` amount to integer cents and
    runs a parameterised `INSERT` in a transaction.
 5. The route shows the result, or a clear error with the correct HTTP status.

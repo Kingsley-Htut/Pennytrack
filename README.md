@@ -101,7 +101,8 @@ export are separate modules.
 |---|---|
 | `cli.py` | Menus, prompts and printed output |
 | `services.py` | Add, get, update, delete, search, filter and sort |
-| `storage.py` | JSON repository: load, save, safe writes |
+| `repository.py` | The repository interface and storage errors |
+| `storage.py` | JSON repository behind that interface: safe writes |
 | `reporting.py` | Pure report calculations |
 | `export.py` | CSV export |
 | `models.py` | The `Expense` model and ID generation |
