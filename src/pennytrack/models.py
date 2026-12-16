@@ -77,13 +77,23 @@ def _normalise_fields(item: Expense | NewExpense) -> None:
         object.__setattr__(item, name, value)
 
 
+def format_expense_id(number: int) -> str:
+    """Return the display form of an ID number, e.g. EXP-0042 for 42."""
+    return f"EXP-{number:04d}"
+
+
+def parse_expense_id(expense_id: str) -> int:
+    """Return the number in an expense ID, e.g. 42 for EXP-0042.
+
+    Raises ValidationError if the ID is malformed.
+    """
+    return int(validate_expense_id(expense_id).removeprefix("EXP-"))
+
+
 def next_expense_id(existing_ids: Iterable[str]) -> str:
     """Return the next unused ID: one higher than the largest existing number."""
-    highest = max(
-        (int(validate_expense_id(i).removeprefix("EXP-")) for i in existing_ids),
-        default=0,
-    )
-    return f"EXP-{highest + 1:04d}"
+    highest = max((parse_expense_id(i) for i in existing_ids), default=0)
+    return format_expense_id(highest + 1)
 
 
 def id_number(expense: Expense) -> int:
@@ -91,4 +101,4 @@ def id_number(expense: Expense) -> int:
 
     Used as a sort key so IDs order numerically (EXP-9999 before EXP-10000).
     """
-    return int(expense.id.removeprefix("EXP-"))
+    return parse_expense_id(expense.id)

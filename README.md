@@ -103,6 +103,9 @@ export are separate modules.
 | `services.py` | Add, get, update, delete, search, filter and sort |
 | `repository.py` | The repository interface and storage errors |
 | `storage.py` | JSON repository behind that interface: safe writes |
+| `sqlite_repository.py` | SQLite repository behind that interface (the CLI does not use it yet) |
+| `migrations.py` | Versioned SQLite schema and migration runner |
+| `money.py` | Exact conversion between `Decimal` amounts and cents |
 | `reporting.py` | Pure report calculations |
 | `export.py` | CSV export |
 | `models.py` | The `Expense` model and ID generation |
