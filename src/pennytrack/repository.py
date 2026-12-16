@@ -8,6 +8,7 @@ SQLite and test fakes can be swapped without the services noticing.
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
+from pennytrack.budgets import BudgetChange
 from pennytrack.models import Expense, NewExpense
 
 
@@ -72,3 +73,30 @@ class ExpenseRepository(Protocol):
         add() had been called for each. Either all are stored or, if the write
         fails, none are (StorageError). An empty input changes nothing.
         """
+
+
+class BudgetRepository(Protocol):
+    """What the budget service needs from storage.
+
+    A failed write raises StorageError and leaves the stored data unchanged.
+    """
+
+    def list_budget_changes(self) -> list[BudgetChange]:
+        """Return every stored budget change, oldest month first."""
+
+    def save_budget_change(self, change: BudgetChange) -> None:
+        """Store a change, replacing one for the same budget and month.
+
+        Budgets are matched ignoring case. A category of None is the overall
+        budget.
+        """
+
+
+class CategoryRepository(Protocol):
+    """What the category service needs from storage: custom names only."""
+
+    def list_custom_categories(self) -> list[str]:
+        """Return the custom category names in the order they were added."""
+
+    def add_custom_category(self, name: str) -> None:
+        """Store a custom category name, or raise StorageError."""

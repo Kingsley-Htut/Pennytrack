@@ -109,6 +109,9 @@ export are separate modules.
 | `json_migration.py` | One-time copy of 1.0 JSON data into SQLite (`pennytrack migrate-json`) |
 | `import_backup.py` | Database backup made before a CSV import, keeping the newest 5 |
 | `csv_import.py` | CSV import: read, validate and plan an import, then save it |
+| `budgets.py` | Budget models and alert calculations |
+| `budget_service.py` | Budget use cases: set, stop, list and report budgets |
+| `category_service.py` | Category use cases: list and add custom categories |
 | `reporting.py` | Pure report calculations |
 | `export.py` | CSV export |
 | `models.py` | The `Expense` model and ID generation |

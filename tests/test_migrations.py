@@ -76,7 +76,12 @@ def add_expense(connection: sqlite3.Connection, amount_cents: int = 1210) -> Non
 def test_new_database_has_latest_version_and_tables(db_path: Path) -> None:
     open_and_close(db_path)
     assert raw_version(db_path) == LATEST
-    assert table_names(db_path) == ["categories", "expenses", "settings"]
+    assert table_names(db_path) == [
+        "budget_changes",
+        "categories",
+        "expenses",
+        "settings",
+    ]
 
 
 def test_new_database_has_the_default_currency_symbol(db_path: Path) -> None:
