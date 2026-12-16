@@ -1,37 +1,16 @@
 import dataclasses
 import datetime
-from collections.abc import Iterable
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from fakes import InMemoryRepository
 
 from pennytrack.models import Expense
-from pennytrack.services import (
-    DEFAULT_CATEGORIES,
-    ExpenseNotFoundError,
-    ExpenseService,
-)
+from pennytrack.repository import ExpenseNotFoundError
+from pennytrack.services import DEFAULT_CATEGORIES, ExpenseService
 from pennytrack.storage import JsonExpenseRepository, StorageError
 from pennytrack.validation import ValidationError
-
-
-class InMemoryRepository:
-    """A test double that satisfies the ExpenseRepository protocol."""
-
-    def __init__(self) -> None:
-        self.expenses: list[Expense] = []
-        self.fail_on_save = False
-        self.save_calls = 0
-
-    def load(self) -> list[Expense]:
-        return list(self.expenses)
-
-    def save(self, expenses: Iterable[Expense]) -> None:
-        if self.fail_on_save:
-            raise StorageError("disk full")
-        self.expenses = list(expenses)
-        self.save_calls += 1
 
 
 @pytest.fixture

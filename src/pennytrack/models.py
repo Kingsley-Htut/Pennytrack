@@ -12,6 +12,8 @@ from pennytrack.validation import (
     validate_expense_id,
 )
 
+_USER_FIELDS = ("date", "amount", "category", "description")
+
 
 @dataclass(frozen=True)
 class Expense:
@@ -31,12 +33,48 @@ class Expense:
         # The dataclass is frozen, so normalised values must be written with
         # object.__setattr__. This is the standard pattern for frozen classes.
         object.__setattr__(self, "id", validate_expense_id(self.id))
-        object.__setattr__(self, "date", ensure_date(self.date))
-        object.__setattr__(self, "amount", parse_amount(self.amount))
-        object.__setattr__(self, "category", require_text(self.category, "Category"))
-        object.__setattr__(
-            self, "description", require_text(self.description, "Description")
+        _normalise_fields(self)
+
+
+@dataclass(frozen=True)
+class NewExpense:
+    """An expense that is valid but not stored yet, so it has no ID.
+
+    The repository assigns the ID when the expense is added.
+    """
+
+    date: datetime.date
+    amount: Decimal
+    category: str
+    description: str
+
+    def __post_init__(self) -> None:
+        _normalise_fields(self)
+
+    def with_id(self, expense_id: str) -> Expense:
+        """Return the stored form of this expense under the given ID."""
+        return Expense(
+            id=expense_id,
+            date=self.date,
+            amount=self.amount,
+            category=self.category,
+            description=self.description,
         )
+
+
+def _normalise_fields(item: Expense | NewExpense) -> None:
+    """Validate the four user-supplied fields and store the cleaned values.
+
+    Shared by Expense and NewExpense so the rules live in one place.
+    """
+    clean = (
+        ensure_date(item.date),
+        parse_amount(item.amount),
+        require_text(item.category, "Category"),
+        require_text(item.description, "Description"),
+    )
+    for name, value in zip(_USER_FIELDS, clean, strict=True):
+        object.__setattr__(item, name, value)
 
 
 def next_expense_id(existing_ids: Iterable[str]) -> str:

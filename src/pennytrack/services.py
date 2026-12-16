@@ -5,9 +5,9 @@ import datetime
 import operator
 from collections.abc import Callable, Iterable
 from decimal import Decimal
-from typing import Protocol
 
-from pennytrack.models import Expense, id_number, next_expense_id
+from pennytrack.models import Expense, NewExpense, id_number
+from pennytrack.repository import ExpenseRepository
 from pennytrack.validation import (
     ValidationError,
     ensure_date,
@@ -31,29 +31,6 @@ _SORT_KEYS: dict[str, Callable[[Expense], object]] = {
     "date": operator.attrgetter("date"),
     "amount": operator.attrgetter("amount"),
 }
-
-
-class ExpenseRepository(Protocol):
-    """What the service needs from storage.
-
-    JsonExpenseRepository satisfies this, and so can any test fake with the
-    same two methods. A Protocol describes behaviour, not inheritance.
-    """
-
-    def load(self) -> list[Expense]: ...
-
-    def save(self, expenses: Iterable[Expense]) -> None: ...
-
-
-class ExpenseNotFoundError(LookupError):
-    """Raised when no expense exists with the requested ID."""
-
-
-def _find_index(expenses: list[Expense], expense_id: str) -> int:
-    for index, expense in enumerate(expenses):
-        if expense.id == expense_id:
-            return index
-    raise ExpenseNotFoundError(f"No expense with ID {expense_id}.")
 
 
 def search_expenses(expenses: Iterable[Expense], query: str) -> list[Expense]:
@@ -137,9 +114,9 @@ def sort_expenses(
 class ExpenseService:
     """Create, read, update and delete expenses.
 
-    The service holds no copy of the data. Every operation loads from the
-    repository and every change saves back, so the repository stays the single
-    source of truth and a failed save changes nothing.
+    The service holds no copy of the data. Every operation goes to the
+    repository, which stays the single source of truth, and a failed write
+    changes nothing.
     """
 
     def __init__(self, repository: ExpenseRepository) -> None:
@@ -152,23 +129,18 @@ class ExpenseService:
         category: str,
         description: str,
     ) -> Expense:
-        """Create an expense with the next free ID and save it."""
-        expenses = self._load()
-        expense = Expense(
-            id=next_expense_id(e.id for e in expenses),
+        """Validate a new expense and store it; the repository assigns the ID."""
+        draft = NewExpense(
             date=expense_date,
             amount=amount,
             category=category,
             description=description,
         )
-        self._repository.save([*expenses, expense])
-        return expense
+        return self._repository.add(draft)
 
     def get_expense(self, expense_id: str) -> Expense:
         """Return one expense, or raise ExpenseNotFoundError."""
-        wanted = validate_expense_id(expense_id)
-        expenses = self._load()
-        return expenses[_find_index(expenses, wanted)]
+        return self._repository.get(validate_expense_id(expense_id))
 
     def list_expenses(self) -> list[Expense]:
         """Return all expenses in stored order, as a new list."""
@@ -226,13 +198,10 @@ class ExpenseService:
         if not changes:
             raise ValidationError("Nothing to update.")
 
-        wanted = validate_expense_id(expense_id)
-        expenses = self._load()
-        index = _find_index(expenses, wanted)
+        current = self._repository.get(validate_expense_id(expense_id))
         # replace() builds a new Expense, so all validation runs again.
-        updated = dataclasses.replace(expenses[index], **changes)
-        expenses[index] = updated
-        self._repository.save(expenses)
+        updated = dataclasses.replace(current, **changes)
+        self._repository.update(updated)
         return updated
 
     def delete_expense(self, expense_id: str) -> Expense:
@@ -240,11 +209,7 @@ class ExpenseService:
 
         Asking the user to confirm is the CLI's job, not the service's.
         """
-        wanted = validate_expense_id(expense_id)
-        expenses = self._load()
-        removed = expenses.pop(_find_index(expenses, wanted))
-        self._repository.save(expenses)
-        return removed
+        return self._repository.delete(validate_expense_id(expense_id))
 
     def list_categories(self) -> list[str]:
         """Return the default categories plus any in use, sorted."""
@@ -254,4 +219,4 @@ class ExpenseService:
     def _load(self) -> list[Expense]:
         # Always hand back a fresh list so callers can never alter the
         # repository's own data by accident.
-        return list(self._repository.load())
+        return list(self._repository.list_all())

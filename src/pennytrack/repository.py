@@ -1,0 +1,66 @@
+"""The storage interface that services depend on.
+
+This module sits below services and above any storage technology. It holds the
+interface (a Protocol) and the errors every implementation raises, so JSON,
+SQLite and test fakes can be swapped without the services noticing.
+"""
+
+from collections.abc import Sequence
+from typing import Protocol
+
+from pennytrack.models import Expense, NewExpense
+
+
+class StorageError(Exception):
+    """Raised when expenses cannot be read from or written to storage."""
+
+
+class ExpenseNotFoundError(LookupError):
+    """Raised when no expense exists with the requested ID."""
+
+    def __init__(self, expense_id: str) -> None:
+        super().__init__(f"No expense with ID {expense_id}.")
+        self.expense_id = expense_id
+
+
+def find_index(expenses: Sequence[Expense], expense_id: str) -> int:
+    """Return the position of an expense by ID, or raise ExpenseNotFoundError."""
+    for index, expense in enumerate(expenses):
+        if expense.id == expense_id:
+            return index
+    raise ExpenseNotFoundError(expense_id)
+
+
+class ExpenseRepository(Protocol):
+    """What the services need from storage.
+
+    Every implementation must pass tests/test_repository_contract.py. IDs
+    passed in have already been validated by the service; an ID that matches
+    nothing raises ExpenseNotFoundError. A failed write raises StorageError
+    and leaves the stored data unchanged.
+    """
+
+    def list_all(self) -> list[Expense]:
+        """Return every expense as a new list.
+
+        New expenses go last and updates keep their place.
+        """
+
+    def get(self, expense_id: str) -> Expense:
+        """Return one expense, or raise ExpenseNotFoundError."""
+
+    def add(self, new_expense: NewExpense) -> Expense:
+        """Store a new expense under the next free ID and return it.
+
+        The next free ID is one higher than the highest existing ID number,
+        as in 1.0, so the ID of a deleted middle expense is never reused.
+        """
+
+    def update(self, expense: Expense) -> None:
+        """Replace the stored expense with the same ID, keeping its place.
+
+        Raises ExpenseNotFoundError if there is none.
+        """
+
+    def delete(self, expense_id: str) -> Expense:
+        """Remove an expense and return it, or raise ExpenseNotFoundError."""

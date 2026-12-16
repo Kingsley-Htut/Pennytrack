@@ -29,7 +29,8 @@ from pennytrack.reporting import (
     totals_by_category,
     totals_by_month,
 )
-from pennytrack.services import SORT_FIELDS, ExpenseNotFoundError, ExpenseService
+from pennytrack.repository import ExpenseNotFoundError
+from pennytrack.services import SORT_FIELDS, ExpenseService
 from pennytrack.storage import JsonExpenseRepository, StorageError
 from pennytrack.validation import (
     ValidationError,
