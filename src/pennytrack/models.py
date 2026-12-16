@@ -102,3 +102,18 @@ def id_number(expense: Expense) -> int:
     Used as a sort key so IDs order numerically (EXP-9999 before EXP-10000).
     """
     return parse_expense_id(expense.id)
+
+
+def assign_ids(
+    existing_ids: Iterable[str], new_expenses: Iterable[NewExpense]
+) -> list[Expense]:
+    """Give new expenses consecutive IDs after the highest existing ID.
+
+    The result is the same as adding them one at a time with next_expense_id,
+    but the existing IDs are read only once, so large batches stay fast.
+    """
+    first = max((parse_expense_id(i) for i in existing_ids), default=0) + 1
+    return [
+        new.with_id(format_expense_id(first + offset))
+        for offset, new in enumerate(new_expenses)
+    ]
