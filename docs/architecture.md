@@ -42,6 +42,7 @@ The rules that keep the layers apart:
 | `sqlite_repository.py` | `SqliteExpenseRepository`: the SQLite implementation of the interface, with parameterised SQL and one transaction per write. Not used by the CLI yet. |
 | `migrations.py` | The versioned schema, `open_database()` and the migration runner (backup first, newer databases refused). |
 | `money.py` | `to_cents()` and `from_cents()`: the only place `Decimal` amounts become integer cents (ADR 0006). |
+| `json_migration.py` | The one-time copy of 1.0 JSON data into SQLite: JSON backup, all-or-nothing write, read-back check and report (ADR 0009). Run with `pennytrack migrate-json`. |
 | `reporting.py` | `summarise()`, `totals_by_category()`, `totals_by_month()` and the `Summary` and `GroupTotal` dataclasses. |
 | `export.py` | `export_expenses()`, `resolve_export_path()`, `ExportError` and `ExportFileExistsError`. |
 | `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()`, `id_number()`, `format_expense_id()` and `parse_expense_id()`. |

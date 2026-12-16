@@ -163,3 +163,8 @@ def _transaction(connection: sqlite3.Connection) -> Iterator[None]:
             connection.execute("ROLLBACK")
         raise
     connection.execute("COMMIT")
+
+
+def default_database_path() -> Path:
+    """Return the default database file: ~/.pennytrack/pennytrack.db."""
+    return Path.home() / ".pennytrack" / "pennytrack.db"

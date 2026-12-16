@@ -106,6 +106,7 @@ export are separate modules.
 | `sqlite_repository.py` | SQLite repository behind that interface (the CLI does not use it yet) |
 | `migrations.py` | Versioned SQLite schema and migration runner |
 | `money.py` | Exact conversion between `Decimal` amounts and cents |
+| `json_migration.py` | One-time copy of 1.0 JSON data into SQLite (`pennytrack migrate-json`) |
 | `reporting.py` | Pure report calculations |
 | `export.py` | CSV export |
 | `models.py` | The `Expense` model and ID generation |
