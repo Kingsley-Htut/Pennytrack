@@ -1,6 +1,8 @@
 """Test doubles shared by several test modules."""
 
-from pennytrack.models import Expense, NewExpense, next_expense_id
+from collections.abc import Iterable
+
+from pennytrack.models import Expense, NewExpense, assign_ids, next_expense_id
 from pennytrack.repository import StorageError, find_index
 
 
@@ -29,6 +31,16 @@ class InMemoryRepository:
         self.expenses.append(expense)
         self.save_calls += 1
         return expense
+
+    def add_many(self, new_expenses: Iterable[NewExpense]) -> list[Expense]:
+        drafts = list(new_expenses)
+        if not drafts:
+            return []
+        self._check_writable()
+        added = assign_ids((e.id for e in self.expenses), drafts)
+        self.expenses.extend(added)
+        self.save_calls += 1
+        return added
 
     def update(self, expense: Expense) -> None:
         index = find_index(self.expenses, expense.id)

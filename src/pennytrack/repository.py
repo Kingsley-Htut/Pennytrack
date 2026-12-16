@@ -5,7 +5,7 @@ interface (a Protocol) and the errors every implementation raises, so JSON,
 SQLite and test fakes can be swapped without the services noticing.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Protocol
 
 from pennytrack.models import Expense, NewExpense
@@ -64,3 +64,11 @@ class ExpenseRepository(Protocol):
 
     def delete(self, expense_id: str) -> Expense:
         """Remove an expense and return it, or raise ExpenseNotFoundError."""
+
+    def add_many(self, new_expenses: Iterable[NewExpense]) -> list[Expense]:
+        """Store several new expenses as one change and return them in order.
+
+        They get consecutive IDs after the highest existing one, exactly as if
+        add() had been called for each. Either all are stored or, if the write
+        fails, none are (StorageError). An empty input changes nothing.
+        """

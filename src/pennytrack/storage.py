@@ -7,7 +7,7 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from pennytrack.models import Expense, NewExpense, next_expense_id
+from pennytrack.models import Expense, NewExpense, assign_ids, next_expense_id
 from pennytrack.repository import StorageError, find_index
 from pennytrack.validation import ValidationError, parse_amount, parse_date
 
@@ -136,6 +136,16 @@ class JsonExpenseRepository:
         expense = new_expense.with_id(next_expense_id(e.id for e in expenses))
         self.save([*expenses, expense])
         return expense
+
+    def add_many(self, new_expenses: Iterable[NewExpense]) -> list[Expense]:
+        """Store several new expenses with one write; all or none are saved."""
+        drafts = list(new_expenses)
+        if not drafts:
+            return []
+        expenses = self.load()
+        added = assign_ids((e.id for e in expenses), drafts)
+        self.save([*expenses, *added])
+        return added
 
     def update(self, expense: Expense) -> None:
         """Replace the stored expense with the same ID, keeping its place."""

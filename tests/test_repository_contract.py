@@ -162,3 +162,40 @@ def test_ids_are_not_reused_after_deleting_a_middle_expense(
     repository.add(draft())
     repository.delete(middle.id)
     assert repository.add(draft()).id == "EXP-0004"
+
+
+# --- add_many ---
+
+
+def test_add_many_assigns_consecutive_ids_in_order(
+    repository: ExpenseRepository,
+) -> None:
+    existing = repository.add(draft("Existing"))
+    added = repository.add_many([draft("A"), draft("B"), draft("C")])
+    assert [e.id for e in added] == ["EXP-0002", "EXP-0003", "EXP-0004"]
+    assert [e.description for e in added] == ["A", "B", "C"]
+    assert repository.list_all() == [existing, *added]
+
+
+def test_add_many_to_an_empty_repository_starts_at_one(
+    repository: ExpenseRepository,
+) -> None:
+    added = repository.add_many([draft("A")])
+    assert [e.id for e in added] == ["EXP-0001"]
+
+
+def test_add_many_with_nothing_changes_nothing(
+    repository: ExpenseRepository,
+) -> None:
+    assert repository.add_many([]) == []
+    assert repository.list_all() == []
+
+
+def test_add_many_never_reuses_the_id_of_a_deleted_middle_expense(
+    repository: ExpenseRepository,
+) -> None:
+    for number in range(3):
+        repository.add(draft(f"Item {number}"))
+    repository.delete("EXP-0002")
+    added = repository.add_many([draft("A"), draft("B")])
+    assert [e.id for e in added] == ["EXP-0004", "EXP-0005"]

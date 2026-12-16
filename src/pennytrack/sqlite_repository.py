@@ -14,7 +14,7 @@ work; the database file is created on first use.
 import contextlib
 import datetime
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from pennytrack.migrations import open_database
@@ -89,6 +89,28 @@ class SqliteExpenseRepository:
         if row_id is None:
             raise StorageError(f"{self._path}: the database gave no ID.")
         return new_expense.with_id(format_expense_id(row_id))
+
+    def add_many(self, new_expenses: Iterable[NewExpense]) -> list[Expense]:
+        """Store several new expenses in one transaction; all or none are saved."""
+        drafts = list(new_expenses)
+        if not drafts:
+            return []
+        added: list[Expense] = []
+        with self._connection() as connection, _transaction(connection):
+            for draft in drafts:
+                cursor = connection.execute(
+                    _INSERT,
+                    (
+                        draft.date.isoformat(),
+                        to_cents(draft.amount),
+                        draft.category,
+                        draft.description,
+                    ),
+                )
+                if cursor.lastrowid is None:
+                    raise StorageError(f"{self._path}: the database gave no ID.")
+                added.append(draft.with_id(format_expense_id(cursor.lastrowid)))
+        return added
 
     def update(self, expense: Expense) -> None:
         """Replace the stored expense with the same ID."""

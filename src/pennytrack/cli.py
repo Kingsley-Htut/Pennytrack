@@ -14,6 +14,13 @@ from pathlib import Path
 from typing import TypeVar
 
 from pennytrack import __version__
+from pennytrack.csv_import import (
+    CsvImportError,
+    apply_import,
+    format_plan,
+    plan_import,
+    read_import_file,
+)
 from pennytrack.export import (
     DEFAULT_EXPORT_NAME,
     ExportError,
@@ -21,6 +28,7 @@ from pennytrack.export import (
     export_expenses,
     resolve_export_path,
 )
+from pennytrack.import_backup import backup_before_import
 from pennytrack.json_migration import format_report, migrate_json_to_sqlite
 from pennytrack.models import Expense
 from pennytrack.reporting import (
@@ -32,7 +40,7 @@ from pennytrack.reporting import (
 )
 from pennytrack.repository import ExpenseNotFoundError
 from pennytrack.services import SORT_FIELDS, ExpenseService
-from pennytrack.sqlite_repository import default_database_path
+from pennytrack.sqlite_repository import SqliteExpenseRepository, default_database_path
 from pennytrack.storage import JsonExpenseRepository, StorageError, default_data_path
 from pennytrack.validation import (
     ValidationError,
@@ -473,6 +481,34 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="SQLite database to create (default: ~/.pennytrack/pennytrack.db)",
     )
+    import_csv = commands.add_parser(
+        "import-csv",
+        help="preview or import expenses from a CSV file",
+        description=(
+            "Check a CSV file and show what would be imported. Nothing is "
+            "saved unless you add --apply. If any row is invalid, nothing is "
+            "imported."
+        ),
+    )
+    import_csv.add_argument(
+        "csv_file", type=Path, metavar="FILE", help="CSV file to import"
+    )
+    import_csv.add_argument(
+        "--db-file",
+        type=Path,
+        default=None,
+        help="SQLite database to import into (default: ~/.pennytrack/pennytrack.db)",
+    )
+    import_csv.add_argument(
+        "--apply",
+        action="store_true",
+        help="save the import (without this, only a preview is shown)",
+    )
+    import_csv.add_argument(
+        "--include-duplicates",
+        action="store_true",
+        help="import duplicate rows too (by default they are skipped)",
+    )
     return parser
 
 
@@ -504,12 +540,65 @@ def run_migration(json_file: Path | None, db_file: Path | None) -> int:
     return 0
 
 
+def run_import_csv(
+    csv_file: Path,
+    db_file: Path | None,
+    *,
+    apply: bool,
+    include_duplicates: bool,
+) -> int:
+    """Preview a CSV import, and save it only when apply is True."""
+    db_path = default_database_path() if db_file is None else db_file
+    try:
+        text = read_import_file(csv_file)
+        repository = SqliteExpenseRepository(db_path)
+        # A preview must not create files, and listing a missing database would.
+        existing = repository.list_all() if db_path.exists() else []
+        plan = plan_import(text, existing)
+        print(f"{'Importing' if apply else 'Previewing'} {csv_file}")
+        print(format_plan(plan, include_duplicates=include_duplicates))
+        if plan.errors:
+            return 1
+        if not apply:
+            print("\nThis was a preview. Nothing was saved. Add --apply to import.")
+            return 0
+        if not plan.to_import(include_duplicates=include_duplicates):
+            print("\nNothing to import.")
+            return 0
+        backup = backup_before_import(db_path)
+        if backup is None:
+            print("\nNo backup was needed: the database did not exist yet.")
+        else:
+            print(f"\nBackup of your database before the import: {backup.path}")
+            for removed in backup.removed:
+                print(f"Removed an old import backup: {removed}")
+        imported = apply_import(repository, plan, include_duplicates=include_duplicates)
+    except (CsvImportError, StorageError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if len(imported) == 1:
+        print(f"Imported 1 expense ({imported[0].id}).")
+    else:
+        print(
+            f"Imported {len(imported)} expenses "
+            f"({imported[0].id} to {imported[-1].id})."
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
     args = build_parser().parse_args(argv)
     if args.command == "migrate-json":
         return run_migration(args.json_file, args.db_file)
+    if args.command == "import-csv":
+        return run_import_csv(
+            args.csv_file,
+            args.db_file,
+            apply=args.apply,
+            include_duplicates=args.include_duplicates,
+        )
     repository = JsonExpenseRepository(args.data_file)
     service = ExpenseService(repository)
     try:
