@@ -45,6 +45,7 @@ The rules that keep the layers apart:
 | `json_migration.py` | The one-time copy of 1.0 JSON data into SQLite: JSON backup, all-or-nothing write, read-back check and report (ADR 0009). Run with `pennytrack migrate-json`. |
 | `import_backup.py` | Database backup made before a CSV import, keeping the newest 5 |
 | `csv_import.py` | CSV import: read, validate and plan an import, then save it |
+| `budgets.py` | Budget models and alert calculations |
 | `reporting.py` | `summarise()`, `totals_by_category()`, `totals_by_month()` and the `Summary` and `GroupTotal` dataclasses. |
 | `export.py` | `export_expenses()`, `resolve_export_path()`, `ExportError` and `ExportFileExistsError`. |
 | `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()`, `id_number()`, `format_expense_id()` and `parse_expense_id()`. |
