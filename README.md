@@ -70,7 +70,7 @@ Menu
 Press Enter to skip any optional question. Other options:
 
 ```bash
-python -m pennytrack --data-file demo.json   # use a different data file
+python -m pennytrack --data-file demo.db     # use a different database file
 python -m pennytrack --version
 ```
 
@@ -80,13 +80,15 @@ option is explained in the [user guide](docs/user_guide.md).
 
 ## Where your data lives
 
-By default expenses are stored in `~/.pennytrack/expenses.json` (on Windows,
-`C:\Users\<you>\.pennytrack\expenses.json`). The file is created the first time
-you save an expense.
+By default expenses are stored in a SQLite database,
+`~/.pennytrack/pennytrack.db` (on Windows,
+`C:\Users\<you>\.pennytrack\pennytrack.db`). It is created the first time
+PennyTrack starts. If you have data from 1.0, run `pennytrack migrate-json`
+once to copy it into the database.
 
 **The file is not encrypted and PennyTrack makes no backups.** Anyone who can
 read your user folder can read your expenses. Copy the file to back it up. If
-the file is corrupt, PennyTrack refuses to start and leaves it untouched.
+the database is damaged, PennyTrack stops with an error.
 
 CSV exports are also unencrypted plain text. `.gitignore` excludes `*.csv`,
 `.pennytrack/` and `exports/` so personal data is not committed by accident.

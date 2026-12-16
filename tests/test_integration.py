@@ -14,6 +14,7 @@ from pennytrack.cli import Cli, main
 from pennytrack.export import export_expenses
 from pennytrack.reporting import summarise, totals_by_category
 from pennytrack.services import ExpenseService
+from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.storage import JsonExpenseRepository
 
 D = datetime.date
@@ -207,8 +208,8 @@ def test_complete_session_through_the_real_program(tmp_path: Path) -> None:
 
 
 def test_non_ascii_data_does_not_crash_a_limited_console(tmp_path: Path) -> None:
-    path = tmp_path / "expenses.json"
-    service = ExpenseService(JsonExpenseRepository(path))
+    path = tmp_path / "expenses.db"
+    service = ExpenseService(SqliteExpenseRepository(path))
     service.add_expense(D(2026, 1, 1), Decimal("4.50"), "Food", "Caf\u00e9 au lait")
     result = run_app(path, "2\n9\n", encoding="ascii")
     assert result.returncode == 0, result.stderr

@@ -21,6 +21,7 @@ from pennytrack.cli import (
 from pennytrack.models import Expense
 from pennytrack.reporting import GroupTotal, summarise
 from pennytrack.services import DEFAULT_CATEGORIES, ExpenseService
+from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.storage import JsonExpenseRepository
 
 # Categories are listed alphabetically, so Food's menu number is computed
@@ -322,15 +323,17 @@ def test_main_reports_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert pennytrack.__version__ in capsys.readouterr().out
 
 
-def test_main_refuses_to_start_with_corrupt_data(
-    data_path: Path, capsys: pytest.CaptureFixture[str]
+def test_main_refuses_to_start_with_a_corrupt_database(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    data_path.write_text("{ broken", encoding="utf-8")
-    assert main(["--data-file", str(data_path)]) == 1
+    path = tmp_path / "broken.db"
+    damaged = b"SQLite format 3\x00" + b"broken" * 100
+    path.write_bytes(damaged)
+    assert main(["--data-file", str(path)]) == 1
     captured = capsys.readouterr()
-    assert "not valid JSON" in captured.err
+    assert captured.err.startswith("Error:")
     assert captured.out == ""
-    assert data_path.read_text(encoding="utf-8") == "{ broken"
+    assert path.read_bytes() == damaged
 
 
 def run_app(data_path: Path, typed: str) -> subprocess.CompletedProcess[str]:
@@ -347,13 +350,14 @@ def run_app(data_path: Path, typed: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_python_dash_m_runs_end_to_end_and_persists(data_path: Path) -> None:
-    first = run_app(data_path, "1\n2026-12-10\n45.9\nFood\nGroceries\n9\n")
+def test_python_dash_m_runs_end_to_end_and_persists(tmp_path: Path) -> None:
+    path = tmp_path / "expenses.db"
+    first = run_app(path, "1\n2026-12-10\n45.9\nFood\nGroceries\n9\n")
     assert first.returncode == 0
     assert "Added EXP-0001." in first.stdout
-    assert "Data file:" in first.stdout
+    assert "Database:" in first.stdout
 
-    second = run_app(data_path, "2\n9\n")
+    second = run_app(path, "2\n9\n")
     assert second.returncode == 0
     assert "EXP-0001" in second.stdout
     assert "45.90" in second.stdout
@@ -375,12 +379,13 @@ def test_make_output_safe_replaces_unencodable_characters(
     assert raw.getvalue() == b"caf\xe9 ??\n"
 
 
-def test_unencodable_text_does_not_crash_a_limited_console(data_path: Path) -> None:
-    service = ExpenseService(JsonExpenseRepository(data_path))
-    add_sample(service, "caf\u00e9 \u65e5\u672c")
+def test_unencodable_text_does_not_crash_a_limited_console(tmp_path: Path) -> None:
+    path = tmp_path / "expenses.db"
+    repository = SqliteExpenseRepository(path)
+    add_sample(ExpenseService(repository), "caf\u00e9 \u65e5\u672c")
     env = {**os.environ, "PYTHONIOENCODING": "cp1252:strict"}
     result = subprocess.run(
-        [sys.executable, "-m", "pennytrack", "--data-file", str(data_path)],
+        [sys.executable, "-m", "pennytrack", "--data-file", str(path)],
         input="2\n9\n",
         capture_output=True,
         text=True,
@@ -389,10 +394,10 @@ def test_unencodable_text_does_not_crash_a_limited_console(data_path: Path) -> N
         timeout=30,
         check=False,
     )
-    assert result.returncode == 0
+    assert result.returncode == 0, result.stderr
     assert "Traceback" not in result.stderr
     assert "caf\xe9 ??" in result.stdout
-    assert "caf\u00e9 \u65e5\u672c" in data_path.read_text(encoding="utf-8")
+    assert repository.list_all()[0].description == "caf\u00e9 \u65e5\u672c"
 
 
 # --- Menu additions ---
