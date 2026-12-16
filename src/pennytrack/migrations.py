@@ -78,8 +78,44 @@ _V1_STATEMENTS = (
     "INSERT INTO settings (key, value) VALUES ('currency_symbol', '$')",
 )
 
+_V2_STATEMENTS = (
+    # One row per budget change (FR-16). A NULL category is the overall budget
+    # and a NULL amount stops the budget from that month. Earlier months keep
+    # their old amounts because a change only ever applies from its own month.
+    # Amounts are whole cents with the same limits as expenses.
+    """
+    CREATE TABLE budget_changes (
+        id INTEGER PRIMARY KEY,
+        category TEXT
+            CHECK (category IS NULL OR length(trim(category)) > 0),
+        effective_from TEXT NOT NULL
+            CHECK (typeof(effective_from) = 'text'
+                   AND effective_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'),
+        amount_cents INTEGER
+            CHECK (amount_cents IS NULL
+                   OR (typeof(amount_cents) = 'integer'
+                       AND amount_cents > 0
+                       AND amount_cents <= 99999999999))
+    )
+    """,
+    # At most one change per budget per month. SQLite treats NULLs as
+    # distinct, so the overall budget (NULL category) needs its own index.
+    # NOCASE folds only A-Z, so the service also compares with casefold().
+    """
+    CREATE UNIQUE INDEX idx_budget_changes_overall
+        ON budget_changes (effective_from)
+        WHERE category IS NULL
+    """,
+    """
+    CREATE UNIQUE INDEX idx_budget_changes_category
+        ON budget_changes (category COLLATE NOCASE, effective_from)
+        WHERE category IS NOT NULL
+    """,
+)
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "create expenses, categories and settings", _V1_STATEMENTS),
+    Migration(2, "create budget changes", _V2_STATEMENTS),
 )
 
 

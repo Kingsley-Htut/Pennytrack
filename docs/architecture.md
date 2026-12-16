@@ -46,6 +46,8 @@ The rules that keep the layers apart:
 | `import_backup.py` | Database backup made before a CSV import, keeping the newest 5 |
 | `csv_import.py` | CSV import: read, validate and plan an import, then save it |
 | `budgets.py` | Budget models and alert calculations |
+| `budget_service.py` | Budget use cases: set, stop, list and report budgets |
+| `category_service.py` | Category use cases: list and add custom categories |
 | `reporting.py` | `summarise()`, `totals_by_category()`, `totals_by_month()` and the `Summary` and `GroupTotal` dataclasses. |
 | `export.py` | `export_expenses()`, `resolve_export_path()`, `ExportError` and `ExportFileExistsError`. |
 | `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()`, `id_number()`, `format_expense_id()` and `parse_expense_id()`. |

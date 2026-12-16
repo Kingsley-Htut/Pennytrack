@@ -17,6 +17,7 @@ import sqlite3
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from pennytrack.budgets import BudgetChange, Month
 from pennytrack.migrations import open_database
 from pennytrack.models import (
     Expense,
@@ -43,6 +44,18 @@ _UPDATE = (
     "description = ? WHERE id = ?"
 )
 _DELETE = "DELETE FROM expenses WHERE id = ?"
+_SELECT_BUDGET_CHANGES = (
+    "SELECT category, effective_from, amount_cents FROM budget_changes "
+    "ORDER BY effective_from, id"
+)
+_SELECT_BUDGET_IDS = "SELECT id, category FROM budget_changes WHERE effective_from = ?"
+_INSERT_BUDGET = (
+    "INSERT INTO budget_changes (category, effective_from, amount_cents) "
+    "VALUES (?, ?, ?)"
+)
+_UPDATE_BUDGET = "UPDATE budget_changes SET category = ?, amount_cents = ? WHERE id = ?"
+_SELECT_CATEGORIES = "SELECT name FROM categories ORDER BY id"
+_INSERT_CATEGORY = "INSERT INTO categories (name) VALUES (?)"
 # Largest value an SQLite INTEGER can hold. A bigger ID can never exist.
 _MAX_ROW_ID = 2**63 - 1
 
@@ -139,6 +152,51 @@ class SqliteExpenseRepository:
             connection.execute(_DELETE, (row_id,))
         return self._to_expense(row)
 
+    def list_budget_changes(self) -> list[BudgetChange]:
+        """Return every stored budget change, oldest month first."""
+        with self._connection() as connection:
+            rows = connection.execute(_SELECT_BUDGET_CHANGES).fetchall()
+        return [self._to_budget_change(row) for row in rows]
+
+    def save_budget_change(self, change: BudgetChange) -> None:
+        """Store a budget change, replacing one for the same budget and month.
+
+        The match ignores case using casefold(), because the database's NOCASE
+        rule only folds A to Z. The database index is the backstop.
+        """
+        month = str(change.effective_from)
+        cents = None if change.amount is None else to_cents(change.amount)
+        with self._connection() as connection, _transaction(connection):
+            existing = connection.execute(_SELECT_BUDGET_IDS, (month,)).fetchall()
+            row_id = _matching_row(existing, change.category)
+            if row_id is None:
+                connection.execute(_INSERT_BUDGET, (change.category, month, cents))
+            else:
+                connection.execute(_UPDATE_BUDGET, (change.category, cents, row_id))
+
+    def list_custom_categories(self) -> list[str]:
+        """Return the custom category names, in the order they were added."""
+        with self._connection() as connection:
+            rows = connection.execute(_SELECT_CATEGORIES).fetchall()
+        return [name for (name,) in rows]
+
+    def add_custom_category(self, name: str) -> None:
+        """Store a custom category name; a duplicate ignoring A-Z case fails."""
+        with self._connection() as connection, _transaction(connection):
+            connection.execute(_INSERT_CATEGORY, (name,))
+
+    def _to_budget_change(
+        self, row: tuple[str | None, str, int | None]
+    ) -> BudgetChange:
+        category, month_text, cents = row
+        try:
+            amount = None if cents is None else from_cents(cents)
+            return BudgetChange(category, Month.parse(month_text), amount)
+        except (ValueError, ValidationError) as exc:
+            raise StorageError(
+                f"{self._path}: a stored budget change is invalid: {exc}"
+            ) from exc
+
     @staticmethod
     def _locate(expense_id: str) -> tuple[str, int]:
         """Return the cleaned ID and its database key, or raise not found."""
@@ -190,3 +248,15 @@ def _transaction(connection: sqlite3.Connection) -> Iterator[None]:
 def default_database_path() -> Path:
     """Return the default database file: ~/.pennytrack/pennytrack.db."""
     return Path.home() / ".pennytrack" / "pennytrack.db"
+
+
+def _matching_row(
+    rows: list[tuple[int, str | None]], category: str | None
+) -> int | None:
+    """Return the id of the row for the same budget, comparing with casefold()."""
+    wanted = None if category is None else category.casefold()
+    for row_id, stored in rows:
+        folded = None if stored is None else stored.casefold()
+        if folded == wanted:
+            return row_id
+    return None
