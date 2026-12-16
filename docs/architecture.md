@@ -39,9 +39,12 @@ The rules that keep the layers apart:
 | `services.py` | `ExpenseService` (add, get, list, find, update, delete, categories), plus `search_expenses`, `filter_expenses`, `sort_expenses` and `DEFAULT_CATEGORIES`. |
 | `repository.py` | The `ExpenseRepository` protocol (`list_all`, `get`, `add`, `update`, `delete`), `StorageError`, `ExpenseNotFoundError` and `find_index()`. |
 | `storage.py` | `JsonExpenseRepository` (the interface built on its public `load()` and `save()`), record conversion (`expense_to_dict`, `expense_from_dict`) and `default_data_path()`. |
+| `sqlite_repository.py` | `SqliteExpenseRepository`: the SQLite implementation of the interface, with parameterised SQL and one transaction per write. Not used by the CLI yet. |
+| `migrations.py` | The versioned schema, `open_database()` and the migration runner (backup first, newer databases refused). |
+| `money.py` | `to_cents()` and `from_cents()`: the only place `Decimal` amounts become integer cents (ADR 0006). |
 | `reporting.py` | `summarise()`, `totals_by_category()`, `totals_by_month()` and the `Summary` and `GroupTotal` dataclasses. |
 | `export.py` | `export_expenses()`, `resolve_export_path()`, `ExportError` and `ExportFileExistsError`. |
-| `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()` and `id_number()`. |
+| `models.py` | The frozen `Expense` and `NewExpense` dataclasses, `next_expense_id()`, `id_number()`, `format_expense_id()` and `parse_expense_id()`. |
 | `validation.py` | `parse_amount`, `parse_date`, `ensure_date`, `require_text`, `validate_expense_id`, `MAX_AMOUNT` and `ValidationError`. |
 
 `export.py` is not part of the original project brief's module list. It was
@@ -323,7 +326,7 @@ Migrating 1.0 JSON data:
 |---|---|
 | CSRF mechanism, and which server runs the app | Step 10 |
 | Visual design, paging approach, empty and error states | Step 9 |
-| Where categories and settings are stored (table layout) | Step 12 |
+| Where categories and settings are stored (table layout) | Decided in ADR 0008 (Step 12) |
 | Meaning of `--data-file` in 2.0, and what a second run of the JSON migration does | Step 14 |
 | Maximum import file size, and backup retention | Step 15 |
 

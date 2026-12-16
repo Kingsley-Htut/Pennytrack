@@ -1,7 +1,8 @@
 """Behaviour every ExpenseRepository implementation must share.
 
-Each test runs once per implementation. Step 13 adds the SQLite repository to
-the fixture below, and it must pass this same suite unchanged.
+Each test runs once per implementation: the in-memory fake, the JSON
+repository and the SQLite repository. Any new implementation must pass
+this same suite unchanged.
 """
 
 import dataclasses
@@ -14,13 +15,16 @@ from fakes import InMemoryRepository
 
 from pennytrack.models import Expense, NewExpense
 from pennytrack.repository import ExpenseNotFoundError, ExpenseRepository
+from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.storage import JsonExpenseRepository
 
 
-@pytest.fixture(params=["in-memory", "json"])
+@pytest.fixture(params=["in-memory", "json", "sqlite"])
 def repository(request: pytest.FixtureRequest, tmp_path: Path) -> ExpenseRepository:
     if request.param == "in-memory":
         return InMemoryRepository()
+    if request.param == "sqlite":
+        return SqliteExpenseRepository(tmp_path / "expenses.db")
     return JsonExpenseRepository(tmp_path / "expenses.json")
 
 
