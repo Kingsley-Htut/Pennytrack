@@ -21,6 +21,7 @@ from pennytrack.export import (
     export_expenses,
     resolve_export_path,
 )
+from pennytrack.json_migration import format_report, migrate_json_to_sqlite
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -31,7 +32,8 @@ from pennytrack.reporting import (
 )
 from pennytrack.repository import ExpenseNotFoundError
 from pennytrack.services import SORT_FIELDS, ExpenseService
-from pennytrack.storage import JsonExpenseRepository, StorageError
+from pennytrack.sqlite_repository import default_database_path
+from pennytrack.storage import JsonExpenseRepository, StorageError, default_data_path
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -450,6 +452,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
+    commands = parser.add_subparsers(dest="command", metavar="command")
+    migrate = commands.add_parser(
+        "migrate-json",
+        help="copy your 1.0 JSON data into a new SQLite database",
+        description=(
+            "Copy 1.0 JSON data into a SQLite database. The JSON file is "
+            "never changed. The database must be new or empty."
+        ),
+    )
+    migrate.add_argument(
+        "--json-file",
+        type=Path,
+        default=None,
+        help="1.0 JSON data file (default: ~/.pennytrack/expenses.json)",
+    )
+    migrate.add_argument(
+        "--db-file",
+        type=Path,
+        default=None,
+        help="SQLite database to create (default: ~/.pennytrack/pennytrack.db)",
+    )
     return parser
 
 
@@ -468,10 +491,25 @@ def make_output_safe() -> None:
             reconfigure(errors="replace")
 
 
+def run_migration(json_file: Path | None, db_file: Path | None) -> int:
+    """Run the one-time 1.0 JSON to SQLite migration and print its report."""
+    json_path = default_data_path() if json_file is None else json_file
+    db_path = default_database_path() if db_file is None else db_file
+    try:
+        report = migrate_json_to_sqlite(json_path, db_path)
+    except StorageError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(format_report(report))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
     args = build_parser().parse_args(argv)
+    if args.command == "migrate-json":
+        return run_migration(args.json_file, args.db_file)
     repository = JsonExpenseRepository(args.data_file)
     service = ExpenseService(repository)
     try:
