@@ -10,6 +10,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `pennytrack migrate-json` copies 1.0 JSON data into the SQLite database,
   keeping a backup and leaving the JSON file unchanged.
+- A local web app, started with `pennytrack serve`, at
+  http://127.0.0.1:8765/. Only your computer can reach it, and there is no
+  login. `--db-file` chooses the database and `--port` the port. The pages
+  are a dashboard with charts, expenses (search, filter, sort, add, edit and
+  delete), budgets with alerts, reports, CSV import with a preview, CSV
+  export, categories, and settings with a currency symbol for display.
+- A JSON API under `/api/` that offers what the pages do. See
+  [docs/api.md](docs/api.md).
+- `pennytrack import-csv FILE` previews a CSV import. `--apply` saves it,
+  making a backup of the database first if it already exists.
+- The `pennytrack` command. After `python -m pip install -e .`, `pennytrack`,
+  `pennytrack serve`, `pennytrack migrate-json` and `pennytrack import-csv`
+  all work. `python -m pennytrack` still works too.
 
 ### Changed
 

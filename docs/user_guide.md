@@ -32,6 +32,44 @@ If you have data from 1.0, PennyTrack asks you to run `pennytrack migrate-json`
 first. This copies your expenses into the database and does not change your
 JSON file.
 
+## Using the web app
+
+The web app has everything the menu has, plus a dashboard with charts,
+budgets and alerts, CSV import and settings. Start it in Terminal:
+
+```bash
+pennytrack serve
+```
+
+`python -m pennytrack serve` does the same. PennyTrack checks the database,
+then prints:
+
+```text
+PennyTrack 1.0.0 web app
+Database: /Users/you/.pennytrack/pennytrack.db
+Open http://127.0.0.1:8765/ in your browser.
+Only this computer can reach it, and there is no login.
+Press Ctrl+C to stop.
+```
+
+Open the address in your browser. In Terminal you can hold Command and
+double-click it. Leave the Terminal window open while you use the web app,
+and press Ctrl+C in it when you are done. PennyTrack then prints
+`PennyTrack stopped.`
+
+- `--db-file demo.db` uses another database, as `--data-file` does for the
+  menu.
+- `--port 8766` uses another port, for example when 8765 is busy. Any port
+  from 1024 to 65535 is allowed.
+
+The web app and the menu use the same database, so you see the same expenses
+in both. The web app listens only on 127.0.0.1, which means other computers
+cannot reach it. It has no login: anyone using your computer account can open
+it while it runs.
+
+If you restart PennyTrack while a page is open, the next form you send asks
+you to reload the page. Reload it and try again.
+
 ## The menu
 
 | Option | What it does |
@@ -139,7 +177,7 @@ Exports are plain, unencrypted text. Do not commit them.
 
 ## Backing up your data
 
-Close PennyTrack, then copy `pennytrack.db` (the path is printed when it starts). PennyTrack
+Quit the menu and stop the web app with Ctrl+C, then copy `pennytrack.db` (the path is printed when it starts). PennyTrack
 does not make backups for you.
 
 ## Troubleshooting
@@ -154,3 +192,7 @@ does not make backups for you.
 | `Amount cannot have more than 2 decimal places` | Amounts are never rounded for you. Enter two decimal places at most. |
 | `Date must be in YYYY-MM-DD format` | Use four-digit year, two-digit month and day, for example `2026-12-10`. |
 | Odd `?` characters on screen | Your console cannot show some characters. They are shown as `?` on screen only; stored data is not changed. |
+| `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
+| `Error: --data-file only applies to the menu` | With `serve`, name the database with `--db-file`, as the message shows. |
+| `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
+| `command not found: pennytrack` | Activate the virtual environment, or run `python -m pip install -e .` once in the project folder. `python -m pennytrack` works either way. |

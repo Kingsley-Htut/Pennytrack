@@ -123,3 +123,13 @@ chart, escaping of user text, and that a GET request never changes data.
 
 What a test cannot see, such as how a page looks or how a screen reader reads
 it, goes on the manual checklist (Step 27).
+
+## Server tests
+
+`tests/test_serve.py` covers `pennytrack serve`: its options and their limits,
+the database checks before it starts, a busy port, the messages it prints,
+and that `pennytrack` with no command still opens the menu. Most tests use a
+stand-in for Waitress, so no port is opened. One test runs the real command
+in its own process on a free port, requests `/api/health` and the dashboard,
+then stops it with SIGINT, as Ctrl+C does. That test runs on macOS and Linux
+only.

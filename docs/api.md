@@ -153,3 +153,27 @@ replies with the same object. The symbol is trimmed and must be 1 to 5
 characters, with no digits or spaces. Only `currency_symbol` can be changed.
 The symbol is for display on the web pages only: amounts in the API, in CSV
 files and in the terminal menu stay plain numbers (ADR 0018).
+
+## Trying it with curl
+
+Start the web app with `pennytrack serve`, then use a second Terminal window.
+The examples use the default address, `http://127.0.0.1:8765`.
+
+Reading needs no token:
+
+    curl http://127.0.0.1:8765/api/health
+    curl "http://127.0.0.1:8765/api/expenses?category=food&sort=amount&order=desc"
+
+A change needs the CSRF token and the session cookie that comes with it. This
+saves the cookie in `cookies.txt` and the token in `TOKEN`:
+
+    TOKEN=$(curl -s -c cookies.txt http://127.0.0.1:8765/api/csrf-token | python3 -c "import json, sys; print(json.load(sys.stdin)['csrf_token'])")
+
+Then send both with the request:
+
+    curl -b cookies.txt -H "X-CSRFToken: $TOKEN" -H "Content-Type: application/json" \
+      -d '{"date": "2026-12-17", "amount": "12.50", "category": "Food", "description": "Lunch"}' \
+      http://127.0.0.1:8765/api/expenses
+
+The reply is the new expense with its ID. Delete `cookies.txt` when you are
+done. After PennyTrack restarts, fetch a new token.

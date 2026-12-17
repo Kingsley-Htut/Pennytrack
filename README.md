@@ -28,7 +28,7 @@ project that aims to show clean, tested and documented Python.
 ## Requirements
 
 - Python 3.11 or newer
-- Nothing else: PennyTrack uses only the Python standard library
+- Flask, Flask-WTF and Waitress for the web app. `pip install` adds them.
 
 ## Installation
 
@@ -78,6 +78,28 @@ Using `--data-file` is a good way to try the program without touching your
 real data. A worked example is in [docs/demo.md](docs/demo.md), and every menu
 option is explained in the [user guide](docs/user_guide.md).
 
+### The web app
+
+Start the local web app and open the address it prints:
+
+```bash
+pennytrack serve
+```
+
+```text
+PennyTrack 1.0.0 web app
+Database: /Users/you/.pennytrack/pennytrack.db
+Open http://127.0.0.1:8765/ in your browser.
+Only this computer can reach it, and there is no login.
+Press Ctrl+C to stop.
+```
+
+It offers a dashboard with charts, expenses, budgets with alerts, reports, CSV
+import and export, categories and settings, and a JSON API
+([docs/api.md](docs/api.md)). `--db-file demo.db` and `--port 8766` change the
+database and the port. The menu and the web app share one database. See
+[Using the web app](docs/user_guide.md#using-the-web-app) in the user guide.
+
 ## Where your data lives
 
 By default expenses are stored in a SQLite database,
@@ -102,10 +124,11 @@ export are separate modules.
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Menus, prompts and printed output |
+| `web/` | The local web app and JSON API, started by `pennytrack serve` |
 | `services.py` | Add, get, update, delete, search, filter and sort |
 | `repository.py` | The repository interface and storage errors |
 | `storage.py` | JSON repository behind that interface: safe writes |
-| `sqlite_repository.py` | SQLite repository behind that interface (the CLI does not use it yet) |
+| `sqlite_repository.py` | SQLite repository behind that interface, used by the menu and the web app |
 | `migrations.py` | Versioned SQLite schema and migration runner |
 | `money.py` | Exact conversion between `Decimal` amounts and cents |
 | `json_migration.py` | One-time copy of 1.0 JSON data into SQLite (`pennytrack migrate-json`) |

@@ -43,9 +43,13 @@ documented in an architecture decision record (ADR) or covered by a test.
 
 ## Interface
 
-- **Interactive only.** There are no command-line flags for adding, listing or
-  exporting, so PennyTrack cannot be scripted in v1.0. Only `--data-file` and
-  `--version` exist.
+- **The menu is interactive only.** There are no command-line flags for
+  adding, listing or exporting expenses. Scripts can use the web app's JSON
+  API instead (see `docs/api.md`). Besides the menu, the commands are
+  `migrate-json`, `import-csv` and `serve`.
+- **The web app has no login.** It listens only on 127.0.0.1, so other
+  computers cannot reach it, but anyone using your computer account can open
+  it while it runs (ADR 0019).
 - **No undo.** Deleting asks for confirmation, but a confirmed delete cannot
   be reversed.
 - **Plain text output.** The console is not assumed to display non-ASCII text;

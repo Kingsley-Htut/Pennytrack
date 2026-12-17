@@ -195,7 +195,7 @@ The rules that keep the 2.0 layers apart:
 - The 1.0 CLI stays. It uses the same services and the same SQLite repository
   as the web app, with no duplicated logic. If it finds JSON data and no
   database, it warns the user. Running `pennytrack` with no arguments still
-  opens the menu; Step 26 adds `pennytrack serve`.
+  opens the menu; `pennytrack serve` starts the web app (Step 26, ADR 0019).
 - Services receive their repository as a parameter, so tests use fakes or a
   temporary SQLite database and never touch real data.
 
@@ -419,3 +419,17 @@ directly, like the API.
 | `web/downloads.py` | The CSV download, shared by the Import / Export page and `GET /api/export`. |
 | `settings_service.py` | Checks and stores the currency symbol in the `settings` table; the pages read it once per request (ADR 0018). |
 | `templates/components.html` | Shared macros, including the status badge, the budget card and the chart bars. |
+
+## Starting the web app (built in Step 26)
+
+`pennytrack serve` runs the web app with Waitress on 127.0.0.1 (ADR 0019).
+
+| Module | Job |
+| --- | --- |
+| `cli.py` | The `serve` command: its options, the database checks it shares with the menu, and the messages it prints. It imports the web app only when `serve` runs. |
+| `web/server.py` | Takes the port on 127.0.0.1, reports a busy port, and runs Waitress until Ctrl+C. |
+
+Starting goes in this order: check the database path, open the database once
+(creating and upgrading it if needed), build the app with `create_app()`,
+take the port, print the address, then serve. A step that fails stops with a
+message and exit code 1, before anything is served.
