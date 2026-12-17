@@ -1,5 +1,6 @@
 """The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
-FR-07) and budgets (FR-14 to FR-18), as described in docs/ui-design.md.
+FR-07), budgets (FR-14 to FR-18) and reports (FR-08), as described in
+docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -7,6 +8,7 @@ POST only, need the CSRF token (Flask-WTF) and redirect afterwards, so
 refreshing the next page never repeats the change.
 """
 
+import datetime
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -16,7 +18,12 @@ from flask.typing import ResponseReturnValue
 
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
 from pennytrack.models import Expense
-from pennytrack.reporting import summarise, totals_by_category, totals_by_month
+from pennytrack.reporting import (
+    GroupTotal,
+    summarise,
+    totals_by_category,
+    totals_by_month,
+)
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -42,11 +49,12 @@ from pennytrack.web.context import (
     expense_service,
     today,
 )
-from pennytrack.web.formatting import format_amount, month_label
+from pennytrack.web.formatting import date_label, format_amount, month_label
 from pennytrack.web.navigation import page_url
 from pennytrack.web.paging import Page, paginate
 from pennytrack.web.schemas import (
     money,
+    parse_date_range,
     parse_list_query,
     parse_month,
     query_parameter,
@@ -741,4 +749,90 @@ def dashboard() -> ResponseReturnValue:
         return html, 400
     return render_template(
         "dashboard.html", error=None, **dashboard_context(months, span)
+    )
+
+
+# Reports ---------------------------------------------------------------------
+
+REPORT_FIELDS = ("start", "end")
+
+
+@dataclass(frozen=True)
+class QuickRange:
+    """A one-click date range above the report form."""
+
+    label: str
+    url: str
+    current: bool
+
+
+def quick_ranges(given: Mapping[str, str], day: datetime.date) -> list[QuickRange]:
+    """Return links for this month, this year and all expenses.
+
+    A link is marked current when the form holds exactly its range.
+    """
+    month_start, month_end = month_dates(Month.of(day))
+    ranges = (
+        (
+            "This month",
+            {"start": month_start.isoformat(), "end": month_end.isoformat()},
+        ),
+        (
+            "This year",
+            {"start": f"{day.year:04d}-01-01", "end": f"{day.year:04d}-12-31"},
+        ),
+        ("All expenses", {}),
+    )
+    chosen = {name: value for name, value in given.items() if value}
+    return [
+        QuickRange(label, url_for("pages.reports", **params), params == chosen)
+        for label, params in ranges
+    ]
+
+
+def report_title(start: datetime.date | None, end: datetime.date | None) -> str:
+    """Describe the range a report covers, such as "From 1 December 2026"."""
+    if start is not None and end is not None:
+        return f"{date_label(start)} to {date_label(end)}"
+    if start is not None:
+        return f"From {date_label(start)}"
+    if end is not None:
+        return f"Up to {date_label(end)}"
+    return "All expenses"
+
+
+def named_months(groups: Sequence[GroupTotal]) -> list[GroupTotal]:
+    """Relabel monthly totals from "2026-12" to "December 2026"."""
+    return [
+        GroupTotal(month_label(Month.parse(group.label)), group.count, group.total)
+        for group in groups
+    ]
+
+
+@pages.get("/reports")
+def reports() -> ResponseReturnValue:
+    """Show totals, category totals and monthly totals for a date range (FR-08)."""
+    form = {name: request.args.get(name, "").strip() for name in REPORT_FIELDS}
+    ranges = quick_ranges(form, today())
+    try:
+        dates = parse_date_range(request.args)
+        expenses = expense_service().find_expenses(**dates)
+    except ValidationError as error:
+        # The form keeps what was typed, so it can be corrected.
+        html = render_template(
+            "reports.html", error=str(error), form=form, ranges=ranges
+        )
+        return html, 400
+    return render_template(
+        "reports.html",
+        error=None,
+        form=form,
+        ranges=ranges,
+        title=report_title(dates.get("start"), dates.get("end")),
+        summary=summarise(expenses),
+        categories=totals_by_category(expenses),
+        months=named_months(totals_by_month(expenses)),
+        export_url=url_for(
+            "api.export_csv", **{name: value for name, value in form.items() if value}
+        ),
     )

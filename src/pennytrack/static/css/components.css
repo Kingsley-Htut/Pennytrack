@@ -644,3 +644,16 @@
 .chart-card .budget-card h3 {
   font-size: var(--text-base);
 }
+
+/* Reports page: the range links and download links are not printed. */
+.report-ranges a[aria-current="true"] {
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+}
+
+@media print {
+  .report-ranges,
+  .report-links {
+    display: none;
+  }
+}

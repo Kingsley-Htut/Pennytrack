@@ -25,6 +25,18 @@ Built so far:
   `src/pennytrack/web/pages.py`, `src/pennytrack/web/charts.py`,
   `src/pennytrack/web/formatting.py` and `templates/dashboard.html`. The
   charts are drawn as horizontal bars, not columns (ADR 0016).
+- Step 24b (2026-12-17): the Reports page at `/reports` (FR-08). With no
+  dates it covers all expenses, as the 1.0 menu report does. Three links set
+  common ranges ("This month", "This year", "All expenses") and a GET form
+  takes any start and end date. It shows five figures with the 1.0 labels
+  (Expenses, Total, Average, Smallest, Largest), then category totals and
+  monthly totals as tables; months with no expenses are not listed, as in
+  the API. A link downloads the same range as CSV from `/api/export`, and
+  another leads to the dashboard's charts. Printing leaves out the range
+  links, the form and the download links. A date that cannot be read shows
+  an error banner and returns status 400; an empty range says "No expenses
+  in this date range." The code is in `src/pennytrack/web/pages.py` and
+  `templates/reports.html`.
 
 ## 1. Design direction
 

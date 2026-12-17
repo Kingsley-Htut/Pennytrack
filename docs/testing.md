@@ -109,6 +109,7 @@ chart, escaping of user text, and that a GET request never changes data.
 | `tests/test_web_pages_expenses.py` | The expense list, search, filters, sorting, paging, add, edit and delete |
 | `tests/test_web_pages_budgets.py` | The Budgets page, setting and stopping budgets, and the history table |
 | `tests/test_web_dashboard.py` | The dashboard: figures, alerts, the four charts and their tables, and the month choices |
+| `tests/test_web_pages_reports.py` | The Reports page: date ranges, the quick range links, the figures and tables, and the CSV download link |
 | `tests/test_budget_bar.py` | The budget bar measurements |
 | `tests/test_budget_month.py` | Moving between months with `Month.plus` |
 | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
