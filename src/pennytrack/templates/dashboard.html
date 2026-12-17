@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, budget_card, chart_bar, empty_state, scroll_table, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard</h1>
+</div>
+
+{% if error %}{{ banner("error", error) }}{% endif %}
+
+<form class="filters" method="get" action="{{ url_for('pages.dashboard') }}" aria-label="Choose the months to show">
+  <div class="filter-grid">
+    <div class="field">
+      <label class="label" for="month">Month</label>
+      <span class="hint" id="month-hint">Figures, categories and budgets</span>
+      <input class="input" type="month" id="month" name="month" value="{{ form.month }}" aria-describedby="month-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="compare">Compare with</label>
+      <span class="hint" id="compare-hint">Another month, for example 2026-11</span>
+      <input class="input" type="month" id="compare" name="compare" value="{{ form.compare }}" aria-describedby="compare-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="from">Spending over time, from</label>
+      <span class="hint" id="from-hint">First month of up to 24</span>
+      <input class="input" type="month" id="from" name="from" value="{{ form['from'] }}" aria-describedby="from-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="to">Spending over time, to</label>
+      <span class="hint" id="to-hint">Last month</span>
+      <input class="input" type="month" id="to" name="to" value="{{ form.to }}" aria-describedby="to-hint">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Show</button>
+    <a class="button button-secondary" href="{{ url_for('pages.dashboard') }}">This month</a>
+  </div>
+</form>
+
+{% if error %}
+<p>Correct the months above to see the dashboard.</p>
+{% else %}
+<p class="eyebrow">{{ month_label }}</p>
+<div class="cards">
+  <section class="card">
+    <h2>Spent</h2>
+    <p class="card-figure">{{ summary.total|amount }}</p>
+  </section>
+  <section class="card">
+    <h2>Expenses</h2>
+    <p class="card-figure">{{ summary.count }}</p>
+  </section>
+  <section class="card">
+    <h2>Average</h2>
+    {% if summary.average is none %}
+    <p class="card-context">No expenses this month</p>
+    {% else %}
+    <p class="card-figure">{{ summary.average|amount }}</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Overall budget</h2>
+    {% if overall %}
+    {{ status_badge(overall.word, overall.shape, overall.tone) }}
+    <p class="card-context">{{ overall.label }}</p>
+    {% else %}
+    <p class="card-context">No overall budget in {{ month_label }}.</p>
+    <a href="{{ set_overall_url }}">Set an overall budget</a>
+    {% endif %}
+  </section>
+</div>
+
+{% if budget_cards %}
+<section class="attention" aria-labelledby="attention-title">
+  <h2 id="attention-title">Budgets that need attention</h2>
+  <p>{{ attention_text }}</p>
+  {% if attention %}
+  <ul class="attention-list">
+    {% for card in attention %}
+    <li>{{ status_badge(card.word, card.shape, card.tone) }} <span class="attention-name">{{ card.title }}</span> <span class="budget-figures">{{ card.label }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p><a href="{{ budgets_url }}">See all budgets for {{ month_label }}</a></p>
+</section>
+{% endif %}
+
+<div class="dashboard-grid">
+  <section class="card chart-card" aria-labelledby="categories-title">
+    <h2 id="categories-title">Spending by category</h2>
+    {% if category_rows %}
+    <figure class="chart">
+      <figcaption>{{ category_text }}</figcaption>
+      <ul class="chart-rows" aria-hidden="true">
+        {% for bar in category_bars %}
+        <li class="chart-row">
+          <span class="chart-label">{{ bar.label }}</span>
+          <span class="chart-value">{{ bar.total|amount }}</span>
+          {{ chart_bar(bar.width) }}
+        </li>
+        {% endfor %}
+      </ul>
+    </figure>
+    {% call scroll_table("Spending by category, " ~ month_label) %}
+    <table class="table">
+      <caption>Spending by category, {{ month_label }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col" class="amount">Expenses</th>
+          <th scope="col" class="amount">Spent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in category_rows %}
+        <tr>
+          <th scope="row">{{ row.label }}</th>
+          <td class="amount">{{ row.count }}</td>
+          <td class="amount">{{ row.total|amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endcall %}
+    {% else %}
+    {{ empty_state(category_text, url_for("pages.new_expense"), "Add expense") }}
+    {% endif %}
+  </section>
+
+  <section class="card chart-card" aria-labelledby="progress-title">
+    <h2 id="progress-title">Budget progress</h2>
+    {% if budget_cards %}
+    <p class="chart-caption">Spent against each budget in {{ month_label }}. Each budget shows its status in words.</p>
+    <div class="budget-list">
+      {% for card in budget_cards %}
+      {{ budget_card(card, "dashboard-bar-" ~ loop.index, actions=false) }}
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ empty_state(attention_text, budgets_url, "Go to Budgets") }}
+    {% endif %}
+  </section>
+
+  <section class="card chart-card" aria-labelledby="trend-title">
+    <h2 id="trend-title">Spending over time</h2>
+    {% if has_trend %}
+    <figure class="chart">
+      <figcaption>{{ trend_text }}</figcaption>
+      <ul class="chart-rows" aria-hidden="true">
+        {% for bar in trend_bars %}
+        <li class="chart-row">
+          <span class="chart-label">{{ bar.label }}</span>
+          <span class="chart-value">{{ bar.total|amount }}</span>
+          {{ chart_bar(bar.width) }}
+        </li>
+        {% endfor %}
+      </ul>
+    </figure>
+    {% call scroll_table("Spending by month") %}
+    <table class="table">
+      <caption>Spending by month</caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col" class="amount">Expenses</th>
+          <th scope="col" class="amount">Spent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in trend_rows %}
+        <tr>
+          <th scope="row">{{ row.label }}</th>
+          <td class="amount">{{ row.count }}</td>
+          <td class="amount">{{ row.total|amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endcall %}
+    {% else %}
+    {{ empty_state(trend_text) }}
+    {% endif %}
+  </section>
+
+  <section class="card chart-card" aria-labelledby="compare-title">
+    <h2 id="compare-title">Compare months</h2>
+    {% if compare_rows %}
+    <figure class="chart">
+      <figcaption>{{ compare_text }}</figcaption>
+      <ul class="chart-rows" aria-hidden="true">
+        {% for pair in compare_bars %}
+        <li class="chart-pair">
+          <span class="chart-label">{{ pair.label }}</span>
+          <span class="chart-month">{{ month_label }}</span>
+          <span class="chart-value">{{ pair.first.total|amount }}</span>
+          {{ chart_bar(pair.first.width, 1) }}
+          <span class="chart-month">{{ compare_label }}</span>
+          <span class="chart-value">{{ pair.second.total|amount }}</span>
+          {{ chart_bar(pair.second.width, 2) }}
+        </li>
+        {% endfor %}
+      </ul>
+    </figure>
+    {% call scroll_table("Spending by category in two months") %}
+    <table class="table">
+      <caption>{{ month_label }} compared with {{ compare_label }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col" class="amount">{{ month_label }}</th>
+          <th scope="col" class="amount">{{ compare_label }}</th>
+          <th scope="col" class="amount">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in compare_rows %}
+        <tr>
+          <th scope="row">{{ row.label }}</th>
+          <td class="amount">{{ row.first.total|amount }}</td>
+          <td class="amount">{{ row.second.total|amount }}</td>
+          <td class="amount">{% if row.change > 0 %}+{% endif %}{{ row.change|amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">All categories</th>
+          <td class="amount">{{ summary.total|amount }}</td>
+          <td class="amount">{{ compare_spent|amount }}</td>
+          <td class="amount">{% if compare_change > 0 %}+{% endif %}{{ compare_change|amount }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    {% endcall %}
+    {% else %}
+    {{ empty_state("Nothing recorded in " ~ month_label ~ " or " ~ compare_label ~ ".") }}
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

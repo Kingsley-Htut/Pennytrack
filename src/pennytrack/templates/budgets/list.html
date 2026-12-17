@@ -1,21 +1,7 @@
 {% extends "base.html" %}
-{% from "components.html" import banner, budget_bar, empty_state, scroll_table, status_badge %}
+{% from "components.html" import banner, budget_card, empty_state, scroll_table %}
 {% block title %}Budgets{% endblock %}
 {% block content %}
-{% macro budget_card(card, bar_id) -%}
-<section class="card budget-card">
-  <div class="budget-card-head">
-    <h3>{{ card.title }}</h3>
-    {{ status_badge(card.word, card.shape, card.tone) }}
-  </div>
-  {{ budget_bar(card.bar, card.tone, bar_id) }}
-  <p class="budget-figures">{{ card.label }}</p>
-  <p class="budget-actions">
-    <a href="{{ card.edit_url }}">Edit {{ card.short_name }}</a>
-    <a href="{{ card.stop_url }}">Stop {{ card.short_name }}</a>
-  </p>
-</section>
-{%- endmacro %}
 <div class="page-header">
   <h1>Budgets</h1>
   <a class="button button-secondary" href="{{ add_url }}">Add budget</a>

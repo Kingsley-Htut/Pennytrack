@@ -94,3 +94,24 @@ import through the test client, with "today" fixed at 2026-12-17.
 `tests/test_import_service.py` covers the shared import steps, and
 `tests/test_export_download.py` checks that the download is byte-for-byte the
 same as the file export.
+
+## Web page tests
+
+The pages are tested through the same test client, on a temporary database
+with "today" fixed at 2026-12-17. They check the HTML the browser receives:
+status codes, headings, form values kept after an error, the tables under each
+chart, escaping of user text, and that a GET request never changes data.
+
+| Test file | Covers |
+|---|---|
+| `tests/test_web_layout.py` | The shared layout, navigation, home link, banners and components |
+| `tests/test_design_tokens.py` | Colour contrast in both themes, no raw colours in stylesheets, and no inline styles, inline scripts or outside addresses in any template |
+| `tests/test_web_pages_expenses.py` | The expense list, search, filters, sorting, paging, add, edit and delete |
+| `tests/test_web_pages_budgets.py` | The Budgets page, setting and stopping budgets, and the history table |
+| `tests/test_web_dashboard.py` | The dashboard: figures, alerts, the four charts and their tables, and the month choices |
+| `tests/test_budget_bar.py` | The budget bar measurements |
+| `tests/test_budget_month.py` | Moving between months with `Month.plus` |
+| `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
+
+What a test cannot see, such as how a page looks or how a screen reader reads
+it, goes on the manual checklist (Step 27).

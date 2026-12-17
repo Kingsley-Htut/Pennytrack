@@ -20,6 +20,11 @@ Built so far:
   bars, the set and stop forms and the budget history (sections 6.6 and
   8.4). The code is in `src/pennytrack/web/pages.py`,
   `src/pennytrack/web/budget_bar.py` and `templates/budgets/`.
+- Step 24 (2026-12-17): the dashboard at `/` with its summary figures,
+  budget alerts and four charts (sections 7 and 8.1). The code is in
+  `src/pennytrack/web/pages.py`, `src/pennytrack/web/charts.py`,
+  `src/pennytrack/web/formatting.py` and `templates/dashboard.html`. The
+  charts are drawn as horizontal bars, not columns (ADR 0016).
 
 ## 1. Design direction
 
@@ -333,8 +338,8 @@ Built in Step 21: the four files above, plus the templates `base.html`
 (the shared layout), `components.html` (macros for icons, banners, the
 navigation list, empty states, the error summary and scrolling tables)
 and `error.html`. Status badges and chart styles are added with the pages
-that use them: the status badge and the budget bar in Step 23, charts in
-Step 24. `tests/test_design_tokens.py` checks that every template, including
+that use them: the status badge and the budget bar in Step 23, the
+`chart_bar` and shared `budget_card` macros in Step 24. `tests/test_design_tokens.py` checks that every template, including
 those in subfolders, has no `style` attributes or inline scripts, that stylesheets
 have no raw colours outside `tokens.css`, and that nothing is loaded from
 another site.
@@ -487,6 +492,34 @@ Rules for every chart:
   frame.
 - No tooltips, zoom or animation.
 
+As built in Step 24 (ADR 0016), which changes this section in two ways:
+
+- Every chart is drawn as horizontal bars, one row per category or month,
+  including spending over time and the month comparison. Text inside a
+  stretched SVG is distorted, and 12 or more labelled columns do not fit a
+  phone screen. Labels and values are HTML text next to each bar, so they wrap
+  and stay readable at 320 pixels.
+- Instead of an SVG `<title>` and `<desc>`, each chart is a `<figure>` whose
+  caption states the main finding, for example "Food was the largest category
+  in December 2026: 412.50 of 852.50 spent." The bars are `aria-hidden`, and
+  the table with the same numbers follows directly.
+
+The rest is as planned:
+
+- `pennytrack.web.charts` turns totals from `reporting.py` into bar widths and
+  findings, and the `chart_bar` macro draws each bar. A faint track sits
+  behind every bar, so a month with nothing spent still shows its row.
+- The chosen month is a solid bar in `--chart-1`. The month it is compared with
+  is an outlined bar in `--chart-2`, so the two differ by shape too, and every
+  pair is labelled with both month names.
+- A chart shows at most six bars: the five largest categories and the rest
+  added up, named by their number ("3 other categories") so the bar is never
+  mistaken for a category called Other. The table lists every category.
+- Spending over time shows every month in the range, with 0.00 for months with
+  no spending, for up to 24 months.
+- Budget progress reuses the budget cards from the Budgets page, without the
+  Edit and Stop links. Their text already gives every figure and the status.
+
 ## 8. Wireframes
 
 Plain-text sketches. They fix structure and order, not exact styling.
@@ -518,6 +551,19 @@ Plain-text sketches. They fix structure and order, not exact styling.
 | +-----------------------------+ +------------------------------------+ |
 +------------------------------------------------------------------------+
 ```
+
+As built in Step 24: one GET form at the top has four optional month fields,
+Month, Compare with, and Spending over time from and to. The defaults are this
+month, the month before, and the 12 months ending with the chosen month, so
+every view has its own address. A month that cannot be read, a range that runs
+backwards or one longer than 24 months shows an error banner and returns status
+400. Under the form come four cards (Spent, Expenses, Average and Overall
+budget), then "Budgets that need attention", which lists only Approaching and
+Exceeded budgets and links to the Budgets page. The four charts sit in a grid,
+one column on narrow screens and two from 40rem. Each chart that has nothing to
+show is replaced by a sentence, such as "Nothing recorded for December 2026."
+with an Add expense button. "PennyTrack" in the header now links to the
+dashboard.
 
 ### 8.2 Expenses (wide)
 

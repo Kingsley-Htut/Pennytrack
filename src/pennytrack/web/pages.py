@@ -1,5 +1,5 @@
-"""The pages of the web app: expenses (FR-01 to FR-07) and budgets (FR-14 to
-FR-18), as described in docs/ui-design.md.
+"""The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
+FR-07) and budgets (FR-14 to FR-18), as described in docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -9,7 +9,6 @@ refreshing the next page never repeats the change.
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Any
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
@@ -17,6 +16,7 @@ from flask.typing import ResponseReturnValue
 
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
 from pennytrack.models import Expense
+from pennytrack.reporting import summarise, totals_by_category, totals_by_month
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -24,17 +24,37 @@ from pennytrack.validation import (
     require_text,
 )
 from pennytrack.web.budget_bar import BudgetBar, budget_bar
+from pennytrack.web.charts import (
+    attention_finding,
+    bars,
+    category_finding,
+    compared,
+    comparison_finding,
+    month_dates,
+    month_span,
+    monthly_totals,
+    trend_finding,
+    with_other,
+)
 from pennytrack.web.context import (
     budget_service,
     category_service,
     expense_service,
     today,
 )
+from pennytrack.web.formatting import format_amount, month_label
 from pennytrack.web.navigation import page_url
 from pennytrack.web.paging import Page, paginate
-from pennytrack.web.schemas import money, parse_list_query, parse_month
+from pennytrack.web.schemas import (
+    money,
+    parse_list_query,
+    parse_month,
+    query_parameter,
+    query_values,
+)
 
 pages = Blueprint("pages", __name__)
+pages.add_app_template_filter(format_amount, "amount")
 
 FILTER_NAMES = ("q", "start", "end", "category", "min", "max")
 DEFAULT_ORDER = {"sort": "date", "order": "desc"}
@@ -68,12 +88,6 @@ class Pager:
     previous_url: str | None
     next_url: str | None
     first_page_url: str
-
-
-@pages.app_template_filter("amount")
-def format_amount(amount: Decimal) -> str:
-    """Show an amount with two decimal places and thousands separators."""
-    return f"{amount:,.2f}"
 
 
 def list_parameters(args: Mapping[str, str]) -> dict[str, str]:
@@ -302,20 +316,6 @@ def delete_expense(expense_id: str) -> ResponseReturnValue:
 OVERALL = "overall"
 CATEGORY_PREFIX = "category:"
 BUDGET_FIELDS = ("budget", "amount", "month")
-MONTH_NAMES = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
 # The shape and colour family for each level (ui-design 6.6). The word itself
 # is the level's own value, so the meaning never depends on the colour.
 STATUS_STYLES = {
@@ -347,11 +347,6 @@ class ChangeRow:
     month: str
     budget: str
     amount: str
-
-
-def month_label(month: Month) -> str:
-    """Return a month as words, such as "December 2026"."""
-    return f"{MONTH_NAMES[month.month - 1]} {month.year}"
 
 
 def budget_key(category: str | None) -> str:
@@ -620,3 +615,130 @@ def stop_budget() -> ResponseReturnValue:
         "success",
     )
     return redirect(url_for("pages.budgets", month=str(change.effective_from)))
+
+
+# Dashboard -------------------------------------------------------------------
+
+DASHBOARD_FIELDS = ("month", "compare", "from", "to")
+
+
+@dataclass(frozen=True)
+class DashboardMonths:
+    """The months the dashboard shows, from its form or the defaults."""
+
+    month: Month
+    compare: Month
+    first: Month
+    last: Month
+
+
+def earlier(month: Month, months: int) -> Month:
+    """Return the month ``months`` before, stopping at January of year 1."""
+    try:
+        return month.plus(-months)
+    except ValidationError:
+        return Month(1, 1)
+
+
+def dashboard_months(args: Mapping[str, str], current: Month) -> DashboardMonths:
+    """Read the dashboard's form; every field is optional.
+
+    The defaults are this month, compared with the month before, and spending
+    over the 12 months that end with the chosen month.
+    """
+    given = query_values(args, DASHBOARD_FIELDS)
+
+    def read(name: str, default: Month) -> Month:
+        if name not in given:
+            return default
+        return query_parameter(name, Month.parse, given[name])
+
+    month = read("month", current)
+    compare = read("compare", earlier(month, 1))
+    last = read("to", month)
+    first = read("from", earlier(last, 11))
+    return DashboardMonths(month, compare, first, last)
+
+
+def expenses_between(first: Month, last: Month) -> list[Expense]:
+    """Return the expenses dated from the start of ``first`` to the end of ``last``."""
+    start = month_dates(first)[0]
+    end = month_dates(last)[1]
+    return expense_service().find_expenses(start=start, end=end)
+
+
+def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[str, Any]:
+    """Gather everything the dashboard shows for valid months."""
+    in_month = expenses_between(months.month, months.month)
+    in_compare = expenses_between(months.compare, months.compare)
+    summary = summarise(in_month)
+    compare_spent = summarise(in_compare).total
+    categories = totals_by_category(in_month)
+    compare_categories = totals_by_category(in_compare)
+    trend = monthly_totals(
+        totals_by_month(expenses_between(months.first, months.last)), span
+    )
+    statuses = budget_service().statuses(months.month)
+    cards = [budget_card(status, months.month) for status in statuses]
+    return {
+        "form": {
+            "month": str(months.month),
+            "compare": str(months.compare),
+            "from": str(months.first),
+            "to": str(months.last),
+        },
+        "month_label": month_label(months.month),
+        "compare_label": month_label(months.compare),
+        "summary": summary,
+        "overall": next(
+            (
+                card
+                for s, card in zip(statuses, cards, strict=True)
+                if s.category is None
+            ),
+            None,
+        ),
+        "budget_cards": cards,
+        "attention": [
+            card
+            for s, card in zip(statuses, cards, strict=True)
+            if s.level is not AlertLevel.OK
+        ],
+        "attention_text": attention_finding(
+            [status.level for status in statuses], months.month
+        ),
+        "category_bars": bars(with_other(categories)),
+        "category_rows": categories,
+        "category_text": category_finding(categories, summary.total, months.month),
+        "trend_bars": bars(trend),
+        "trend_rows": trend,
+        "trend_text": trend_finding(trend),
+        "has_trend": any(group.count for group in trend),
+        "compare_bars": compared(categories, compare_categories),
+        "compare_rows": compared(categories, compare_categories, limit=None),
+        "compare_spent": compare_spent,
+        "compare_change": summary.total - compare_spent,
+        "compare_text": comparison_finding(
+            months.month, summary.total, months.compare, compare_spent
+        ),
+        "budgets_url": url_for("pages.budgets", month=str(months.month)),
+        "set_overall_url": url_for(
+            "pages.set_budget", budget=budget_key(None), month=str(months.month)
+        ),
+    }
+
+
+@pages.get("/")
+def dashboard() -> ResponseReturnValue:
+    """Show how a month is going: figures, alerts and four charts (FR-18, FR-19)."""
+    try:
+        months = dashboard_months(request.args, Month.of(today()))
+        span = month_span(months.first, months.last)
+    except ValidationError as error:
+        # The form keeps what was typed, so it can be corrected.
+        form = {name: request.args.get(name, "") for name in DASHBOARD_FIELDS}
+        html = render_template("dashboard.html", error=str(error), form=form)
+        return html, 400
+    return render_template(
+        "dashboard.html", error=None, **dashboard_context(months, span)
+    )

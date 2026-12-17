@@ -508,3 +508,139 @@
 .budget-bar-hatch-line {
   fill: var(--color-surface);
 }
+
+/* Dashboard (ui-design 7 and 8.1). */
+.card-context {
+  margin: var(--space-2) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.attention {
+  margin-bottom: var(--space-5);
+}
+
+.attention-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.attention-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.attention-name {
+  font-weight: 600;
+}
+
+/* minmax(0, 1fr) lets a wide table scroll inside its card instead of
+   stretching the page. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card.chart-card h2 {
+  margin-bottom: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+}
+
+.chart {
+  margin: 0 0 var(--space-4);
+}
+
+.chart figcaption,
+.chart-caption {
+  margin-bottom: var(--space-4);
+}
+
+.chart-rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-row,
+.chart-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.chart-pair .chart-label,
+.chart-row .chart-bar,
+.chart-pair .chart-bar {
+  grid-column: 1 / -1;
+}
+
+.chart-label {
+  overflow-wrap: anywhere;
+}
+
+.chart-pair .chart-label {
+  font-weight: 600;
+}
+
+.chart-month {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.chart-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chart-bar {
+  display: block;
+  width: 100%;
+  height: 0.875rem;
+}
+
+/* A faint track, so a month with nothing spent still shows its row. */
+.chart-bar-track {
+  fill: var(--color-bg);
+}
+
+.chart-series-1 .chart-bar-fill {
+  fill: var(--chart-1);
+}
+
+.chart-series-2 .chart-bar-fill {
+  fill: var(--color-surface);
+  stroke: var(--chart-2);
+  stroke-width: 2px;
+}
+
+/* Budget cards inside a chart card lose their own frame. */
+.budget-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.chart-card .budget-card {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.chart-card .budget-card h3 {
+  font-size: var(--text-base);
+}

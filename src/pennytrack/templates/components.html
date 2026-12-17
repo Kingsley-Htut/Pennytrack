@@ -104,3 +104,32 @@
   {%- endfor %}
 </svg>
 {%- endmacro %}
+
+{#- One budget in one month: name, status, bar and figures (Budgets page and
+    dashboard). With actions, it also links to Edit and Stop. -#}
+{% macro budget_card(card, bar_id, actions=true) -%}
+<section class="card budget-card">
+  <div class="budget-card-head">
+    <h3>{{ card.title }}</h3>
+    {{ status_badge(card.word, card.shape, card.tone) }}
+  </div>
+  {{ budget_bar(card.bar, card.tone, bar_id) }}
+  <p class="budget-figures">{{ card.label }}</p>
+  {%- if actions %}
+  <p class="budget-actions">
+    <a href="{{ card.edit_url }}">Edit {{ card.short_name }}</a>
+    <a href="{{ card.stop_url }}">Stop {{ card.short_name }}</a>
+  </p>
+  {%- endif %}
+</section>
+{%- endmacro %}
+
+{#- One horizontal chart bar (ADR 0016). Series 1 is solid; series 2 is an
+    outline, so two series differ by shape as well as colour. The width comes
+    from pennytrack.web.charts; the figures are in the text and table. -#}
+{% macro chart_bar(width, series=1) -%}
+<svg class="chart-bar chart-series-{{ series }}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <rect class="chart-bar-track" x="0" y="1" width="100" height="8"/>
+  <rect class="chart-bar-fill" x="0" y="1" width="{{ width }}" height="8" vector-effect="non-scaling-stroke"/>
+</svg>
+{%- endmacro %}
