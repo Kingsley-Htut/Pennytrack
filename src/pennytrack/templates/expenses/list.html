@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, empty_state, scroll_table %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+{% macro sort_header(label, link, numeric=false) -%}
+<th scope="col"{% if numeric %} class="amount"{% endif %}{% if link.aria_sort %} aria-sort="{{ link.aria_sort }}"{% endif %}>
+  <a href="{{ link.url }}">{{ label }}</a>
+  {%- if link.aria_sort == "descending" %}<span aria-hidden="true"> &darr;</span>{% endif %}
+  {%- if link.aria_sort == "ascending" %}<span aria-hidden="true"> &uarr;</span>{% endif %}
+</th>
+{%- endmacro %}
+<div class="page-header">
+  <h1>Expenses</h1>
+</div>
+
+{% if error %}{{ banner("error", error) }}{% endif %}
+
+<form class="filters" method="get" action="{{ url_for('pages.expenses') }}" role="search" aria-label="Search and filter expenses">
+  <div class="filter-grid">
+    <div class="field">
+      <label class="label" for="q">Search</label>
+      <span class="hint" id="q-hint">ID, description or category</span>
+      <input class="input" type="search" id="q" name="q" value="{{ params.get('q', '') }}" aria-describedby="q-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="start">From</label>
+      <span class="hint" id="start-hint">First date to include</span>
+      <input class="input" type="date" id="start" name="start" value="{{ params.get('start', '') }}" aria-describedby="start-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="end">To</label>
+      <span class="hint" id="end-hint">Last date to include</span>
+      <input class="input" type="date" id="end" name="end" value="{{ params.get('end', '') }}" aria-describedby="end-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="category">Category</label>
+      <span class="hint" id="category-hint">Show one category</span>
+      <select class="input" id="category" name="category" aria-describedby="category-hint">
+        <option value="">All categories</option>
+        {% for name in categories %}
+        <option value="{{ name }}"{% if name == params.get('category') %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="min">Minimum amount</label>
+      <span class="hint" id="min-hint">For example 10.00</span>
+      <input class="input" type="text" inputmode="decimal" id="min" name="min" value="{{ params.get('min', '') }}" aria-describedby="min-hint" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="label" for="max">Maximum amount</label>
+      <span class="hint" id="max-hint">For example 250.00</span>
+      <input class="input" type="text" inputmode="decimal" id="max" name="max" value="{{ params.get('max', '') }}" aria-describedby="max-hint" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="label" for="sort">Sort by</label>
+      <select class="input" id="sort" name="sort">
+        <option value="date"{% if params.get('sort') == 'date' %} selected{% endif %}>Date</option>
+        <option value="amount"{% if params.get('sort') == 'amount' %} selected{% endif %}>Amount</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="order">Order</label>
+      <select class="input" id="order" name="order">
+        <option value="desc"{% if params.get('order') == 'desc' %} selected{% endif %}>Newest or highest first</option>
+        <option value="asc"{% if params.get('order') == 'asc' %} selected{% endif %}>Oldest or lowest first</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Apply</button>
+    <a class="button button-secondary" href="{{ clear_url }}">Clear</a>
+  </div>
+</form>
+
+{% if page is none %}
+<p>Correct the search or filters above to see your expenses.</p>
+{% elif page.total == 0 and filtered %}
+{{ empty_state("No expenses match these filters.", clear_url, "Clear filters") }}
+{% elif page.total == 0 %}
+<div class="empty-state">
+  <p>No expenses yet. Add your first expense to get started.</p>
+  <div class="form-actions empty-state-actions">
+    <a class="button button-primary" href="{{ url_for('pages.new_expense') }}">Add expense</a>
+    {% if import_url %}<a class="button button-secondary" href="{{ import_url }}">Import CSV</a>{% endif %}
+  </div>
+</div>
+{% elif not page.items %}
+{{ empty_state("There is no page " ~ page.number ~ " for this list.", pager.first_page_url, "Go to the first page") }}
+{% else %}
+{% call scroll_table("Expenses") %}
+<table class="table">
+  <caption>Expenses, sorted by {{ caption }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">ID</th>
+      {{ sort_header("Date", sort_links.date) }}
+      <th scope="col">Description</th>
+      <th scope="col">Category</th>
+      {{ sort_header("Amount", sort_links.amount, numeric=true) }}
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for expense in page.items %}
+    <tr>
+      <th scope="row">{{ expense.id }}</th>
+      <td>{{ expense.date.isoformat() }}</td>
+      <td>{{ expense.description }}</td>
+      <td>{{ expense.category }}</td>
+      <td class="amount">{{ expense.amount|amount }}</td>
+      <td class="row-actions">
+        <a href="{{ url_for('pages.edit_expense', expense_id=expense.id) }}">Edit {{ expense.id }}</a>
+        <a href="{{ url_for('pages.delete_expense', expense_id=expense.id) }}">Delete {{ expense.id }}</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+<div class="pager">
+  <p class="pager-status">Showing {{ pager.first }} to {{ pager.last }} of {{ page.total }}</p>
+  {% if pager.previous_url or pager.next_url %}
+  <nav aria-label="Pages">
+    <ul class="pager-links">
+      {% if pager.previous_url %}<li><a href="{{ pager.previous_url }}" rel="prev">Previous page</a></li>{% endif %}
+      {% if pager.next_url %}<li><a href="{{ pager.next_url }}" rel="next">Next page</a></li>{% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

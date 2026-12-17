@@ -1,0 +1,376 @@
+/* Shared components (docs/ui-design.md, section 6). Uses tokens.css values
+   only. Hover and pressed states also change something other than colour. */
+
+/* Buttons. The transparent border becomes visible in forced-colors mode. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.button:active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.button-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button-primary:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.button-primary:active {
+  background: var(--color-accent-active);
+}
+
+.button-secondary {
+  background: var(--color-surface);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.button-secondary:hover,
+.button-secondary:active {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.button-danger {
+  background: var(--color-bad);
+  color: var(--color-on-bad);
+}
+
+.button-danger:hover {
+  background: var(--color-bad-hover);
+  color: var(--color-on-bad);
+}
+
+.button-danger:active {
+  background: var(--color-bad-active);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+/* Page heading row: title on the left, actions on the right. */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+/* Forms */
+.form {
+  max-width: var(--size-form);
+}
+
+.field {
+  margin-bottom: var(--space-5);
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.hint {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.input:hover {
+  border-color: var(--color-text);
+}
+
+.field-error {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-bad);
+  font-weight: 600;
+}
+
+.field-invalid .input {
+  border: 2px solid var(--color-bad);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.error-summary {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 2px solid var(--color-bad);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.error-summary h2 {
+  font-size: var(--text-lg);
+}
+
+.error-summary ul {
+  margin: 0;
+}
+
+.error-summary a {
+  color: var(--color-bad);
+  font-weight: 600;
+}
+
+/* Banners: a word, a shape and a colour, never colour alone. */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.banner p {
+  margin: 0;
+}
+
+.banner-success {
+  border-color: var(--color-ok);
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
+}
+
+.banner-error {
+  border-color: var(--color-bad);
+  background: var(--color-bad-bg);
+  color: var(--color-bad);
+}
+
+.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin-top: 0.125em;
+}
+
+/* Empty states: what is missing, and the next action. */
+.empty-state {
+  margin-bottom: var(--space-5);
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--color-border-ui);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+/* Tables: only the table scrolls sideways; the page reflows. */
+.table-scroll {
+  margin-bottom: var(--space-5);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table caption {
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table .amount {
+  text-align: right;
+}
+
+/* Cards: dashboard summary figures. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.card {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.card h2 {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card-figure {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-list li {
+  margin-bottom: var(--space-2);
+}
+
+/* Search and filter form above a table. */
+.filters {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.filter-grid .field {
+  margin-bottom: var(--space-4);
+}
+
+.filters .form-actions {
+  margin-bottom: var(--space-3);
+}
+
+.empty-state-actions {
+  justify-content: center;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.row-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.row-actions a + a {
+  margin-left: var(--space-3);
+}
+
+/* Paging under a table. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pager-status {
+  margin: 0;
+}
+
+.pager-links {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pager-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+/* Label and value pairs, such as the expense on the delete page. */
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  max-width: var(--size-form);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

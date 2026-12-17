@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field %}
+{% block title %}{% if error_list %}Error: {% endif %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{{ error_summary(error_list) }}
+<form class="form" method="post" action="{{ action }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% call(described_by) field("date", "Date", errors.get("date")) %}
+  <input class="input" type="date" id="date" name="date" value="{{ values.date }}" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("date") %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  {% call(described_by) field("amount", "Amount", errors.get("amount"), "Up to 2 decimal places, for example 12.50.") %}
+  <input class="input" type="text" inputmode="decimal" id="amount" name="amount" value="{{ values.amount }}" autocomplete="off" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("amount") %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  {% call(described_by) field("category", "Category", errors.get("category")) %}
+  <select class="input" id="category" name="category" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("category") %} aria-invalid="true"{% endif %}>
+    <option value="">Choose a category</option>
+    {% for name in categories %}
+    <option value="{{ name }}"{% if name == values.category %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  {% endcall %}
+  {% call(described_by) field("description", "Description", errors.get("description")) %}
+  <input class="input" type="text" id="description" name="description" value="{{ values.description }}" autocomplete="off" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("description") %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ submit_label }}</button>
+    <a class="button button-secondary" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

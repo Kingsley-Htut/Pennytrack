@@ -1,0 +1,50 @@
+<!doctype html>
+{% from "components.html" import banner, nav_list -%}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - PennyTrack</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      {% if home_url %}
+      <a class="brand" href="{{ home_url }}">PennyTrack</a>
+      {% else %}
+      <span class="brand">PennyTrack</span>
+      {% endif %}
+      {% if add_expense_url %}
+      <a class="button button-primary header-action" href="{{ add_expense_url }}">Add expense</a>
+      {% endif %}
+      {% if navigation %}
+      <nav class="site-nav" aria-label="Main">
+        <details class="nav-menu">
+          <summary class="nav-menu-button">Menu</summary>
+          {{ nav_list(navigation) }}
+        </details>
+        <div class="nav-wide">
+          {{ nav_list(navigation) }}
+        </div>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    {{ banner("error" if category == "error" else "success", message) }}
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p>PennyTrack runs on this computer. Your data stays in a local database file.</p>
+    </div>
+  </footer>
+</body>
+</html>

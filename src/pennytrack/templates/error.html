@@ -1,14 +1,17 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} ({{ status }}) - PennyTrack</title>
-</head>
-<body>
-  <main>
-    <h1>{{ title }}</h1>
-    <p>{{ message }}</p>
-  </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}{{ title }} ({{ status }}){% endblock %}
+{% block content %}
+<div class="error-page">
+  <p class="eyebrow">Error {{ status }}</p>
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  {% if navigation %}
+  <h2>Where to go next</h2>
+  <ul class="link-list">
+    {% for link in navigation %}
+    <li><a href="{{ link.url }}">{{ link.label }}</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

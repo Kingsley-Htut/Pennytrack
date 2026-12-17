@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ expense.id }}{% endblock %}
+{% block content %}
+<h1>Delete {{ expense.id }}</h1>
+<p>Are you sure you want to delete this expense? It is removed from the database, and there is no undo.</p>
+<dl class="details">
+  <dt>ID</dt>
+  <dd>{{ expense.id }}</dd>
+  <dt>Date</dt>
+  <dd>{{ expense.date.isoformat() }}</dd>
+  <dt>Amount</dt>
+  <dd>{{ expense.amount|amount }}</dd>
+  <dt>Category</dt>
+  <dd>{{ expense.category }}</dd>
+  <dt>Description</dt>
+  <dd>{{ expense.description }}</dd>
+</dl>
+<form method="post" action="{{ url_for('pages.delete_expense', expense_id=expense.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-actions">
+    <button class="button button-danger" type="submit">Delete expense</button>
+    <a class="button button-secondary" href="{{ url_for('pages.expenses') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
