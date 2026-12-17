@@ -374,3 +374,137 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Budgets page (ui-design 6.6 and 8.4). */
+.month-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+.month-form .field {
+  flex: 0 1 18rem;
+  margin-bottom: 0;
+}
+
+.month-steps {
+  margin-bottom: var(--space-5);
+}
+
+.month-steps .pager-links {
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.budget-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.budget-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.budget-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.budget-figures {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+}
+
+.budget-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+/* Status badge: a word and a shape as well as a colour (ui-design 6.6). */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  white-space: nowrap;
+}
+
+.status-badge .icon {
+  margin-top: 0;
+}
+
+.status-badge-ok {
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
+}
+
+.status-badge-approaching {
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.status-badge-exceeded {
+  background: var(--color-bad-bg);
+  color: var(--color-bad);
+}
+
+/* Budget bar. The track has a visible outline; the fill uses the status
+   colour; marks show 80% and 100%; an overspend is hatched, so it shows
+   without colour. The hatched part gets its fill from its pattern, so no
+   rule here sets that fill. */
+.budget-bar {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  margin: var(--space-3) 0 var(--space-2);
+  overflow: visible;
+}
+
+.budget-bar-track {
+  fill: var(--color-surface);
+  stroke: var(--color-border-ui);
+  stroke-width: 1px;
+}
+
+.budget-bar-mark {
+  stroke: var(--color-text);
+  stroke-width: 2px;
+}
+
+.budget-bar-ok .budget-bar-fill {
+  fill: var(--color-ok);
+}
+
+.budget-bar-approaching .budget-bar-fill {
+  fill: var(--color-warn);
+}
+
+.budget-bar-exceeded .budget-bar-fill,
+.budget-bar-hatch-base {
+  fill: var(--color-bad);
+}
+
+.budget-bar-hatch-line {
+  fill: var(--color-surface);
+}

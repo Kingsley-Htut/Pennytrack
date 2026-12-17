@@ -16,6 +16,10 @@ Built so far:
   filters, sort and paging, the add and edit form, and the delete
   confirmation page (sections 6.2 to 6.5). The code is in
   `src/pennytrack/web/pages.py` and `templates/expenses/`.
+- Step 23 (2026-12-17): the Budgets page with status badges and budget
+  bars, the set and stop forms and the budget history (sections 6.6 and
+  8.4). The code is in `src/pennytrack/web/pages.py`,
+  `src/pennytrack/web/budget_bar.py` and `templates/budgets/`.
 
 ## 1. Design direction
 
@@ -329,8 +333,9 @@ Built in Step 21: the four files above, plus the templates `base.html`
 (the shared layout), `components.html` (macros for icons, banners, the
 navigation list, empty states, the error summary and scrolling tables)
 and `error.html`. Status badges and chart styles are added with the pages
-that use them (Steps 23 and 24). `tests/test_design_tokens.py` checks that
-templates have no `style` attributes or inline scripts, that stylesheets
+that use them: the status badge and the budget bar in Step 23, charts in
+Step 24. `tests/test_design_tokens.py` checks that every template, including
+those in subfolders, has no `style` attributes or inline scripts, that stylesheets
 have no raw colours outside `tokens.css`, and that nothing is loaded from
 another site.
 
@@ -414,6 +419,20 @@ at 80% and 100% and a direct label such as "412.50 of 500.00 (82%), 87.50 left".
 exceeded bar fills the track and shows a hatched end section, so the overspend
 is visible without colour. The shapes are drawn with `aria-hidden`, because
 the word carries the meaning.
+
+As built in Step 23:
+
+- `pennytrack.web.budget_bar.budget_bar()` returns only the measurements, on
+  a 0 to 100 scale. The `budget_bar` macro in `components.html` draws the SVG,
+  so all text stays escaped by the template engine. Up to the budget, the
+  track stands for the budget amount. Once it is exceeded, the track stands
+  for the amount spent: the 100% mark moves left and the rest is hatched.
+- The `status_badge` macro shows the shape, the word and, for screen readers,
+  "Status:" before the word. The bar itself is `aria-hidden`, because the
+  label next to it carries the same figures. An overspend says "over"
+  instead of "left", for example "210.00 of 150.00 (140%), 60.00 over".
+- Colours come from CSS classes such as `budget-bar-approaching`; there are no
+  `style` attributes.
 
 ### 6.7 Banners
 
@@ -556,6 +575,20 @@ Plain-text sketches. They fix structure and order, not exact styling.
 | Editing a budget sets an amount from a chosen month. Earlier months    |
 | keep their old amount.                                                 |
 ```
+
+As built in Step 23: the month is chosen with a GET form
+(`/budgets?month=2026-11`) and "Previous month", "This month" and "Next month"
+links. The month field is `type="month"`; browsers without a month picker show
+a text box, and the server checks the value either way. A month that cannot be
+read shows an error banner and returns status 400. Each budget is a card, with
+the overall budget first and then the categories by name, and each card links
+to "Edit" and "Stop". "Add budget" and "Edit" open the form at `/budgets/set`
+(Budget, Amount, From month). "Stop" opens `/budgets/stop`, which asks for the
+month to stop from; a GET request never changes anything. The form's From
+month starts at the month being viewed. Under the cards, a "Budget changes"
+table lists every stored change, oldest month first. With no budgets at all,
+the page shows the empty state from section 9; a month where none applies
+says "No budgets apply in November 2026."
 
 ### 8.5 Import preview (wide)
 

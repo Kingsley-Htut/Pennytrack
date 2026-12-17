@@ -75,3 +75,32 @@
   {{ caller() }}
 </div>
 {%- endmacro %}
+
+{% macro status_badge(word, shape, tone) -%}
+<span class="status-badge status-badge-{{ tone }}">{{ icon(shape) }}<span><span class="visually-hidden">Status: </span>{{ word }}</span></span>
+{%- endmacro %}
+
+{#- The budget bar (ui-design 6.6). The measurements come from
+    pennytrack.web.budget_bar; bar_id must be unique on the page, because the
+    hatching pattern is found by its id. The figures are written next to the
+    bar as text, so the drawing itself is hidden from screen readers. -#}
+{% macro budget_bar(bar, tone, bar_id) -%}
+<svg class="budget-bar budget-bar-{{ tone }}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  {%- if bar.over_width %}
+  <defs>
+    <pattern id="{{ bar_id }}-hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="budget-bar-hatch-base" width="2" height="2"/>
+      <rect class="budget-bar-hatch-line" width="1" height="2"/>
+    </pattern>
+  </defs>
+  {%- endif %}
+  <rect class="budget-bar-track" x="0" y="1" width="100" height="8" vector-effect="non-scaling-stroke"/>
+  <rect class="budget-bar-fill" x="0" y="1" width="{{ bar.fill }}" height="8"/>
+  {%- if bar.over_width %}
+  <rect class="budget-bar-over" x="{{ bar.over_start }}" y="1" width="{{ bar.over_width }}" height="8" fill="url(#{{ bar_id }}-hatch)"/>
+  {%- endif %}
+  {%- for x in bar.marks %}
+  <line class="budget-bar-mark" x1="{{ x }}" y1="0" x2="{{ x }}" y2="10" vector-effect="non-scaling-stroke"/>
+  {%- endfor %}
+</svg>
+{%- endmacro %}

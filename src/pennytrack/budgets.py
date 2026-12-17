@@ -44,6 +44,14 @@ class Month:
         """Return the month a date falls in."""
         return cls(day.year, day.month)
 
+    def plus(self, months: int) -> "Month":
+        """Return the month ``months`` later, or earlier when negative.
+
+        Raises ValidationError when the result falls outside years 1 to 9999.
+        """
+        year, index = divmod(self.year * 12 + self.month - 1 + months, 12)
+        return Month(year, index + 1)
+
     def __str__(self) -> str:
         return f"{self.year:04d}-{self.month:02d}"
 

@@ -111,12 +111,17 @@ def test_stylesheets_use_tokens_for_every_colour(name: str) -> None:
 
 def asset_files() -> list[Path]:
     """Return every template and static file shipped with the package."""
-    files = sorted(TEMPLATES.glob("*.html"))
+    files = sorted(TEMPLATES.rglob("*.html"))
     files += sorted((PACKAGE / "static").rglob("*.*"))
     return files
 
 
-@pytest.mark.parametrize("path", asset_files(), ids=lambda path: path.name)
+def relative(path: Path) -> str:
+    """Name a packaged file by its path inside the package, for test IDs."""
+    return path.relative_to(PACKAGE).as_posix()
+
+
+@pytest.mark.parametrize("path", asset_files(), ids=relative)
 def test_assets_load_nothing_from_other_sites(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert "http://" not in text
@@ -124,9 +129,7 @@ def test_assets_load_nothing_from_other_sites(path: Path) -> None:
     assert "//cdn" not in text
 
 
-@pytest.mark.parametrize(
-    "path", sorted(TEMPLATES.glob("*.html")), ids=lambda path: path.name
-)
+@pytest.mark.parametrize("path", sorted(TEMPLATES.rglob("*.html")), ids=relative)
 def test_templates_have_no_inline_styles_or_scripts(path: Path) -> None:
     # The strict Content-Security-Policy planned for Step 28 depends on this.
     text = path.read_text(encoding="utf-8")

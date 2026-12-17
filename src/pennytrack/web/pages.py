@@ -1,4 +1,5 @@
-"""The expense pages of the web app (FR-01 to FR-07, docs/ui-design.md).
+"""The pages of the web app: expenses (FR-01 to FR-07) and budgets (FR-14 to
+FR-18), as described in docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -6,7 +7,7 @@ POST only, need the CSRF token (Flask-WTF) and redirect afterwards, so
 refreshing the next page never repeats the change.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -14,6 +15,7 @@ from typing import Any
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
+from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
 from pennytrack.models import Expense
 from pennytrack.validation import (
     ValidationError,
@@ -21,10 +23,16 @@ from pennytrack.validation import (
     parse_date,
     require_text,
 )
-from pennytrack.web.context import category_service, expense_service, today
+from pennytrack.web.budget_bar import BudgetBar, budget_bar
+from pennytrack.web.context import (
+    budget_service,
+    category_service,
+    expense_service,
+    today,
+)
 from pennytrack.web.navigation import page_url
 from pennytrack.web.paging import Page, paginate
-from pennytrack.web.schemas import money, parse_list_query
+from pennytrack.web.schemas import money, parse_list_query, parse_month
 
 pages = Blueprint("pages", __name__)
 
@@ -37,6 +45,10 @@ SORT_CAPTIONS = {
     ("amount", "asc"): "amount, lowest first",
 }
 FORM_FIELDS = ("date", "amount", "category", "description")
+
+# One form field: its name, the service argument it becomes, the message when
+# it is empty, and the function that parses it.
+FieldCheck = tuple[str, str, str, Callable[[str], Any]]
 
 
 @dataclass(frozen=True)
@@ -149,19 +161,13 @@ def describe(text: str) -> str:
     return require_text(text, "Description")
 
 
-def parse_expense_form(
-    values: Mapping[str, str], categories: Sequence[str]
+def check_form(
+    values: Mapping[str, str], checks: Sequence[FieldCheck]
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Check each field; return the service arguments and any errors by field.
 
     Every field is checked, so the user sees all problems at once.
     """
-    checks: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
-        ("date", "expense_date", "Enter a date.", parse_date),
-        ("amount", "amount", "Enter an amount.", parse_amount),
-        ("category", "category", "Choose a category.", known_category(categories)),
-        ("description", "description", "Enter a description.", describe),
-    )
     fields: dict[str, Any] = {}
     errors: dict[str, str] = {}
     for name, argument, missing, parse in checks:
@@ -174,6 +180,21 @@ def parse_expense_form(
         except ValidationError as error:
             errors[name] = str(error)
     return fields, errors
+
+
+def parse_expense_form(
+    values: Mapping[str, str], categories: Sequence[str]
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Check the four expense fields; return the service arguments and errors."""
+    return check_form(
+        values,
+        (
+            ("date", "expense_date", "Enter a date.", parse_date),
+            ("amount", "amount", "Enter an amount.", parse_amount),
+            ("category", "category", "Choose a category.", known_category(categories)),
+            ("description", "description", "Enter a description.", describe),
+        ),
+    )
 
 
 def submitted_values() -> dict[str, str]:
@@ -274,3 +295,328 @@ def delete_expense(expense_id: str) -> ResponseReturnValue:
     service.delete_expense(expense.id)
     flash(f"Expense {expense.id} deleted.", "success")
     return redirect(url_for("pages.expenses"))
+
+
+# Budgets -------------------------------------------------------------------
+
+OVERALL = "overall"
+CATEGORY_PREFIX = "category:"
+BUDGET_FIELDS = ("budget", "amount", "month")
+MONTH_NAMES = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+# The shape and colour family for each level (ui-design 6.6). The word itself
+# is the level's own value, so the meaning never depends on the colour.
+STATUS_STYLES = {
+    AlertLevel.OK: ("tick", "ok"),
+    AlertLevel.APPROACHING: ("warning", "approaching"),
+    AlertLevel.EXCEEDED: ("cross", "exceeded"),
+}
+
+
+@dataclass(frozen=True)
+class BudgetCard:
+    """One budget in the chosen month, as the Budgets page shows it."""
+
+    title: str
+    short_name: str
+    word: str
+    shape: str
+    tone: str
+    bar: BudgetBar
+    label: str
+    edit_url: str
+    stop_url: str
+
+
+@dataclass(frozen=True)
+class ChangeRow:
+    """One stored budget change, as text for the history table."""
+
+    month: str
+    budget: str
+    amount: str
+
+
+def month_label(month: Month) -> str:
+    """Return a month as words, such as "December 2026"."""
+    return f"{MONTH_NAMES[month.month - 1]} {month.year}"
+
+
+def budget_key(category: str | None) -> str:
+    """Return the form value that names a budget.
+
+    The prefix keeps a category called "overall" apart from the overall budget.
+    """
+    return OVERALL if category is None else CATEGORY_PREFIX + category
+
+
+def budget_title(category: str | None) -> str:
+    """Return a budget's heading."""
+    return "Overall monthly budget" if category is None else category
+
+
+def budget_short_name(category: str | None) -> str:
+    """Return a budget's name for links and messages, such as "Food budget"."""
+    return "overall budget" if category is None else f"{category} budget"
+
+
+def budget_label(status: BudgetStatus) -> str:
+    """Describe the spending, such as "412.50 of 500.00 (82%), 87.50 left"."""
+    word = "left" if status.remaining >= 0 else "over"
+    return (
+        f"{format_amount(status.spent)} of {format_amount(status.amount)} "
+        f"({status.percent_used}%), {format_amount(abs(status.remaining))} {word}"
+    )
+
+
+def budget_card(status: BudgetStatus, month: Month) -> BudgetCard:
+    """Prepare one budget's card, with links to change or stop it."""
+    shape, tone = STATUS_STYLES[status.level]
+    key = budget_key(status.category)
+    return BudgetCard(
+        title=budget_title(status.category),
+        short_name=budget_short_name(status.category),
+        word=status.level.value,
+        shape=shape,
+        tone=tone,
+        bar=budget_bar(status),
+        label=budget_label(status),
+        edit_url=url_for("pages.set_budget", budget=key, month=str(month)),
+        stop_url=url_for("pages.stop_budget", budget=key, month=str(month)),
+    )
+
+
+def change_row(change: BudgetChange) -> ChangeRow:
+    """Describe one stored budget change for the history table."""
+    amount = "Stopped" if change.amount is None else format_amount(change.amount)
+    return ChangeRow(
+        month=month_label(change.effective_from),
+        budget=budget_title(change.category),
+        amount=amount,
+    )
+
+
+def month_link(month: Month, step: int) -> str | None:
+    """Link to the month ``step`` months away, or None past year 1 or 9999."""
+    try:
+        target = month.plus(step)
+    except ValidationError:
+        return None
+    return url_for("pages.budgets", month=str(target))
+
+
+@pages.get("/budgets")
+def budgets() -> ResponseReturnValue:
+    """Show every budget's status in a month, by default this month (FR-18)."""
+    service = budget_service()
+    current = Month.of(today())
+    context: dict[str, Any] = {
+        "history": [change_row(change) for change in service.list_changes()],
+        "this_month_url": url_for("pages.budgets"),
+    }
+    try:
+        month = parse_month(request.args, today())
+    except ValidationError as error:
+        # The month field keeps what was typed, so it can be corrected.
+        html = render_template(
+            "budgets/list.html",
+            error=str(error),
+            month_value=request.args.get("month", ""),
+            add_url=url_for("pages.set_budget"),
+            **context,
+        )
+        return html, 400
+    statuses = service.statuses(month)
+    return render_template(
+        "budgets/list.html",
+        error=None,
+        month_value=str(month),
+        month_label=month_label(month),
+        is_current=month == current,
+        previous_url=month_link(month, -1),
+        next_url=month_link(month, 1),
+        overall=next(
+            (budget_card(s, month) for s in statuses if s.category is None), None
+        ),
+        category_cards=[
+            budget_card(s, month) for s in statuses if s.category is not None
+        ],
+        add_url=url_for("pages.set_budget", month=str(month)),
+        **context,
+    )
+
+
+def budget_categories(
+    categories: Sequence[str], changes: Iterable[BudgetChange]
+) -> list[str]:
+    """Return the categories a budget can name, sorted ignoring case.
+
+    These are the listed categories plus any that already have a budget, so
+    a budget set through the API can still be changed or stopped here.
+    """
+    names = {name.casefold(): name for name in categories}
+    for change in changes:
+        if change.category is not None:
+            names.setdefault(change.category.casefold(), change.category)
+    return sorted(names.values(), key=str.casefold)
+
+
+def budget_choice(categories: Sequence[str]) -> Callable[[str], str | None]:
+    """Return a parser for the Budget field: None is the overall budget."""
+    category = known_category(categories)
+
+    def parse(text: str) -> str | None:
+        if text == OVERALL:
+            return None
+        if not text.startswith(CATEGORY_PREFIX):
+            raise ValidationError("Choose a budget from the list.")
+        return category(text.removeprefix(CATEGORY_PREFIX))
+
+    return parse
+
+
+def budget_checks(categories: Sequence[str], *, stop: bool) -> list[FieldCheck]:
+    """Return the checks for the set form, or for the stop form without amount."""
+    checks: list[FieldCheck] = [
+        ("budget", "category", "Choose a budget.", budget_choice(categories)),
+        ("amount", "amount", "Enter an amount.", parse_amount),
+        ("month", "effective_from", "Enter a month.", Month.parse),
+    ]
+    return [check for check in checks if not (stop and check[0] == "amount")]
+
+
+def budgets_url(month_text: str) -> str:
+    """Link back to the Budgets page, at the given month when it is valid."""
+    try:
+        month = Month.parse(month_text)
+    except ValidationError:
+        return url_for("pages.budgets")
+    return url_for("pages.budgets", month=str(month))
+
+
+def opening_values(categories: Sequence[str], *, stop: bool) -> dict[str, str]:
+    """Return the form's first values, filled in from the link that opened it.
+
+    An Edit link names a budget and a month; the set form then also shows
+    the amount that budget has in that month.
+    """
+    month_text = request.args.get("month", "").strip() or str(Month.of(today()))
+    values = {
+        "budget": request.args.get("budget", ""),
+        "amount": "",
+        "month": month_text,
+    }
+    try:
+        category = budget_choice(categories)(values["budget"])
+        month = Month.parse(month_text)
+    except ValidationError:
+        return values
+    values["budget"] = budget_key(category)
+    if not stop:
+        wanted = values["budget"].casefold()
+        for status in budget_service().statuses(month):
+            if budget_key(status.category).casefold() == wanted:
+                values["amount"] = money(status.amount)
+    return values
+
+
+def render_budget_form(
+    *,
+    stop: bool,
+    values: Mapping[str, str],
+    categories: Sequence[str],
+    errors: Mapping[str, str] | None = None,
+) -> ResponseReturnValue:
+    """Render the set or stop form; a form with errors gets status 400."""
+    errors = errors or {}
+    names = ("budget", "month") if stop else BUDGET_FIELDS
+    page = render_template(
+        "budgets/form.html",
+        stop=stop,
+        heading="Stop a budget" if stop else "Set a budget",
+        action=url_for("pages.stop_budget" if stop else "pages.set_budget"),
+        submit_label="Stop budget" if stop else "Save budget",
+        overall_option=(budget_key(None), "Overall monthly budget (all spending)"),
+        category_options=[(budget_key(name), name) for name in categories],
+        values=values,
+        errors=errors,
+        error_list=[(name, errors[name]) for name in names if name in errors],
+        cancel_url=budgets_url(values["month"]),
+    )
+    return page, 400 if errors else 200
+
+
+def submitted_budget() -> dict[str, str]:
+    """Return the budget form's fields exactly as the form sent them."""
+    return {name: request.form.get(name, "") for name in BUDGET_FIELDS}
+
+
+@pages.route("/budgets/set", methods=["GET", "POST"])
+def set_budget() -> ResponseReturnValue:
+    """Show the budget form, or set the budget it sends (FR-14 to FR-16)."""
+    service = budget_service()
+    categories = budget_categories(
+        category_service().list_categories(), service.list_changes()
+    )
+    if request.method == "GET":
+        values = opening_values(categories, stop=False)
+        return render_budget_form(stop=False, values=values, categories=categories)
+    values = submitted_budget()
+    fields, errors = check_form(values, budget_checks(categories, stop=False))
+    if errors:
+        return render_budget_form(
+            stop=False, values=values, categories=categories, errors=errors
+        )
+    change = service.set_budget(**fields)
+    flash(
+        f"The {budget_short_name(change.category)} is set to "
+        f"{format_amount(fields['amount'])} from "
+        f"{month_label(change.effective_from)}.",
+        "success",
+    )
+    return redirect(url_for("pages.budgets", month=str(change.effective_from)))
+
+
+@pages.route("/budgets/stop", methods=["GET", "POST"])
+def stop_budget() -> ResponseReturnValue:
+    """Ask which month to stop a budget from; stop it when the form is sent.
+
+    GET only shows the form, so following a link never stops a budget.
+    """
+    service = budget_service()
+    categories = budget_categories(
+        category_service().list_categories(), service.list_changes()
+    )
+    if request.method == "GET":
+        values = opening_values(categories, stop=True)
+        return render_budget_form(stop=True, values=values, categories=categories)
+    values = submitted_budget()
+    fields, errors = check_form(values, budget_checks(categories, stop=True))
+    if not errors:
+        try:
+            change = service.stop_budget(**fields)
+        except ValidationError as error:
+            # For example, no such budget is running in that month.
+            errors = {"month": str(error)}
+    if errors:
+        return render_budget_form(
+            stop=True, values=values, categories=categories, errors=errors
+        )
+    flash(
+        f"The {budget_short_name(change.category)} is stopped from "
+        f"{month_label(change.effective_from)}.",
+        "success",
+    )
+    return redirect(url_for("pages.budgets", month=str(change.effective_from)))

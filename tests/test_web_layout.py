@@ -1,4 +1,4 @@
-"""Tests for the shared layout, navigation and components (Steps 21 and 22)."""
+"""Tests for the shared layout, navigation and components (Steps 21 to 23)."""
 
 from pathlib import Path
 
@@ -79,7 +79,8 @@ def test_layout_has_the_landmarks(client: FlaskClient) -> None:
 def test_navigation_shows_only_pages_that_exist(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
     assert "Expenses</a>" in body
-    for missing in ("Dashboard", "Budgets", "Reports", "Settings"):
+    assert body.count('<a href="/budgets">Budgets</a>') == 2
+    for missing in ("Dashboard", "Reports", "Settings"):
         assert missing not in body
 
 
