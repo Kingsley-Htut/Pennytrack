@@ -88,3 +88,9 @@ and that user text in error pages is escaped.
 test client, including the CSRF token, invalid input, paging, search, filters
 and sorting. It stores synthetic expenses directly in the temporary database.
 `tests/test_web_paging.py` covers the paging helper on its own.
+
+`tests/test_web_api_budgets_and_files.py` covers budgets, reports, export and
+import through the test client, with "today" fixed at 2026-12-17.
+`tests/test_import_service.py` covers the shared import steps, and
+`tests/test_export_download.py` checks that the download is byte-for-byte the
+same as the file export.

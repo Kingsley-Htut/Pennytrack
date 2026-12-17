@@ -9,6 +9,7 @@ from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException, InternalServerError
 
+from pennytrack.csv_import import CsvImportError
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError
 
@@ -46,6 +47,10 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(ValidationError)
     def invalid_input(error: ValidationError) -> ResponseReturnValue:
         return error_response(400, "Invalid input", str(error))
+
+    @app.errorhandler(CsvImportError)
+    def import_refused(error: CsvImportError) -> ResponseReturnValue:
+        return error_response(400, "Import refused", str(error))
 
     @app.errorhandler(ExpenseNotFoundError)
     def expense_not_found(error: ExpenseNotFoundError) -> ResponseReturnValue:

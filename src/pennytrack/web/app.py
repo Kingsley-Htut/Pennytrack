@@ -1,5 +1,6 @@
 """The application factory: builds a configured Flask app for one database."""
 
+import datetime
 import secrets
 from collections.abc import Mapping
 from pathlib import Path
@@ -8,10 +9,15 @@ from typing import Any
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
+from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
 from pennytrack.web.errors import register_error_handlers
 
 csrf = CSRFProtect()
+
+# Room for the multipart wrapping around an uploaded CSV file. The file itself
+# is still held to MAX_IMPORT_BYTES by csv_import.
+_UPLOAD_OVERHEAD = 64 * 1024
 
 
 def create_app(
@@ -20,8 +26,8 @@ def create_app(
     """Build the web app for the SQLite database at ``database_path``.
 
     ``config`` overrides settings, which lets tests switch on Flask's testing
-    mode. The database is not opened here: each request opens its own
-    repository on first use (see ``pennytrack.web.context``).
+    mode and fix today's date. The database is not opened here: each request
+    opens its own repository on first use (see ``pennytrack.web.context``).
     """
     app = Flask("pennytrack")
     app.config.update(
@@ -32,6 +38,10 @@ def create_app(
         # Tokens last as long as the session, so a page left open still works.
         WTF_CSRF_TIME_LIMIT=None,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Larger requests are refused with 413 before they are read.
+        MAX_CONTENT_LENGTH=MAX_IMPORT_BYTES + _UPLOAD_OVERHEAD,
+        # The clock is configuration, so tests can fix "today" (NFR-10).
+        TODAY=datetime.date.today,
     )
     if config is not None:
         app.config.update(config)

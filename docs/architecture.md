@@ -386,3 +386,17 @@ web layer:
 | `web/api.py` | Thin routes for health, the CSRF token, expenses and categories. |
 | `web/schemas.py` | Turns JSON into PennyTrack types and back, using `validation.py` for every check. |
 | `web/paging.py` | Splits a list into pages of 25. Also used by the expenses page in Step 22. |
+
+## Budgets, reports and files in the API (built in Step 20)
+
+See `docs/api.md` and ADR 0015.
+
+- `import_service.run_import()` is the one place that applies an import: it
+  refuses a plan with invalid rows, backs up the database, then saves every row
+  in one change. The menu's `import-csv` command and `POST /api/import` both
+  call it.
+- `export.write_csv()` writes the export format once. `export_expenses()` uses
+  it for a file and `csv_bytes()` for the web download, so they cannot differ.
+- The web layer reads today's date from the app setting `TODAY`, which tests
+  replace with a fixed date (NFR-10). Budget logic still receives the month as
+  an argument.
