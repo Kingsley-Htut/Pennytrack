@@ -343,3 +343,35 @@ Migrating 1.0 JSON data:
   on Python 3.11 and 3.13.
 - Development: unchanged, `pytest` and `ruff`.
 - No Node.js and no build step for the frontend.
+
+## Web app skeleton (built in Step 18)
+
+The web app lives in `src/pennytrack/web/` (ADR 0005, ADR 0013).
+
+| Module | Job |
+| --- | --- |
+| `web/app.py` | `create_app(database_path, config=None)` builds a configured Flask app. It does not open the database. |
+| `web/context.py` | Gives each request its own `SqliteExpenseRepository`, kept in `flask.g`, and builds `ExpenseService`, `CategoryService` and `BudgetService` on it. |
+| `web/api.py` | The JSON API blueprint under `/api/`. So far it has `GET /api/health`. |
+| `web/errors.py` | Turns errors into responses: JSON under `/api/`, a small HTML page elsewhere. |
+| `templates/error.html` | The HTML error page. Step 21 gives it the shared layout. |
+
+How errors become responses:
+
+| Error | Status |
+| --- | --- |
+| `ValidationError` | 400 |
+| Missing or expired CSRF token | 400, asking the user to reload the page |
+| `ExpenseNotFoundError` | 404 |
+| Unknown address | 404 |
+| Wrong method | 405, with an `Allow` header |
+| `StorageError` | 503 |
+| Anything unexpected | 500, with a general message and no internal details |
+
+API errors have this shape:
+
+    {"error": {"status": 404, "title": "Not Found", "message": "..."}}
+
+`GET /api/health` answers `{"status": "ok"}` when the app can read its
+database, and a 503 error otherwise. Like the menu, it creates a missing
+database on first use.

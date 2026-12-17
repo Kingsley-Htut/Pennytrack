@@ -74,3 +74,12 @@ All test data is synthetic. No real financial data is used anywhere.
 Ctrl+C is simulated by making `os.fsync` raise `KeyboardInterrupt` part-way
 through a write. The tests then check that the original file is untouched and
 that no temporary files are left behind.
+
+## Web tests
+
+`tests/test_web_app.py` covers the web app skeleton with Flask's test client
+(`app.test_client()`), which sends requests to the app without starting a
+server. Each test builds its own app on a database in pytest's `tmp_path`, so
+no test touches `~/.pennytrack`. The tests add a few test-only routes to the
+app to check that each kind of error becomes the right status code and format,
+and that user text in error pages is escaped.
