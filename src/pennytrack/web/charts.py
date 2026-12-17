@@ -161,18 +161,23 @@ def compared(
     ]
 
 
-def category_finding(groups: Sequence[GroupTotal], total: Decimal, month: Month) -> str:
-    """Say which category was largest. ``groups`` must be largest first."""
+def category_finding(
+    groups: Sequence[GroupTotal], total: Decimal, month: Month, symbol: str = ""
+) -> str:
+    """Say which category was largest. ``groups`` must be largest first.
+
+    ``symbol`` is the currency symbol for the amounts (ADR 0018).
+    """
     if not groups:
         return f"Nothing recorded for {month_label(month)}."
     top = groups[0]
     return (
         f"{top.label} was the largest category in {month_label(month)}: "
-        f"{format_amount(top.total)} of {format_amount(total)} spent."
+        f"{format_amount(top.total, symbol)} of {format_amount(total, symbol)} spent."
     )
 
 
-def trend_finding(totals: Sequence[GroupTotal]) -> str:
+def trend_finding(totals: Sequence[GroupTotal], symbol: str = "") -> str:
     """Sum up spending over time, naming the highest month (the first if tied)."""
     period = (
         f"in {totals[0].label}"
@@ -184,23 +189,29 @@ def trend_finding(totals: Sequence[GroupTotal]) -> str:
         return f"No expenses {period}."
     top = max(totals, key=lambda group: group.total)
     return (
-        f"{format_amount(spent)} spent {period}. The highest month was "
-        f"{top.label}, at {format_amount(top.total)}."
+        f"{format_amount(spent, symbol)} spent {period}. The highest month was "
+        f"{top.label}, at {format_amount(top.total, symbol)}."
     )
 
 
 def comparison_finding(
-    month: Month, spent: Decimal, other: Month, other_spent: Decimal
+    month: Month,
+    spent: Decimal,
+    other: Month,
+    other_spent: Decimal,
+    symbol: str = "",
 ) -> str:
     """Compare the total spent in two months."""
     difference = spent - other_spent
     if difference > 0:
-        change = f"{format_amount(difference)} more than in {month_label(other)}"
+        more = format_amount(difference, symbol)
+        change = f"{more} more than in {month_label(other)}"
     elif difference < 0:
-        change = f"{format_amount(-difference)} less than in {month_label(other)}"
+        less = format_amount(-difference, symbol)
+        change = f"{less} less than in {month_label(other)}"
     else:
         change = f"the same as in {month_label(other)}"
-    return f"{month_label(month)}: {format_amount(spent)} spent, {change}."
+    return f"{month_label(month)}: {format_amount(spent, symbol)} spent, {change}."
 
 
 def attention_finding(levels: Sequence[AlertLevel], month: Month) -> str:

@@ -15,6 +15,7 @@ from flask import current_app, g
 from pennytrack.budget_service import BudgetService
 from pennytrack.category_service import CategoryService
 from pennytrack.services import ExpenseService
+from pennytrack.settings_service import SettingsService
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 
@@ -51,6 +52,18 @@ def budget_service() -> BudgetService:
     """Return a budget service on this request's repository."""
     store = repository()
     return BudgetService(store, store)
+
+
+def settings_service() -> SettingsService:
+    """Return a settings service on this request's repository."""
+    return SettingsService(repository())
+
+
+def currency_symbol() -> str:
+    """Return the currency symbol, read once per request (ADR 0018)."""
+    if "currency_symbol" not in g:
+        g.currency_symbol = settings_service().currency_symbol()
+    return g.currency_symbol
 
 
 def import_drafts() -> ImportDrafts:

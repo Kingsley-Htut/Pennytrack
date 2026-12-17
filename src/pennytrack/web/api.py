@@ -1,4 +1,4 @@
-"""The JSON API (FR-22, ADR 0014, ADR 0015).
+"""The JSON API (FR-22, ADR 0014, ADR 0015, ADR 0018).
 
 Routes stay thin: read the request, call a service, shape the reply.
 Requests that change data must send the CSRF token in an X-CSRFToken header.
@@ -10,6 +10,7 @@ from flask import Blueprint, Response, jsonify, request, url_for
 from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import generate_csrf
 
+from pennytrack import __version__
 from pennytrack.csv_import import MAX_IMPORT_BYTES, decode_import_bytes, plan_import
 from pennytrack.import_service import run_import
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
@@ -20,6 +21,7 @@ from pennytrack.web.context import (
     database_path,
     expense_service,
     repository,
+    settings_service,
     today,
 )
 from pennytrack.web.downloads import csv_download
@@ -146,6 +148,30 @@ def add_category() -> ResponseReturnValue:
     data = json_body()
     check_fields(data, ("name",), ("name",))
     return created({"name": category_service().add_category(data["name"])})
+
+
+def settings_json() -> dict[str, str]:
+    """Return the settings, with the database and version for information."""
+    return {
+        "currency_symbol": settings_service().currency_symbol(),
+        "database": str(database_path().absolute()),
+        "version": __version__,
+    }
+
+
+@api.get("/settings")
+def get_settings() -> ResponseReturnValue:
+    """Return the settings (FR-21). The symbol is for display only."""
+    return jsonify(settings_json())
+
+
+@api.patch("/settings")
+def update_settings() -> ResponseReturnValue:
+    """Change the currency symbol, the one setting that can be changed."""
+    data = json_body()
+    check_fields(data, ("currency_symbol",), ("currency_symbol",))
+    settings_service().set_currency_symbol(data["currency_symbol"])
+    return jsonify(settings_json())
 
 
 @api.get("/budgets")

@@ -2,8 +2,9 @@
 
 The JSON API is part of PennyTrack's local web app. It is only reachable from
 your own computer, and it has no login, because PennyTrack 2.0 is for a single
-local user. It covers expenses, categories, budgets, reports, CSV export and
-CSV import. Design decisions: ADR 0013, ADR 0014 and ADR 0015.
+local user. It covers expenses, categories, budgets, reports, settings, CSV
+export and CSV import. Design decisions: ADR 0013, ADR 0014, ADR 0015 and
+ADR 0018.
 
 ## Conventions
 
@@ -52,6 +53,8 @@ gets a 400 error that asks you to reload; fetch a new token and try again.
 | `GET /api/export` | Downloads expenses as a CSV file | 200 |
 | `POST /api/import/preview` | Checks a CSV file and saves nothing | 200 |
 | `POST /api/import` | Imports a CSV file | 200 |
+| `GET /api/settings` | The currency symbol, the database file and the version | 200 |
+| `PATCH /api/settings` | Changes the currency symbol: `{"currency_symbol": "AUD"}` | 200 |
 
 An expense looks like this:
 
@@ -138,3 +141,15 @@ The reply is:
     {"imported": 2, "ids": ["EXP-0001", "EXP-0002"], "backup": "/path/to/pennytrack.db.pre-import-0001.bak"}
 
 When there is nothing to import, `imported` is 0 and `backup` is `null`.
+
+## Settings
+
+`GET /api/settings` replies:
+
+    {"currency_symbol": "$", "database": "/path/to/pennytrack.db", "version": "1.0.0"}
+
+`PATCH /api/settings` with `{"currency_symbol": "AUD"}` changes the symbol and
+replies with the same object. The symbol is trimmed and must be 1 to 5
+characters, with no digits or spaces. Only `currency_symbol` can be changed.
+The symbol is for display on the web pages only: amounts in the API, in CSV
+files and in the terminal menu stay plain numbers (ADR 0018).

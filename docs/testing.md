@@ -115,6 +115,8 @@ chart, escaping of user text, and that a GET request never changes data.
 | `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 and safe codes |
 | `tests/test_web_pages_categories.py` | The Categories page: each category's kind and expense count, the links to those expenses, and adding a custom category |
 | `tests/test_category_usage.py` | Where each category comes from and how many expenses use it, matched ignoring case |
+| `tests/test_web_pages_settings.py` | The Settings page, `GET` and `PATCH /api/settings`, and the currency symbol on every page, in banners and in the import preview |
+| `tests/test_settings.py` | Which currency symbols are accepted, storing them in SQLite, and how amounts and chart sentences are written with a symbol |
 | `tests/test_budget_bar.py` | The budget bar measurements |
 | `tests/test_budget_month.py` | Moving between months with `Month.plus` |
 | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |

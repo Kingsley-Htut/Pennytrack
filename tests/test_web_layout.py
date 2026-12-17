@@ -1,4 +1,4 @@
-"""Tests for the shared layout, navigation and components (Steps 21 to 25b)."""
+"""Tests for the shared layout, navigation and components (Steps 21 to 25c)."""
 
 from pathlib import Path
 
@@ -49,7 +49,7 @@ def test_navigation_order_matches_the_design() -> None:
 def test_page_url_is_none_until_a_page_is_built(app: Flask) -> None:
     with app.test_request_context():
         assert page_url("pages.expenses") == "/expenses"
-        assert page_url("pages.settings") is None
+        assert page_url("pages.no_such_page") is None
 
 
 def test_pages_use_the_shared_layout(client: FlaskClient) -> None:
@@ -84,7 +84,7 @@ def test_navigation_shows_only_pages_that_exist(client: FlaskClient) -> None:
     assert body.count('<a href="/reports">Reports</a>') == 2
     assert body.count('<a href="/categories">Categories</a>') == 2
     assert body.count('<a href="/import-export">Import / Export</a>') == 2
-    assert "Settings" not in body
+    assert body.count('<a href="/settings">Settings</a>') == 2
 
 
 def test_current_page_is_marked_in_both_menus(client: FlaskClient) -> None:

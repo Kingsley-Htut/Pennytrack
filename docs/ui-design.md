@@ -55,6 +55,15 @@ Built so far:
   cannot be renamed or deleted in 2.0. The code is in
   `src/pennytrack/web/pages.py`, `src/pennytrack/category_service.py`
   (`category_usage()`) and `templates/categories.html`.
+- Step 25c (2026-12-17): the Settings page at `/settings` (FR-21). It
+  changes the currency symbol shown before every amount on the web pages
+  (`$1,234.50`, `AUD 1,234.50`, `-$12.50`; ADR 0018) and shows the data
+  folder, the database file and the PennyTrack version. A symbol must be 1
+  to 5 characters with no digits or spaces; anything else gets a message
+  under the field and status 400. Typed amounts, CSV files and the API keep
+  plain numbers. The code is in `src/pennytrack/web/pages.py`,
+  `src/pennytrack/settings_service.py`, `src/pennytrack/web/formatting.py`
+  and `templates/settings.html`.
 
 ## 1. Design direction
 

@@ -233,7 +233,7 @@ def test_preview_shows_counts_and_rows_and_saves_nothing(
     for count, words in (("2", "rows read"), ("2", "new"), ("0", "duplicates")):
         assert f'<span class="import-count">{count}</span> {words}' in body
     assert table_rows(body, "New expenses, in file order") == ["2", "3"]
-    assert '<td class="amount">6.50</td>' in body
+    assert '<td class="amount">$6.50</td>' in body
     assert stored(database) == []
     assert backups(database) == []
 

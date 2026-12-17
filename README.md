@@ -154,7 +154,7 @@ The full list is in [docs/known_limitations.md](docs/known_limitations.md).
 - Interactive only: there are no command-line flags for adding or listing
   expenses, so it cannot be scripted in v1.0.
 - One currency, two decimal places, amounts up to 999,999,999.99. No currency
-  conversion and no currency symbol.
+  conversion. The 2.0 web pages show one currency symbol, for display only.
 - Data and exports are unencrypted, and there are no automatic backups.
 - There is no file locking. Do not run two copies against the same data file.
 - A custom category exists only while at least one expense uses it.

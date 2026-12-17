@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field %}
+{% block title %}{% if error %}Error: {% endif %}Settings{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Settings</h1>
+</div>
+{{ error_summary(error_list) }}
+
+<section class="page-section" aria-labelledby="currency-heading">
+  <h2 id="currency-heading">Currency symbol</h2>
+  <p>Amounts on these pages look like this: <strong class="setting-example">{{ example }}</strong></p>
+  <p class="muted">The symbol is for display only. Amounts are never converted, and CSV files, the JSON API and the terminal menu keep plain numbers.</p>
+  <form class="form" method="post" action="{{ url_for('pages.settings') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% call(described_by) field("currency_symbol", "Currency symbol", error, hint) %}
+    <input class="input input-short" type="text" id="currency_symbol" name="currency_symbol" value="{{ values.currency_symbol }}" autocomplete="off" spellcheck="false" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Save currency symbol</button>
+    </div>
+  </form>
+</section>
+
+<section class="page-section" aria-labelledby="data-heading">
+  <h2 id="data-heading">Your data</h2>
+  <dl class="details">
+    <dt>Data folder</dt>
+    <dd>{{ data_folder }}</dd>
+    <dt>Database file</dt>
+    <dd>{{ database_file }}</dd>
+    <dt>PennyTrack version</dt>
+    <dd>{{ version }}</dd>
+  </dl>
+  <p class="muted">These are shown for information and cannot be changed here. The database file holds everything PennyTrack stores. To back it up, stop PennyTrack and copy the file.</p>
+</section>
+{% endblock %}

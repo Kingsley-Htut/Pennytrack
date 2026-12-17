@@ -697,3 +697,12 @@
   gap: var(--space-3);
   margin-bottom: var(--space-5);
 }
+
+/* Settings page (FR-21). */
+.input-short {
+  max-width: 10rem;
+}
+
+.setting-example {
+  font-variant-numeric: tabular-nums;
+}

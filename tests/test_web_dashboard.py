@@ -130,7 +130,7 @@ def test_form_shows_the_default_months(client: FlaskClient) -> None:
 
 def test_empty_dashboard_shows_designed_empty_states(client: FlaskClient) -> None:
     body = text(client.get("/"))
-    assert '<p class="card-figure">0.00</p>' in body
+    assert '<p class="card-figure">$0.00</p>' in body
     assert "No expenses this month" in body
     assert "Nothing recorded for December 2026." in body
     assert 'href="/expenses/new">Add expense</a>' in body
@@ -147,7 +147,7 @@ def test_empty_dashboard_shows_designed_empty_states(client: FlaskClient) -> Non
 def test_summary_cards_show_this_months_figures(full: FlaskClient) -> None:
     body = text(full.get("/"))
     figures = re.findall(r'<p class="card-figure">([^<]+)</p>', body)
-    assert figures == ["852.50", "4", "213.13"]
+    assert figures == ["$852.50", "4", "$213.13"]
 
 
 def test_overall_budget_card_shows_its_status(full: FlaskClient) -> None:
@@ -155,7 +155,7 @@ def test_overall_budget_card_shows_its_status(full: FlaskClient) -> None:
         text(full.get("/")).split("<h2>Overall budget</h2>")[1].split("</section>")[0]
     )
     assert "status-badge-ok" in card
-    assert "852.50 of 1,500.00 (56%), 647.50 left" in card
+    assert "$852.50 of $1,500.00 (56%), $647.50 left" in card
 
 
 def test_without_an_overall_budget_the_card_offers_one(client, database) -> None:
@@ -168,8 +168,8 @@ def test_without_an_overall_budget_the_card_offers_one(client, database) -> None
 def test_alerts_list_only_budgets_that_need_attention(full: FlaskClient) -> None:
     alerts = section(text(full.get("/")), "attention-title")
     assert "2 of 3 budgets need attention in December 2026." in alerts
-    assert "412.50 of 500.00 (82%), 87.50 left" in alerts
-    assert "210.00 of 150.00 (140%), 60.00 over" in alerts
+    assert "$412.50 of $500.00 (82%), $87.50 left" in alerts
+    assert "$210.00 of $150.00 (140%), $60.00 over" in alerts
     assert "Overall monthly budget" not in alerts
     assert 'href="/budgets?month=2026-12"' in alerts
 
@@ -187,13 +187,13 @@ def test_alerts_say_when_every_budget_is_fine(client, database) -> None:
 
 def test_category_chart_has_a_finding_bars_and_a_table(full: FlaskClient) -> None:
     chart = section(text(full.get("/")), "categories-title")
-    assert "Food was the largest category in December 2026: 412.50 of 852.50" in chart
+    assert "Food was the largest category in December 2026: $412.50 of $852.50" in chart
     assert '<ul class="chart-rows" aria-hidden="true">' in chart
     assert 'width="100.00"' in chart
     assert table_rows(chart)[1:] == [
-        ("Food", "2", "412.50"),
-        ("Transport", "1", "230.00"),
-        ("Shopping", "1", "210.00"),
+        ("Food", "2", "$412.50"),
+        ("Transport", "1", "$230.00"),
+        ("Shopping", "1", "$210.00"),
     ]
 
 
@@ -212,21 +212,21 @@ def test_spending_over_time_fills_every_month(full: FlaskClient) -> None:
     chart = section(text(full.get("/")), "trend-title")
     rows = table_rows(chart)[1:]
     assert len(rows) == 12
-    assert rows[0] == ("January 2026", "0", "0.00")
-    assert rows[6] == ("July 2026", "1", "1,500.00")
-    assert rows[-1] == ("December 2026", "4", "852.50")
-    assert "2,732.50 spent from January 2026 to December 2026." in chart
-    assert "The highest month was July 2026, at 1,500.00." in chart
+    assert rows[0] == ("January 2026", "0", "$0.00")
+    assert rows[6] == ("July 2026", "1", "$1,500.00")
+    assert rows[-1] == ("December 2026", "4", "$852.50")
+    assert "$2,732.50 spent from January 2026 to December 2026." in chart
+    assert "The highest month was July 2026, at $1,500.00." in chart
 
 
 def test_comparison_lists_both_months_and_the_change(full: FlaskClient) -> None:
     chart = section(text(full.get("/")), "compare-title")
-    assert "December 2026: 852.50 spent, 472.50 more than in November 2026." in chart
+    assert "December 2026: $852.50 spent, $472.50 more than in November 2026." in chart
     rows = table_rows(chart)
     assert rows[0] == ("Category", "December 2026", "November 2026", "Change")
-    assert ("Food", "412.50", "300.00", "+112.50") in rows
-    assert ("Transport", "230.00", "80.00", "+150.00") in rows
-    assert rows[-1] == ("All categories", "852.50", "380.00", "+472.50")
+    assert ("Food", "$412.50", "$300.00", "+$112.50") in rows
+    assert ("Transport", "$230.00", "$80.00", "+$150.00") in rows
+    assert rows[-1] == ("All categories", "$852.50", "$380.00", "+$472.50")
     assert 'class="chart-bar chart-series-2"' in chart
 
 
@@ -250,7 +250,7 @@ def test_chart_bars_are_hidden_from_screen_readers(full: FlaskClient) -> None:
 def test_other_months_can_be_chosen(full: FlaskClient) -> None:
     body = text(full.get("/?month=2026-11&compare=2026-07&from=2026-06&to=2026-08"))
     assert '<p class="eyebrow">November 2026</p>' in body
-    assert "November 2026: 380.00 spent, 1,120.00 less than in July 2026." in body
+    assert "November 2026: $380.00 spent, $1,120.00 less than in July 2026." in body
     trend = table_rows(section(body, "trend-title"))[1:]
     assert [row[0] for row in trend] == ["June 2026", "July 2026", "August 2026"]
 

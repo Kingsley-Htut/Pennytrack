@@ -21,8 +21,9 @@ documented in an architecture decision record (ADR) or covered by a test.
 
 ## Money and dates
 
-- **One currency, two decimal places.** No currency symbol, no conversion, and
-  no currencies with other minor units (see ADR 0003).
+- **One currency, two decimal places.** No conversion, and no currencies with
+  other minor units (see ADR 0003). The 2.0 web pages show one currency symbol
+  for display only (ADR 0018).
 - **Amounts range from 0.01 to 999,999,999.99.** Averages are rounded half-up
   to two decimal places; totals are exact.
 - **No future-date or past-date limit** beyond being a valid calendar date.

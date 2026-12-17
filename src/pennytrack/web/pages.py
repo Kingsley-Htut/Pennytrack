@@ -1,6 +1,7 @@
 """The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
-FR-07), categories (FR-13), budgets (FR-14 to FR-18), reports (FR-08) and
-Import / Export (FR-10, FR-20), as described in docs/ui-design.md.
+FR-07), categories (FR-13), budgets (FR-14 to FR-18), reports (FR-08),
+Import / Export (FR-10, FR-20) and settings (FR-21), as described in
+docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -11,11 +12,13 @@ refreshing the next page never repeats the change.
 import datetime
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
+from pennytrack import __version__
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
 from pennytrack.csv_import import (
     MAX_IMPORT_BYTES,
@@ -32,6 +35,7 @@ from pennytrack.reporting import (
     totals_by_category,
     totals_by_month,
 )
+from pennytrack.settings_service import parse_currency_symbol
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -54,10 +58,12 @@ from pennytrack.web.charts import (
 from pennytrack.web.context import (
     budget_service,
     category_service,
+    currency_symbol,
     database_path,
     expense_service,
     import_drafts,
     repository,
+    settings_service,
     today,
 )
 from pennytrack.web.downloads import csv_download
@@ -84,7 +90,16 @@ from pennytrack.web.schemas import (
 )
 
 pages = Blueprint("pages", __name__)
-pages.add_app_template_filter(format_amount, "amount")
+
+
+def amount_text(amount: Decimal) -> str:
+    """Write an amount with the app's currency symbol, such as "$1,234.50"."""
+    return format_amount(amount, currency_symbol())
+
+
+# Templates write every amount through this filter, so each page shows the
+# symbol from the settings (ADR 0018).
+pages.add_app_template_filter(amount_text, "amount")
 
 FILTER_NAMES = ("q", "start", "end", "category", "min", "max")
 DEFAULT_ORDER = {"sort": "date", "order": "desc"}
@@ -441,11 +456,11 @@ def budget_short_name(category: str | None) -> str:
 
 
 def budget_label(status: BudgetStatus) -> str:
-    """Describe the spending, such as "412.50 of 500.00 (82%), 87.50 left"."""
+    """Describe the spending, such as "$412.50 of $500.00 (82%), $87.50 left"."""
     word = "left" if status.remaining >= 0 else "over"
     return (
-        f"{format_amount(status.spent)} of {format_amount(status.amount)} "
-        f"({status.percent_used}%), {format_amount(abs(status.remaining))} {word}"
+        f"{amount_text(status.spent)} of {amount_text(status.amount)} "
+        f"({status.percent_used}%), {amount_text(abs(status.remaining))} {word}"
     )
 
 
@@ -468,7 +483,7 @@ def budget_card(status: BudgetStatus, month: Month) -> BudgetCard:
 
 def change_row(change: BudgetChange) -> ChangeRow:
     """Describe one stored budget change for the history table."""
-    amount = "Stopped" if change.amount is None else format_amount(change.amount)
+    amount = "Stopped" if change.amount is None else amount_text(change.amount)
     return ChangeRow(
         month=month_label(change.effective_from),
         budget=budget_title(change.category),
@@ -650,7 +665,7 @@ def set_budget() -> ResponseReturnValue:
     change = service.set_budget(**fields)
     flash(
         f"The {budget_short_name(change.category)} is set to "
-        f"{format_amount(fields['amount'])} from "
+        f"{amount_text(fields['amount'])} from "
         f"{month_label(change.effective_from)}.",
         "success",
     )
@@ -753,6 +768,7 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
     )
     statuses = budget_service().statuses(months.month)
     cards = [budget_card(status, months.month) for status in statuses]
+    symbol = currency_symbol()
     return {
         "form": {
             "month": str(months.month),
@@ -782,17 +798,19 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
         ),
         "category_bars": bars(with_other(categories)),
         "category_rows": categories,
-        "category_text": category_finding(categories, summary.total, months.month),
+        "category_text": category_finding(
+            categories, summary.total, months.month, symbol
+        ),
         "trend_bars": bars(trend),
         "trend_rows": trend,
-        "trend_text": trend_finding(trend),
+        "trend_text": trend_finding(trend, symbol),
         "has_trend": any(group.count for group in trend),
         "compare_bars": compared(categories, compare_categories),
         "compare_rows": compared(categories, compare_categories, limit=None),
         "compare_spent": compare_spent,
         "compare_change": summary.total - compare_spent,
         "compare_text": comparison_finding(
-            months.month, summary.total, months.compare, compare_spent
+            months.month, summary.total, months.compare, compare_spent, symbol
         ),
         "budgets_url": url_for("pages.budgets", month=str(months.month)),
         "set_overall_url": url_for(
@@ -1014,3 +1032,57 @@ def import_expenses() -> ResponseReturnValue:
         return render_import_export(notice=NOTHING_TO_IMPORT), 400
     flash(import_message(result, len(plan.duplicate_rows), include), "success")
     return redirect(url_for("pages.expenses"))
+
+
+# Settings ----------------------------------------------------------------------
+
+SYMBOL_HINT = (
+    "Shown before every amount on these pages, for example $, \u20ac, \u00a3 or "
+    "AUD. 1 to 5 characters, with no digits or spaces."
+)
+EXAMPLE_AMOUNT = Decimal("1234.50")
+
+
+def render_settings(
+    values: Mapping[str, str] | None = None, error: str | None = None
+) -> ResponseReturnValue:
+    """Render the Settings page; a form with an error gets status 400."""
+    symbol = currency_symbol()
+    database = database_path().absolute()
+    page = render_template(
+        "settings.html",
+        values=values or {"currency_symbol": symbol},
+        example=format_amount(EXAMPLE_AMOUNT, symbol),
+        error=error,
+        error_list=[("currency_symbol", error)] if error else [],
+        hint=SYMBOL_HINT,
+        data_folder=database.parent,
+        database_file=database,
+        version=__version__,
+    )
+    return page, 400 if error else 200
+
+
+@pages.route("/settings", methods=["GET", "POST"])
+def settings() -> ResponseReturnValue:
+    """Show the settings, and change the currency symbol the form sends (FR-21)."""
+    if request.method == "GET":
+        return render_settings()
+    values = {"currency_symbol": request.form.get("currency_symbol", "")}
+    fields, errors = check_form(
+        values,
+        (
+            (
+                "currency_symbol",
+                "symbol",
+                "Enter a currency symbol.",
+                parse_currency_symbol,
+            ),
+        ),
+    )
+    if errors:
+        return render_settings(values, errors["currency_symbol"])
+    symbol = settings_service().set_currency_symbol(fields["symbol"])
+    example = format_amount(EXAMPLE_AMOUNT, symbol)
+    flash(f"Amounts are now shown with {symbol}, for example {example}.", "success")
+    return redirect(url_for("pages.settings"))

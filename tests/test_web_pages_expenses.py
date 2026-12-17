@@ -97,8 +97,8 @@ def test_list_shows_newest_first_by_default(client, database) -> None:
 def test_list_shows_amounts_with_two_places_and_separators(client, database) -> None:
     seed(database, SAMPLE)
     body = text(client.get("/expenses"))
-    assert '<td class="amount">1,234.50</td>' in body
-    assert '<td class="amount">4.50</td>' in body
+    assert '<td class="amount">$1,234.50</td>' in body
+    assert '<td class="amount">$4.50</td>' in body
 
 
 def test_list_rows_have_named_edit_and_delete_links(client, database) -> None:
@@ -384,7 +384,7 @@ def test_delete_page_shows_the_expense_and_deletes_nothing(client, database) -> 
     seed(database, SAMPLE)
     body = text(client.get("/expenses/EXP-0004/delete"))
     assert "<h1>Delete EXP-0004</h1>" in body
-    assert "<dd>1,234.50</dd>" in body
+    assert "<dd>$1,234.50</dd>" in body
     assert "<dd>New laptop stand</dd>" in body
     assert (
         '<button class="button button-danger" type="submit">Delete expense</button>'
