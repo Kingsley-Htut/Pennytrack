@@ -4,9 +4,32 @@ The database blocks a duplicate custom name only for the letters A to Z
 (ADR 0008), so this service compares every name with casefold() first.
 """
 
+import enum
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+from pennytrack.models import Expense
 from pennytrack.repository import CategoryRepository, ExpenseRepository
 from pennytrack.services import DEFAULT_CATEGORIES
 from pennytrack.validation import ValidationError, require_text
+
+
+class CategorySource(enum.Enum):
+    """Where a listed category comes from. The value is the word shown for it."""
+
+    DEFAULT = "Default"
+    CUSTOM = "Custom"
+    EXPENSES = "From expenses"
+
+
+@dataclass(frozen=True)
+class CategoryUsage:
+    """One listed category, where it comes from and how many expenses use it."""
+
+    name: str
+    source: CategorySource
+    expenses: int
 
 
 class CategoryService:
@@ -24,15 +47,33 @@ class CategoryService:
         A name that appears more than once ignoring case is listed once, with
         the spelling of the first source: defaults, then custom, then used.
         """
-        names = [
-            *DEFAULT_CATEGORIES,
-            *self._categories.list_custom_categories(),
-            *(expense.category for expense in self._expenses.list_all()),
-        ]
-        unique: dict[str, str] = {}
-        for name in names:
-            unique.setdefault(name.casefold(), name)
-        return sorted(unique.values(), key=str.casefold)
+        return _merge(
+            self._categories.list_custom_categories(), self._expenses.list_all()
+        )
+
+    def category_usage(self) -> list[CategoryUsage]:
+        """Return every listed category, its source and how many expenses use it.
+
+        The names and their order are those of list_categories(). An expense
+        counts under a category when the names match ignoring case, the same
+        rule budgets use (FR-14).
+        """
+        custom = self._categories.list_custom_categories()
+        expenses = self._expenses.list_all()
+        counts = Counter(expense.category.casefold() for expense in expenses)
+        defaults = {name.casefold() for name in DEFAULT_CATEGORIES}
+        custom_names = {name.casefold() for name in custom}
+        usage = []
+        for name in _merge(custom, expenses):
+            key = name.casefold()
+            if key in defaults:
+                source = CategorySource.DEFAULT
+            elif key in custom_names:
+                source = CategorySource.CUSTOM
+            else:
+                source = CategorySource.EXPENSES
+            usage.append(CategoryUsage(name, source, counts[key]))
+        return usage
 
     def add_category(self, name: str) -> str:
         """Add a custom category and return its trimmed name.
@@ -44,3 +85,12 @@ class CategoryService:
             raise ValidationError(f"The category {clean!r} already exists.")
         self._categories.add_custom_category(clean)
         return clean
+
+
+def _merge(custom: Sequence[str], expenses: Iterable[Expense]) -> list[str]:
+    """Return defaults, custom names and names in use, once each ignoring case."""
+    names = [*DEFAULT_CATEGORIES, *custom, *(expense.category for expense in expenses)]
+    unique: dict[str, str] = {}
+    for name in names:
+        unique.setdefault(name.casefold(), name)
+    return sorted(unique.values(), key=str.casefold)

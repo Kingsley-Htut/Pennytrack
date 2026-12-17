@@ -99,19 +99,19 @@ def test_default_report_covers_all_expenses(full: FlaskClient) -> None:
     assert '<p class="lead">All expenses</p>' in body
     assert figures(body) == {
         "Expenses": "6",
-        "Total": "1,022.55",
-        "Average": "170.43",
-        "Smallest": "0.05",
-        "Largest": "400.00",
+        "Total": "$1,022.55",
+        "Average": "$170.43",
+        "Smallest": "$0.05",
+        "Largest": "$400.00",
     }
 
 
 def test_category_totals_are_largest_first(full: FlaskClient) -> None:
     rows = table_rows(text(full.get("/reports")), "Totals by category, largest first")
     assert rows == [
-        ("Food", "3", "712.50"),
-        ("Transport", "2", "310.00"),
-        ("Other", "1", "0.05"),
+        ("Food", "3", "$712.50"),
+        ("Transport", "2", "$310.00"),
+        ("Other", "1", "$0.05"),
     ]
 
 
@@ -119,9 +119,9 @@ def test_monthly_totals_list_only_months_with_expenses(full: FlaskClient) -> Non
     body = text(full.get("/reports"))
     rows = table_rows(body, "Totals by month, oldest first")
     assert rows == [
-        ("June 2025", "1", "0.05"),
-        ("November 2026", "2", "380.00"),
-        ("December 2026", "3", "642.50"),
+        ("June 2025", "1", "$0.05"),
+        ("November 2026", "2", "$380.00"),
+        ("December 2026", "3", "$642.50"),
     ]
     assert "Months with no expenses are not listed." in body
 
@@ -129,7 +129,7 @@ def test_monthly_totals_list_only_months_with_expenses(full: FlaskClient) -> Non
 def test_a_date_range_limits_the_report(full: FlaskClient) -> None:
     body = text(full.get("/reports?start=2026-11-01&end=2026-11-30"))
     assert '<p class="lead">1 November 2026 to 30 November 2026</p>' in body
-    assert figures(body)["Total"] == "380.00"
+    assert figures(body)["Total"] == "$380.00"
     assert 'id="start" name="start" value="2026-11-01"' in body
     assert 'id="end" name="end" value="2026-11-30"' in body
 
@@ -137,9 +137,9 @@ def test_a_date_range_limits_the_report(full: FlaskClient) -> None:
 @pytest.mark.parametrize(
     ("query", "title", "total"),
     [
-        ("start=2026-12-01", "From 1 December 2026", "642.50"),
-        ("end=2025-12-31", "Up to 31 December 2025", "0.05"),
-        ("start=&end=", "All expenses", "1,022.55"),
+        ("start=2026-12-01", "From 1 December 2026", "$642.50"),
+        ("end=2025-12-31", "Up to 31 December 2025", "$0.05"),
+        ("start=&end=", "All expenses", "$1,022.55"),
     ],
 )
 def test_open_ended_ranges(full, query: str, title: str, total: str) -> None:

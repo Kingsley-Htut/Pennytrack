@@ -1,5 +1,6 @@
 """The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
-FR-07), budgets (FR-14 to FR-18) and reports (FR-08), as described in
+FR-07), categories (FR-13), budgets (FR-14 to FR-18), reports (FR-08),
+Import / Export (FR-10, FR-20) and settings (FR-21), as described in
 docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
@@ -11,12 +12,22 @@ refreshing the next page never repeats the change.
 import datetime
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
+from pennytrack import __version__
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
+from pennytrack.csv_import import (
+    MAX_IMPORT_BYTES,
+    CsvImportError,
+    ImportPlan,
+    decode_import_bytes,
+    plan_import,
+)
+from pennytrack.import_service import run_import
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -24,6 +35,7 @@ from pennytrack.reporting import (
     totals_by_category,
     totals_by_month,
 )
+from pennytrack.settings_service import parse_currency_symbol
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -46,15 +58,31 @@ from pennytrack.web.charts import (
 from pennytrack.web.context import (
     budget_service,
     category_service,
+    currency_symbol,
+    database_path,
     expense_service,
+    import_drafts,
+    repository,
+    settings_service,
     today,
 )
+from pennytrack.web.downloads import csv_download
 from pennytrack.web.formatting import date_label, format_amount, month_label
+from pennytrack.web.import_drafts import ImportDraft
+from pennytrack.web.import_view import (
+    ImportPreview,
+    describe_preview,
+    duplicate_numbers,
+    file_label,
+    import_message,
+    same_as_preview,
+)
 from pennytrack.web.navigation import page_url
 from pennytrack.web.paging import Page, paginate
 from pennytrack.web.schemas import (
     money,
     parse_date_range,
+    parse_flag,
     parse_list_query,
     parse_month,
     query_parameter,
@@ -62,7 +90,16 @@ from pennytrack.web.schemas import (
 )
 
 pages = Blueprint("pages", __name__)
-pages.add_app_template_filter(format_amount, "amount")
+
+
+def amount_text(amount: Decimal) -> str:
+    """Write an amount with the app's currency symbol, such as "$1,234.50"."""
+    return format_amount(amount, currency_symbol())
+
+
+# Templates write every amount through this filter, so each page shows the
+# symbol from the settings (ADR 0018).
+pages.add_app_template_filter(amount_text, "amount")
 
 FILTER_NAMES = ("q", "start", "end", "category", "min", "max")
 DEFAULT_ORDER = {"sort": "date", "order": "desc"}
@@ -319,6 +356,49 @@ def delete_expense(expense_id: str) -> ResponseReturnValue:
     return redirect(url_for("pages.expenses"))
 
 
+# Categories ------------------------------------------------------------------
+
+CATEGORY_HINT = (
+    "A new name, such as Pets or Gifts. A name already in the list is refused, "
+    "even with different capital letters."
+)
+
+
+def render_categories(
+    values: Mapping[str, str] | None = None, error: str | None = None
+) -> ResponseReturnValue:
+    """Render the Categories page; a form with an error gets status 400."""
+    page = render_template(
+        "categories.html",
+        rows=category_service().category_usage(),
+        values=values or {"name": ""},
+        error=error,
+        error_list=[("name", error)] if error else [],
+        hint=CATEGORY_HINT,
+    )
+    return page, 400 if error else 200
+
+
+@pages.route("/categories", methods=["GET", "POST"])
+def categories() -> ResponseReturnValue:
+    """List every category, and add the custom one the form sends (FR-13)."""
+    if request.method == "GET":
+        return render_categories()
+    values = {"name": request.form.get("name", "")}
+    fields, errors = check_form(
+        values, (("name", "name", "Enter a category name.", str),)
+    )
+    if errors:
+        return render_categories(values, errors["name"])
+    try:
+        name = category_service().add_category(fields["name"])
+    except ValidationError as error:
+        # For example, the name is already listed, perhaps with other capitals.
+        return render_categories(values, str(error))
+    flash(f"The category {name} was added.", "success")
+    return redirect(url_for("pages.categories"))
+
+
 # Budgets -------------------------------------------------------------------
 
 OVERALL = "overall"
@@ -376,11 +456,11 @@ def budget_short_name(category: str | None) -> str:
 
 
 def budget_label(status: BudgetStatus) -> str:
-    """Describe the spending, such as "412.50 of 500.00 (82%), 87.50 left"."""
+    """Describe the spending, such as "$412.50 of $500.00 (82%), $87.50 left"."""
     word = "left" if status.remaining >= 0 else "over"
     return (
-        f"{format_amount(status.spent)} of {format_amount(status.amount)} "
-        f"({status.percent_used}%), {format_amount(abs(status.remaining))} {word}"
+        f"{amount_text(status.spent)} of {amount_text(status.amount)} "
+        f"({status.percent_used}%), {amount_text(abs(status.remaining))} {word}"
     )
 
 
@@ -403,7 +483,7 @@ def budget_card(status: BudgetStatus, month: Month) -> BudgetCard:
 
 def change_row(change: BudgetChange) -> ChangeRow:
     """Describe one stored budget change for the history table."""
-    amount = "Stopped" if change.amount is None else format_amount(change.amount)
+    amount = "Stopped" if change.amount is None else amount_text(change.amount)
     return ChangeRow(
         month=month_label(change.effective_from),
         budget=budget_title(change.category),
@@ -585,7 +665,7 @@ def set_budget() -> ResponseReturnValue:
     change = service.set_budget(**fields)
     flash(
         f"The {budget_short_name(change.category)} is set to "
-        f"{format_amount(fields['amount'])} from "
+        f"{amount_text(fields['amount'])} from "
         f"{month_label(change.effective_from)}.",
         "success",
     )
@@ -688,6 +768,7 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
     )
     statuses = budget_service().statuses(months.month)
     cards = [budget_card(status, months.month) for status in statuses]
+    symbol = currency_symbol()
     return {
         "form": {
             "month": str(months.month),
@@ -717,17 +798,19 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
         ),
         "category_bars": bars(with_other(categories)),
         "category_rows": categories,
-        "category_text": category_finding(categories, summary.total, months.month),
+        "category_text": category_finding(
+            categories, summary.total, months.month, symbol
+        ),
         "trend_bars": bars(trend),
         "trend_rows": trend,
-        "trend_text": trend_finding(trend),
+        "trend_text": trend_finding(trend, symbol),
         "has_trend": any(group.count for group in trend),
         "compare_bars": compared(categories, compare_categories),
         "compare_rows": compared(categories, compare_categories, limit=None),
         "compare_spent": compare_spent,
         "compare_change": summary.total - compare_spent,
         "compare_text": comparison_finding(
-            months.month, summary.total, months.compare, compare_spent
+            months.month, summary.total, months.compare, compare_spent, symbol
         ),
         "budgets_url": url_for("pages.budgets", month=str(months.month)),
         "set_overall_url": url_for(
@@ -836,3 +919,170 @@ def reports() -> ResponseReturnValue:
             "api.export_csv", **{name: value for name, value in form.items() if value}
         ),
     )
+
+
+# Import / Export -------------------------------------------------------------
+
+EXPORT_FIELDS = ("start", "end")
+IMPORT_FILE_HINT = (
+    f"UTF-8, at most {MAX_IMPORT_BYTES // (1024 * 1024)} MiB. Columns: date "
+    "(YYYY-MM-DD), amount (such as 12.50, with no currency sign), category and "
+    "description. A file exported by PennyTrack can be imported as it is."
+)
+CHOOSE_FILE = "Choose a CSV file to preview."
+NO_ROWS = "The file has a header but no rows to import."
+PREVIEW_GONE = (
+    "This preview is no longer available, so nothing was imported. A preview "
+    "can be imported once, within an hour, while PennyTrack keeps running. "
+    "Choose the file again to preview it."
+)
+EXPENSES_CHANGED = (
+    "Your expenses changed after the preview, so nothing was imported. Check "
+    "this new preview, then choose again."
+)
+NOTHING_TO_IMPORT = "There is nothing to import from this file, so nothing changed."
+
+
+def render_import_export(**context: Any) -> str:
+    """Render the Import / Export page; ``context`` replaces any default part."""
+    values: dict[str, Any] = {
+        "export_form": {"start": "", "end": ""},
+        "export_error": None,
+        "file_error": None,
+        "file_hint": IMPORT_FILE_HINT,
+        "notice": None,
+        "preview": None,
+        "expense_count": len(expense_service().list_expenses()),
+    }
+    values.update(context)
+    return render_template("import_export.html", **values)
+
+
+def store_preview(plan: ImportPlan, text: str, file_name: str) -> ImportPreview:
+    """Keep a file without row errors as a one-time draft and describe it."""
+    code = None
+    if not plan.errors:
+        draft = ImportDraft(
+            text, file_name, len(plan.new_rows), duplicate_numbers(plan)
+        )
+        code = import_drafts().store(draft)
+    return describe_preview(plan, file_name, code)
+
+
+@pages.get("/import-export")
+def import_export() -> ResponseReturnValue:
+    """Show the export form and the import form (FR-10, FR-20)."""
+    return render_import_export()
+
+
+@pages.get("/import-export/export")
+def export_expenses() -> ResponseReturnValue:
+    """Download all expenses, or those in a date range, as CSV (FR-10)."""
+    form = {name: request.args.get(name, "").strip() for name in EXPORT_FIELDS}
+    try:
+        expenses = expense_service().find_expenses(**parse_date_range(request.args))
+    except ValidationError as error:
+        # The form keeps what was typed, so it can be corrected.
+        return render_import_export(export_form=form, export_error=str(error)), 400
+    return csv_download(expenses)
+
+
+@pages.post("/import-export/preview")
+def preview_import() -> ResponseReturnValue:
+    """Check an uploaded CSV file and show what importing it would do (FR-20).
+
+    Nothing is saved. A file without row errors is kept as a one-time draft,
+    so the Import buttons send exactly the file that was shown (ADR 0017).
+    """
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return render_import_export(file_error=CHOOSE_FILE), 400
+    try:
+        # Read one byte past the limit so that a file that is too large is noticed.
+        text = decode_import_bytes(upload.stream.read(MAX_IMPORT_BYTES + 1))
+        plan = plan_import(text, expense_service().list_expenses())
+    except CsvImportError as error:
+        return render_import_export(file_error=str(error)), 400
+    if not plan.row_count:
+        return render_import_export(file_error=NO_ROWS), 400
+    preview = store_preview(plan, text, file_label(upload.filename))
+    return render_import_export(preview=preview)
+
+
+@pages.post("/import-export/import")
+def import_expenses() -> ResponseReturnValue:
+    """Import a previewed file: every row or none, after a backup (FR-20).
+
+    The file comes from the preview's one-time draft and is checked again
+    against the expenses stored now. If the result differs from what the
+    preview showed, nothing is imported and a new preview is shown instead.
+    """
+    include = parse_flag(
+        request.form.get("include_duplicates", "false"), "include_duplicates"
+    )
+    draft = import_drafts().take(request.form.get("draft", ""))
+    if draft is None:
+        return render_import_export(notice=PREVIEW_GONE), 400
+    plan = plan_import(draft.text, expense_service().list_expenses())
+    if not same_as_preview(draft, plan):
+        preview = store_preview(plan, draft.text, draft.file_name)
+        return render_import_export(notice=EXPENSES_CHANGED, preview=preview), 409
+    result = run_import(repository(), database_path(), plan, include_duplicates=include)
+    if not result.imported:
+        return render_import_export(notice=NOTHING_TO_IMPORT), 400
+    flash(import_message(result, len(plan.duplicate_rows), include), "success")
+    return redirect(url_for("pages.expenses"))
+
+
+# Settings ----------------------------------------------------------------------
+
+SYMBOL_HINT = (
+    "Shown before every amount on these pages, for example $, \u20ac, \u00a3 or "
+    "AUD. 1 to 5 characters, with no digits or spaces."
+)
+EXAMPLE_AMOUNT = Decimal("1234.50")
+
+
+def render_settings(
+    values: Mapping[str, str] | None = None, error: str | None = None
+) -> ResponseReturnValue:
+    """Render the Settings page; a form with an error gets status 400."""
+    symbol = currency_symbol()
+    database = database_path().absolute()
+    page = render_template(
+        "settings.html",
+        values=values or {"currency_symbol": symbol},
+        example=format_amount(EXAMPLE_AMOUNT, symbol),
+        error=error,
+        error_list=[("currency_symbol", error)] if error else [],
+        hint=SYMBOL_HINT,
+        data_folder=database.parent,
+        database_file=database,
+        version=__version__,
+    )
+    return page, 400 if error else 200
+
+
+@pages.route("/settings", methods=["GET", "POST"])
+def settings() -> ResponseReturnValue:
+    """Show the settings, and change the currency symbol the form sends (FR-21)."""
+    if request.method == "GET":
+        return render_settings()
+    values = {"currency_symbol": request.form.get("currency_symbol", "")}
+    fields, errors = check_form(
+        values,
+        (
+            (
+                "currency_symbol",
+                "symbol",
+                "Enter a currency symbol.",
+                parse_currency_symbol,
+            ),
+        ),
+    )
+    if errors:
+        return render_settings(values, errors["currency_symbol"])
+    symbol = settings_service().set_currency_symbol(fields["symbol"])
+    example = format_amount(EXAMPLE_AMOUNT, symbol)
+    flash(f"Amounts are now shown with {symbol}, for example {example}.", "success")
+    return redirect(url_for("pages.settings"))

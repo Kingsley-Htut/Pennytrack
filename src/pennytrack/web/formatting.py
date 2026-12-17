@@ -1,7 +1,8 @@
 """How amounts and months are written on the web pages.
 
 Shared by the page routes and the chart text, so a number or a month looks the
-same everywhere. These functions only format; they never round money.
+same everywhere. These functions only format; they never round money. The
+currency symbol is passed in, so they stay pure (ADR 0018).
 """
 
 import datetime
@@ -25,9 +26,16 @@ MONTH_NAMES = (
 )
 
 
-def format_amount(amount: Decimal) -> str:
-    """Show an amount with two decimal places and thousands separators."""
-    return f"{amount:,.2f}"
+def format_amount(amount: Decimal, symbol: str = "") -> str:
+    """Show an amount with two decimal places, thousands separators and a symbol.
+
+    The symbol goes before the number and after any minus sign, as in -$12.50.
+    A symbol with a letter in it, such as AUD or R$, is followed by a space
+    (ADR 0018). Without a symbol, only the number is shown.
+    """
+    sign = "-" if amount < 0 else ""
+    gap = " " if any(char.isalpha() for char in symbol) else ""
+    return f"{sign}{symbol}{gap}{abs(amount):,.2f}"
 
 
 def month_label(month: Month) -> str:

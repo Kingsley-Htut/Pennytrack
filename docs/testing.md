@@ -110,9 +110,26 @@ chart, escaping of user text, and that a GET request never changes data.
 | `tests/test_web_pages_budgets.py` | The Budgets page, setting and stopping budgets, and the history table |
 | `tests/test_web_dashboard.py` | The dashboard: figures, alerts, the four charts and their tables, and the month choices |
 | `tests/test_web_pages_reports.py` | The Reports page: date ranges, the quick range links, the figures and tables, and the CSV download link |
+| `tests/test_web_pages_import_export.py` | The Import / Export page: export with dates, the preview's counts and tables, errors that block an import, the duplicate choices, importing once, and previews that expired or no longer match |
+| `tests/test_import_view.py` | The preview's counts, captions and button labels, and the message after an import |
+| `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 and safe codes |
+| `tests/test_web_pages_categories.py` | The Categories page: each category's kind and expense count, the links to those expenses, and adding a custom category |
+| `tests/test_category_usage.py` | Where each category comes from and how many expenses use it, matched ignoring case |
+| `tests/test_web_pages_settings.py` | The Settings page, `GET` and `PATCH /api/settings`, and the currency symbol on every page, in banners and in the import preview |
+| `tests/test_settings.py` | Which currency symbols are accepted, storing them in SQLite, and how amounts and chart sentences are written with a symbol |
 | `tests/test_budget_bar.py` | The budget bar measurements |
 | `tests/test_budget_month.py` | Moving between months with `Month.plus` |
 | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
 
 What a test cannot see, such as how a page looks or how a screen reader reads
 it, goes on the manual checklist (Step 27).
+
+## Server tests
+
+`tests/test_serve.py` covers `pennytrack serve`: its options and their limits,
+the database checks before it starts, a busy port, the messages it prints,
+and that `pennytrack` with no command still opens the menu. Most tests use a
+stand-in for Waitress, so no port is opened. One test runs the real command
+in its own process on a free port, requests `/api/health` and the dashboard,
+then stops it with SIGINT, as Ctrl+C does. That test runs on macOS and Linux
+only.

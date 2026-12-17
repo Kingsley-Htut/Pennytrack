@@ -73,6 +73,10 @@ _HANDLED_ERRORS = (
     StorageError,
     ExportError,
 )
+# The web app's port. 5000 and 7000 are avoided because macOS uses them for
+# AirPlay Receiver, and ports below 1024 are reserved for the system (ADR 0019).
+DEFAULT_PORT = 8765
+_PORTS = range(1024, 65536)
 
 
 def format_expenses(expenses: Sequence[Expense]) -> str:
@@ -445,6 +449,16 @@ class Cli:
         self._output(f"Exported {count} {noun} to {path.resolve()}.")
 
 
+def parse_port(text: str) -> int:
+    """Read the port for ``serve``. argparse shows the message on failure."""
+    if text.isascii() and text.isdigit() and int(text) in _PORTS:
+        return int(text)
+    lowest, highest = _PORTS.start, _PORTS.stop - 1
+    raise argparse.ArgumentTypeError(
+        f"must be a whole number from {lowest} to {highest}, not '{text}'"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -508,6 +522,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--include-duplicates",
         action="store_true",
         help="import duplicate rows too (by default they are skipped)",
+    )
+    serve = commands.add_parser(
+        "serve",
+        help="start the web app on this computer",
+        description=(
+            "Start PennyTrack's web app. It listens on 127.0.0.1 only, so only "
+            "this computer can reach it, and it has no login. Press Ctrl+C to "
+            "stop it."
+        ),
+    )
+    serve.add_argument(
+        "--db-file",
+        type=Path,
+        default=None,
+        help="SQLite database to use (default: ~/.pennytrack/pennytrack.db)",
+    )
+    serve.add_argument(
+        "--port",
+        type=parse_port,
+        default=DEFAULT_PORT,
+        help=f"port to listen on, from 1024 to 65535 (default: {DEFAULT_PORT})",
     )
     return parser
 
@@ -645,6 +680,58 @@ def run_menu(data_file: Path | None) -> int:
     return 0
 
 
+def run_serve(db_file: Path | None, port: int) -> int:
+    """Run the web app on 127.0.0.1 until Ctrl+C (ADR 0019).
+
+    The database gets the same checks as in the menu and is opened once before
+    the server starts, so a problem is reported here and not in the browser.
+    """
+    # Imported here so that the menu and the other commands start without
+    # loading Flask and Waitress.
+    from pennytrack.web import create_app
+    from pennytrack.web.server import (
+        HOST,
+        PortInUseError,
+        open_server,
+        serve_until_stopped,
+    )
+
+    problem = database_problem(db_file)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
+    db_path = (default_database_path() if db_file is None else db_file).absolute()
+    try:
+        SqliteExpenseRepository(db_path).list_all()
+    except StorageError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    try:
+        server = open_server(create_app(db_path), port)
+    except PortInUseError:
+        other = port - 1 if port == _PORTS.stop - 1 else port + 1
+        print(
+            f"Error: port {port} is already in use, perhaps by a PennyTrack that "
+            "is still running. Stop it, or choose another port, for example: "
+            f"pennytrack serve --port {other}",
+            file=sys.stderr,
+        )
+        return 1
+    except OSError as exc:
+        reason = exc.strerror or exc
+        print(f"Error: cannot listen on {HOST}:{port}: {reason}", file=sys.stderr)
+        return 1
+    print(f"PennyTrack {__version__} web app")
+    print(f"Database: {db_path}")
+    print(f"Open http://{HOST}:{server.effective_port}/ in your browser.")
+    print("Only this computer can reach it, and there is no login.")
+    # flush, so the address shows at once even when the output goes to a pipe.
+    print("Press Ctrl+C to stop.", flush=True)
+    serve_until_stopped(server)
+    print("PennyTrack stopped.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
@@ -658,4 +745,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             apply=args.apply,
             include_duplicates=args.include_duplicates,
         )
+    if args.command == "serve":
+        if args.data_file is not None:
+            print(
+                "Error: --data-file only applies to the menu. To serve that "
+                "database, run: pennytrack serve --db-file "
+                f"{shlex.quote(str(args.data_file))}",
+                file=sys.stderr,
+            )
+            return 1
+        return run_serve(args.db_file, args.port)
     return run_menu(args.data_file)

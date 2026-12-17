@@ -21,8 +21,9 @@ documented in an architecture decision record (ADR) or covered by a test.
 
 ## Money and dates
 
-- **One currency, two decimal places.** No currency symbol, no conversion, and
-  no currencies with other minor units (see ADR 0003).
+- **One currency, two decimal places.** No conversion, and no currencies with
+  other minor units (see ADR 0003). The 2.0 web pages show one currency symbol
+  for display only (ADR 0018).
 - **Amounts range from 0.01 to 999,999,999.99.** Averages are rounded half-up
   to two decimal places; totals are exact.
 - **No future-date or past-date limit** beyond being a valid calendar date.
@@ -42,9 +43,13 @@ documented in an architecture decision record (ADR) or covered by a test.
 
 ## Interface
 
-- **Interactive only.** There are no command-line flags for adding, listing or
-  exporting, so PennyTrack cannot be scripted in v1.0. Only `--data-file` and
-  `--version` exist.
+- **The menu is interactive only.** There are no command-line flags for
+  adding, listing or exporting expenses. Scripts can use the web app's JSON
+  API instead (see `docs/api.md`). Besides the menu, the commands are
+  `migrate-json`, `import-csv` and `serve`.
+- **The web app has no login.** It listens only on 127.0.0.1, so other
+  computers cannot reach it, but anyone using your computer account can open
+  it while it runs (ADR 0019).
 - **No undo.** Deleting asks for confirmation, but a confirmed delete cannot
   be reversed.
 - **Plain text output.** The console is not assumed to display non-ASCII text;

@@ -135,10 +135,10 @@ def test_overall_budget_comes_first_then_categories_by_name(full) -> None:
 @pytest.mark.parametrize(
     "label",
     [
-        "852.50 of 1,500.00 (56%), 647.50 left",
-        "412.50 of 500.00 (82%), 87.50 left",
-        "210.00 of 150.00 (140%), 60.00 over",
-        "230.00 of 400.00 (57%), 170.00 left",
+        "$852.50 of $1,500.00 (56%), $647.50 left",
+        "$412.50 of $500.00 (82%), $87.50 left",
+        "$210.00 of $150.00 (140%), $60.00 over",
+        "$230.00 of $400.00 (57%), $170.00 left",
     ],
 )
 def test_each_budget_shows_spent_budget_percent_and_remaining(full, label) -> None:
@@ -188,7 +188,7 @@ def test_spending_from_other_months_does_not_count(client, database) -> None:
     seed(database, EXPENSES)
     service(database).set_budget("Food", Decimal("100.00"), Month(2026, 11))
     body = text(client.get("/budgets?month=2026-11"))
-    assert "99.00 of 100.00 (99%), 1.00 left" in body
+    assert "$99.00 of $100.00 (99%), $1.00 left" in body
 
 
 def test_a_month_before_any_budget_says_so(full: FlaskClient) -> None:
@@ -252,8 +252,8 @@ def test_history_lists_every_change_with_stops(client, database) -> None:
         body,
     )
     assert rows == [
-        ("January 2027", "Food", "300.00"),
-        ("March 2027", "Food", "350.00"),
+        ("January 2027", "Food", "$300.00"),
+        ("March 2027", "Food", "$350.00"),
         ("June 2027", "Food", "Stopped"),
     ]
 
@@ -305,14 +305,14 @@ def test_setting_stores_the_change_and_shows_that_month(client, database) -> Non
 def test_after_setting_the_page_says_so_once(client: FlaskClient) -> None:
     body = text(client.post("/budgets/set", data=VALID, follow_redirects=True))
     assert '<div class="banner banner-success" role="status">' in body
-    assert "The Food budget is set to 250.00 from January 2027." in body
-    assert "250.00 from January 2027" not in text(client.get("/budgets"))
+    assert "The Food budget is set to $250.00 from January 2027." in body
+    assert "$250.00 from January 2027" not in text(client.get("/budgets"))
 
 
 def test_setting_the_overall_budget(client, database) -> None:
     data = {**VALID, "budget": "overall", "amount": "1234.5"}
     body = text(client.post("/budgets/set", data=data, follow_redirects=True))
-    assert "The overall budget is set to 1,234.50 from January 2027." in body
+    assert "The overall budget is set to $1,234.50 from January 2027." in body
     assert changes(database) == [(None, "2027-01", Decimal("1234.50"))]
 
 
@@ -324,8 +324,8 @@ def test_category_is_matched_ignoring_case(client, database) -> None:
 def test_a_new_amount_leaves_earlier_months_alone(full, database) -> None:
     data = {"budget": "category:Food", "amount": "600.00", "month": "2027-02"}
     full.post("/budgets/set", data=data)
-    assert "412.50 of 500.00 (82%)" in text(full.get("/budgets?month=2026-12"))
-    assert "0.00 of 600.00 (0%), 600.00 left" in text(
+    assert "$412.50 of $500.00 (82%)" in text(full.get("/budgets?month=2026-12"))
+    assert "$0.00 of $600.00 (0%), $600.00 left" in text(
         full.get("/budgets?month=2027-02")
     )
 

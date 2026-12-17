@@ -100,3 +100,13 @@ class CategoryRepository(Protocol):
 
     def add_custom_category(self, name: str) -> None:
         """Store a custom category name, or raise StorageError."""
+
+
+class SettingsRepository(Protocol):
+    """What the settings service needs from storage: text values by name."""
+
+    def get_setting(self, key: str) -> str | None:
+        """Return a stored setting, or None if it has never been set."""
+
+    def save_setting(self, key: str, value: str) -> None:
+        """Store a setting, replacing any earlier value, or raise StorageError."""

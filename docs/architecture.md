@@ -195,7 +195,7 @@ The rules that keep the 2.0 layers apart:
 - The 1.0 CLI stays. It uses the same services and the same SQLite repository
   as the web app, with no duplicated logic. If it finds JSON data and no
   database, it warns the user. Running `pennytrack` with no arguments still
-  opens the menu; Step 26 adds `pennytrack serve`.
+  opens the menu; `pennytrack serve` starts the web app (Step 26, ADR 0019).
 - Services receive their repository as a parameter, so tests use fakes or a
   temporary SQLite database and never touch real data.
 
@@ -401,7 +401,7 @@ See `docs/api.md` and ADR 0015.
   replace with a fixed date (NFR-10). Budget logic still receives the month as
   an argument.
 
-## Web pages (built in Steps 21 to 24b)
+## Web pages (built in Steps 21 to 25c)
 
 The pages are server-rendered from Jinja2 templates in
 `src/pennytrack/templates/` (ADR 0005). Page routes call the services
@@ -410,8 +410,26 @@ directly, like the API.
 | Module | Job |
 | --- | --- |
 | `web/navigation.py` | The navigation, which only lists pages that exist, and the home and Add expense links. |
-| `web/pages.py` | The page routes: the dashboard at `/`, the expense pages, the budget pages and the Reports page. Routes read the form or query string, call the services and render a template. |
-| `web/formatting.py` | How amounts ("1,234.50"), months ("December 2026") and dates ("1 December 2026") are written. |
+| `web/pages.py` | The page routes: the dashboard at `/`, the expense pages, the Categories page, the budget pages, the Reports page, the Import / Export page and the Settings page. Routes read the form or query string, call the services and render a template. |
+| `web/formatting.py` | How amounts ("$1,234.50", with the currency symbol from the settings), months ("December 2026") and dates ("1 December 2026") are written (ADR 0018). |
 | `web/budget_bar.py` | Measurements for the budget bar (Step 23). |
 | `web/charts.py` | Chart measurements and one-sentence findings for the dashboard, from the totals in `reporting.py` (ADR 0016). |
+| `web/import_drafts.py` | Keeps a previewed import file in memory under a one-time code, for at most an hour (ADR 0017). |
+| `web/import_view.py` | What the Import / Export page says about a preview and an import: the counts, the rows to list, the button labels and the result message. |
+| `web/downloads.py` | The CSV download, shared by the Import / Export page and `GET /api/export`. |
+| `settings_service.py` | Checks and stores the currency symbol in the `settings` table; the pages read it once per request (ADR 0018). |
 | `templates/components.html` | Shared macros, including the status badge, the budget card and the chart bars. |
+
+## Starting the web app (built in Step 26)
+
+`pennytrack serve` runs the web app with Waitress on 127.0.0.1 (ADR 0019).
+
+| Module | Job |
+| --- | --- |
+| `cli.py` | The `serve` command: its options, the database checks it shares with the menu, and the messages it prints. It imports the web app only when `serve` runs. |
+| `web/server.py` | Takes the port on 127.0.0.1, reports a busy port, and runs Waitress until Ctrl+C. |
+
+Starting goes in this order: check the database path, open the database once
+(creating and upgrading it if needed), build the app with `create_app()`,
+take the port, print the address, then serve. A step that fails stops with a
+message and exit code 1, before anything is served.

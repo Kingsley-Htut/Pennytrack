@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, error_summary, field, scroll_table %}
+{% block title %}{% if file_error %}Error: {% endif %}Import / Export{% endblock %}
+{% block content %}
+{% macro expense_cells(row) -%}
+<th scope="row">{{ row.row_number }}</th>
+<td>{{ row.expense.date.isoformat() }}</td>
+<td>{{ row.expense.description }}</td>
+<td>{{ row.expense.category }}</td>
+<td class="amount">{{ row.expense.amount|amount }}</td>
+{%- endmacro %}
+{% macro expense_headings() -%}
+<th scope="col">Row</th>
+<th scope="col">Date</th>
+<th scope="col">Description</th>
+<th scope="col">Category</th>
+<th scope="col" class="amount">Amount</th>
+{%- endmacro %}
+<div class="page-header">
+  <h1>Import / Export</h1>
+</div>
+
+{% if notice %}{{ banner("error", notice) }}{% endif %}
+{{ error_summary([("file", file_error)] if file_error else []) }}
+
+<section class="page-section" aria-labelledby="export-heading">
+  <h2 id="export-heading">Export</h2>
+  <p>Download your expenses as a CSV file for a spreadsheet or a backup. Leave both dates empty to download every expense.</p>
+  {% if export_error %}{{ banner("error", export_error) }}{% endif %}
+  <form class="filters" method="get" action="{{ url_for('pages.export_expenses') }}" aria-label="Choose the expenses to export">
+    <div class="filter-grid">
+      <div class="field">
+        <label class="label" for="start">From</label>
+        <span class="hint" id="start-hint">First date to include, or leave empty</span>
+        <input class="input" type="date" id="start" name="start" value="{{ export_form.start }}" aria-describedby="start-hint">
+      </div>
+      <div class="field">
+        <label class="label" for="end">To</label>
+        <span class="hint" id="end-hint">Last date to include, or leave empty</span>
+        <input class="input" type="date" id="end" name="end" value="{{ export_form.end }}" aria-describedby="end-hint">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Download CSV</button>
+    </div>
+  </form>
+  {% if expense_count == 0 %}
+  <p class="muted">There are no expenses yet, so the file would hold only the column names.</p>
+  {% endif %}
+</section>
+
+<section class="page-section" aria-labelledby="import-heading">
+  <h2 id="import-heading">Import</h2>
+  <p>Choose a CSV file to preview it. Nothing is imported until you confirm.</p>
+  <form class="form" method="post" action="{{ url_for('pages.preview_import') }}#preview" enctype="multipart/form-data" novalidate data-busy-label="Checking file...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% call(described_by) field("file", "CSV file", file_error, file_hint) %}
+    <input class="input" type="file" id="file" name="file" accept=".csv,text/csv" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if file_error %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Preview import</button>
+    </div>
+  </form>
+</section>
+
+{% if preview %}
+<section class="page-section" id="preview" aria-labelledby="preview-heading">
+  <h2 id="preview-heading">Preview of <span class="import-file-name">{{ preview.file_name }}</span></h2>
+  <p class="lead">Nothing has been imported yet.</p>
+  <ul class="import-counts">
+    {% for count in preview.counts %}
+    <li><span class="import-count">{{ count.number }}</span> {{ count.words }}</li>
+    {% endfor %}
+  </ul>
+
+  {% if preview.errors %}
+  {{ banner("error", "Nothing can be imported until every row is fixed. Correct the rows listed below in the file, then preview it again.") }}
+  <h3>Rows with errors</h3>
+  {% call scroll_table("Rows with errors") %}
+  <table class="table">
+    <caption>Rows with errors, in file order. Row 1 is the header.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Row</th>
+        <th scope="col">Problem</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for error in preview.errors %}
+      <tr>
+        <th scope="row">{{ error.row_number }}</th>
+        <td>{{ error.message }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endcall %}
+  {% endif %}
+
+  {% if preview.duplicates %}
+  <h3>Duplicates</h3>
+  <p>These rows match an expense you already have, or an earlier row of the file. They are skipped unless you choose to import them.</p>
+  {% call scroll_table("Duplicates") %}
+  <table class="table">
+    <caption>Duplicates, in file order</caption>
+    <thead>
+      <tr>
+        {{ expense_headings() }}
+        <th scope="col">Reason</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in preview.duplicates %}
+      <tr>
+        {{ expense_cells(row) }}
+        <td>{{ row.duplicate_of }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endcall %}
+  {% endif %}
+
+  <h3>New expenses</h3>
+  {% if preview.new_rows %}
+  {% call scroll_table("New expenses") %}
+  <table class="table">
+    <caption>{{ preview.new_caption }}</caption>
+    <thead>
+      <tr>
+        {{ expense_headings() }}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in preview.new_rows %}
+      <tr>
+        {{ expense_cells(row) }}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endcall %}
+  {% if preview.more_new %}<p class="muted">{{ preview.more_new }}</p>{% endif %}
+  {% else %}
+  <p>There are no new expenses in this file.</p>
+  {% endif %}
+
+  {% if preview.choices %}
+  <h3>Confirm the import</h3>
+  <p>PennyTrack copies your database next to itself first. Then either every row is imported or none is.</p>
+  <div class="import-actions">
+    {% for choice in preview.choices %}
+    <form method="post" action="{{ url_for('pages.import_expenses') }}" data-busy-label="Importing...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="draft" value="{{ preview.code }}">
+      <input type="hidden" name="include_duplicates" value="{{ 'true' if choice.include_duplicates else 'false' }}">
+      <button class="button {{ 'button-primary' if loop.first else 'button-secondary' }}" type="submit">{{ choice.label }}</button>
+    </form>
+    {% endfor %}
+    <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Cancel</a>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -56,6 +56,9 @@ _INSERT_BUDGET = (
 _UPDATE_BUDGET = "UPDATE budget_changes SET category = ?, amount_cents = ? WHERE id = ?"
 _SELECT_CATEGORIES = "SELECT name FROM categories ORDER BY id"
 _INSERT_CATEGORY = "INSERT INTO categories (name) VALUES (?)"
+_SELECT_SETTING = "SELECT value FROM settings WHERE key = ?"
+# The key is the primary key, so REPLACE swaps the old row for the new one.
+_SAVE_SETTING = "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)"
 # Largest value an SQLite INTEGER can hold. A bigger ID can never exist.
 _MAX_ROW_ID = 2**63 - 1
 
@@ -184,6 +187,17 @@ class SqliteExpenseRepository:
         """Store a custom category name; a duplicate ignoring A-Z case fails."""
         with self._connection() as connection, _transaction(connection):
             connection.execute(_INSERT_CATEGORY, (name,))
+
+    def get_setting(self, key: str) -> str | None:
+        """Return a stored setting, or None if it has never been set."""
+        with self._connection() as connection:
+            row = connection.execute(_SELECT_SETTING, (key,)).fetchone()
+        return None if row is None else row[0]
+
+    def save_setting(self, key: str, value: str) -> None:
+        """Store a setting, replacing any earlier value."""
+        with self._connection() as connection, _transaction(connection):
+            connection.execute(_SAVE_SETTING, (key, value))
 
     def _to_budget_change(
         self, row: tuple[str | None, str, int | None]
