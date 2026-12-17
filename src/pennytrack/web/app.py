@@ -12,6 +12,7 @@ from flask_wtf.csrf import CSRFProtect
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
 from pennytrack.web.errors import register_error_handlers
+from pennytrack.web.navigation import register_navigation
 
 csrf = CSRFProtect()
 
@@ -48,4 +49,5 @@ def create_app(
     csrf.init_app(app)
     app.register_blueprint(api)
     register_error_handlers(app)
+    register_navigation(app)
     return app

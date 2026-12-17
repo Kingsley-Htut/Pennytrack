@@ -1,0 +1,279 @@
+/* Reset, typography, page layout, skip link, focus and print rules
+   (docs/ui-design.md, sections 4 and 5). Uses tokens.css values only. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-4);
+  line-height: var(--leading-heading);
+}
+
+h1 {
+  font-size: var(--text-2xl);
+}
+
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+p,
+ul,
+ol,
+dl {
+  margin: 0 0 var(--space-4);
+}
+
+/* Links in text are always underlined; hover makes the line thicker, so the
+   change does not rely on colour alone. */
+a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* The 2px gap keeps the ring against the page, not against a filled button,
+   where it would fall below 3:1 (ui-design 5.2). */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Main only takes focus from the skip link; it is not a control. */
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.site-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header-inner,
+.site-footer-inner,
+.page {
+  width: 100%;
+  max-width: var(--size-content);
+  margin: 0 auto;
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.brand:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.header-action {
+  margin-left: auto;
+}
+
+.site-nav {
+  flex-basis: 100%;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.nav-list a:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+}
+
+/* The current page is bold and underlined, not only a different colour. */
+.nav-list a[aria-current="page"] {
+  font-weight: 700;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.nav-menu-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-menu-button:hover {
+  text-decoration: underline;
+}
+
+/* The list is in the page twice: inside the Menu disclosure for narrow
+   screens and as a plain bar for wide ones. display: none also hides the
+   unused copy from screen readers. */
+.nav-wide {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .nav-menu {
+    display: none;
+  }
+
+  .nav-wide {
+    display: block;
+  }
+
+  .nav-wide .nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+}
+
+.page {
+  flex: 1 0 auto;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-7);
+}
+
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.site-footer-inner {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.lead {
+  font-size: var(--text-lg);
+}
+
+.eyebrow {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Amounts: equal-width digits so columns of money line up. */
+.amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media print {
+  .skip-link,
+  .site-header,
+  .site-footer,
+  form {
+    display: none;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+}

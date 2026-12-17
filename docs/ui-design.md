@@ -8,6 +8,9 @@ and ADRs [0005](decisions/0005-flask-server-rendered-web-app.md) and
 [0007](decisions/0007-charts-and-offline-assets.md). Where they disagree, the
 ADRs win.
 
+Built so far: Step 21 (2026-12-17) built the shared layout, navigation,
+design tokens, static files and shared components (sections 4 to 6).
+
 ## 1. Design direction
 
 The project owner asked for the direction to be chosen from current design
@@ -52,7 +55,7 @@ Why this direction:
 
 ## 3. Page map
 
-| Page | Address (proposed) | Question it answers | Main parts |
+| Page | Address | Question it answers | Main parts |
 |---|---|---|---|
 | Dashboard | `/` | How is this month going? | Month picker, four summary figures, a summary of Approaching and Exceeded budgets, four charts with their date and month controls (FR-19) |
 | Expenses | `/expenses` | What did I spend, and where is that one expense? | Search, filters, sortable table, paging |
@@ -66,22 +69,33 @@ Why this direction:
 | Settings | `/settings` | How do I set up the app? | Currency symbol (display only, default `$`); read-only data folder, database location and version (FR-21) |
 | Error pages | (any address) | What went wrong? | 404 and 500 pages in the same layout |
 
-The addresses are proposals. Steps 18 to 22 confirm them and update this
-table. The JSON API (FR-22) lives under `/api/` and is separate from these
-pages.
+The addresses were confirmed in Step 21. The pages live in a Flask
+blueprint called `pages` with the endpoints `dashboard`, `expenses`,
+`new_expense`, `edit_expense`, `delete_expense`, `categories`, `budgets`,
+`reports`, `import_export` and `settings`. The JSON API (FR-22) lives
+under `/api/` and is separate from these pages.
 
 Navigation order: Dashboard, Expenses, Budgets, Reports, Categories,
 Import / Export, Settings. "Add expense" is a primary button in the header on
 every page, because it is the most frequent action.
+
+The navigation, the home link and the "Add expense" button only show
+pages that have been built, so no link leads to a missing page while
+Steps 22 to 25 add them (`src/pennytrack/web/navigation.py`). The current
+page is marked with `aria-current="page"` and shown bold and underlined,
+not by colour alone.
 
 ## 4. Layout and responsive behaviour
 
 - **Width:** content has a maximum width of 72rem and is centred.
 - **Breakpoints:** narrow is below 40rem, medium is 40rem up to 64rem, wide is
   64rem and above. Layout is written mobile-first.
-- **Navigation:** on wide screens, a top bar with all links. Below 64rem, the
-  links sit inside a `<details>` "Menu" disclosure, which works with the
-  keyboard and without JavaScript.
+- **Navigation:** the header has two rows: the PennyTrack name and the
+  "Add expense" button, then the links, so the visual order matches the
+  keyboard order. From 64rem the links form a bar. Below 64rem they sit
+  inside a `<details>` "Menu" disclosure, which works with the keyboard
+  and without JavaScript. The list is in the page twice and CSS shows only
+  one copy, so the hidden copy is not read out.
 - **Skip link:** the first focusable element on every page is "Skip to main
   content".
 - **Grid:** the dashboard shows one column on narrow screens and two columns
@@ -163,14 +177,32 @@ tokens only. Dark values replace light values under
 
 `--color-border` is decorative (card edges, row dividers) and is not required
 to meet 3:1. `--color-border-ui` is for input borders and other controls, and
-it does meet 3:1. Hover and pressed colours are added in Step 21 and checked
-the same way. They must also change something other than colour, such as an
-underline or a border.
+it does meet 3:1. Hover and pressed colours were added in Step 21 (section 5.1.1) and are
+checked the same way.
+
+#### 5.1.1 Hover and pressed colours (Step 21)
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `--color-accent-hover` | `#085659` | `#7fd4d8` | Primary button, hover |
+| `--color-accent-active` | `#064245` | `#a8e3e6` | Primary button, pressed |
+| `--color-accent-tint` | `#e2f0f0` | `#1f3b3e` | Secondary button, hover and pressed |
+| `--color-link-hover` | `#085659` | `#8fdade` | Links, hover |
+| `--color-on-bad` | `#ffffff` | `#1f0a08` | Text on the danger button |
+| `--color-bad-hover` | `#931f18` | `#ffa89f` | Danger button, hover |
+| `--color-bad-active` | `#741812` | `#ffc4bd` | Danger button, pressed |
+
+Every state also changes something other than colour: links get a thicker
+underline on hover, and buttons get an underlined label on hover and a 2px
+inner border when pressed.
 
 ### 5.2 Measured contrast (Harbour)
 
 Ratios were computed with the WCAG relative-luminance formula, not estimated.
-Step 21 repeats the check against the real stylesheet.
+Since Step 21, `tests/test_design_tokens.py` reads `static/css/tokens.css`
+and checks every pair in this table, plus the hover, pressed and
+status-on-surface pairs, in both themes. The lowest new pair is accent text
+on `--color-accent-tint` (5.37 light, 5.57 dark).
 
 | Pair | Needed | Light | Dark |
 |---|---|---|---|
@@ -273,7 +305,7 @@ is why it is not the default.
 }
 ```
 
-### 5.6 Planned static files
+### 5.6 Static files and templates
 
 | File | Holds |
 |---|---|
@@ -286,6 +318,15 @@ No inline `style` attributes and no inline scripts anywhere, so the Step 28
 Content-Security-Policy limited to `'self'` can be strict. SVG charts use
 CSS classes (for example `series-1`), not style attributes, so they follow
 the theme automatically.
+
+Built in Step 21: the four files above, plus the templates `base.html`
+(the shared layout), `components.html` (macros for icons, banners, the
+navigation list, empty states, the error summary and scrolling tables)
+and `error.html`. Status badges and chart styles are added with the pages
+that use them (Steps 23 and 24). `tests/test_design_tokens.py` checks that
+templates have no `style` attributes or inline scripts, that stylesheets
+have no raw colours outside `tokens.css`, and that nothing is loaded from
+another site.
 
 ## 6. Components
 
@@ -542,7 +583,7 @@ indicator shows.
 |---|---|
 | Invalid field | Field message plus the error summary (section 6.2); the form keeps the values |
 | Import with bad rows | Import is blocked; every bad row is listed with its number and reason |
-| Unknown address or expense | 404 page: "That page or expense was not found." with links to Expenses and the Dashboard |
+| Unknown address or expense | Error page in the shared layout with the title, the message and links to the pages that exist (built in Step 21). The wording of the 404 and 500 messages is reviewed in Step 28 |
 | Server error | 500 page: "Something went wrong. Your data was not changed." No stack trace is shown |
 | Database problems | Corrupt, locked, missing or newer-than-the-app databases get a plain-language message. The cases are built and tested in Step 28 |
 
@@ -586,12 +627,13 @@ Decided here:
 - Server-side paging at 25 rows with GET filters (6.4).
 - A delete confirmation page, not a modal (6.5).
 - Charts as listed in section 7, subject to FR-19 in Step 24.
+- Hover and pressed colours (section 5.1.1): Step 21.
+- Page addresses and endpoint names (section 3): Step 21.
+- CSRF with Flask-WTF (Step 10) and success messages with `flash()`
+  (ADR 0013, Step 18).
 
 Still open:
 
-- Hover and pressed colours: Step 21.
-- The CSRF mechanism and how success messages are carried: Step 10.
-- Exact addresses of the pages: Steps 18 to 22.
 - Whether a manual theme switch is wanted. It is out of scope for 2.0 unless
   the project owner decides otherwise.
 
