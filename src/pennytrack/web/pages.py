@@ -1,6 +1,6 @@
 """The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
-FR-07), budgets (FR-14 to FR-18) and reports (FR-08), as described in
-docs/ui-design.md.
+FR-07), budgets (FR-14 to FR-18), reports (FR-08) and Import / Export (FR-10,
+FR-20), as described in docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -17,6 +17,14 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
+from pennytrack.csv_import import (
+    MAX_IMPORT_BYTES,
+    CsvImportError,
+    ImportPlan,
+    decode_import_bytes,
+    plan_import,
+)
+from pennytrack.import_service import run_import
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -46,15 +54,29 @@ from pennytrack.web.charts import (
 from pennytrack.web.context import (
     budget_service,
     category_service,
+    database_path,
     expense_service,
+    import_drafts,
+    repository,
     today,
 )
+from pennytrack.web.downloads import csv_download
 from pennytrack.web.formatting import date_label, format_amount, month_label
+from pennytrack.web.import_drafts import ImportDraft
+from pennytrack.web.import_view import (
+    ImportPreview,
+    describe_preview,
+    duplicate_numbers,
+    file_label,
+    import_message,
+    same_as_preview,
+)
 from pennytrack.web.navigation import page_url
 from pennytrack.web.paging import Page, paginate
 from pennytrack.web.schemas import (
     money,
     parse_date_range,
+    parse_flag,
     parse_list_query,
     parse_month,
     query_parameter,
@@ -836,3 +858,116 @@ def reports() -> ResponseReturnValue:
             "api.export_csv", **{name: value for name, value in form.items() if value}
         ),
     )
+
+
+# Import / Export -------------------------------------------------------------
+
+EXPORT_FIELDS = ("start", "end")
+IMPORT_FILE_HINT = (
+    f"UTF-8, at most {MAX_IMPORT_BYTES // (1024 * 1024)} MiB. Columns: date "
+    "(YYYY-MM-DD), amount (such as 12.50, with no currency sign), category and "
+    "description. A file exported by PennyTrack can be imported as it is."
+)
+CHOOSE_FILE = "Choose a CSV file to preview."
+NO_ROWS = "The file has a header but no rows to import."
+PREVIEW_GONE = (
+    "This preview is no longer available, so nothing was imported. A preview "
+    "can be imported once, within an hour, while PennyTrack keeps running. "
+    "Choose the file again to preview it."
+)
+EXPENSES_CHANGED = (
+    "Your expenses changed after the preview, so nothing was imported. Check "
+    "this new preview, then choose again."
+)
+NOTHING_TO_IMPORT = "There is nothing to import from this file, so nothing changed."
+
+
+def render_import_export(**context: Any) -> str:
+    """Render the Import / Export page; ``context`` replaces any default part."""
+    values: dict[str, Any] = {
+        "export_form": {"start": "", "end": ""},
+        "export_error": None,
+        "file_error": None,
+        "file_hint": IMPORT_FILE_HINT,
+        "notice": None,
+        "preview": None,
+        "expense_count": len(expense_service().list_expenses()),
+    }
+    values.update(context)
+    return render_template("import_export.html", **values)
+
+
+def store_preview(plan: ImportPlan, text: str, file_name: str) -> ImportPreview:
+    """Keep a file without row errors as a one-time draft and describe it."""
+    code = None
+    if not plan.errors:
+        draft = ImportDraft(
+            text, file_name, len(plan.new_rows), duplicate_numbers(plan)
+        )
+        code = import_drafts().store(draft)
+    return describe_preview(plan, file_name, code)
+
+
+@pages.get("/import-export")
+def import_export() -> ResponseReturnValue:
+    """Show the export form and the import form (FR-10, FR-20)."""
+    return render_import_export()
+
+
+@pages.get("/import-export/export")
+def export_expenses() -> ResponseReturnValue:
+    """Download all expenses, or those in a date range, as CSV (FR-10)."""
+    form = {name: request.args.get(name, "").strip() for name in EXPORT_FIELDS}
+    try:
+        expenses = expense_service().find_expenses(**parse_date_range(request.args))
+    except ValidationError as error:
+        # The form keeps what was typed, so it can be corrected.
+        return render_import_export(export_form=form, export_error=str(error)), 400
+    return csv_download(expenses)
+
+
+@pages.post("/import-export/preview")
+def preview_import() -> ResponseReturnValue:
+    """Check an uploaded CSV file and show what importing it would do (FR-20).
+
+    Nothing is saved. A file without row errors is kept as a one-time draft,
+    so the Import buttons send exactly the file that was shown (ADR 0017).
+    """
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return render_import_export(file_error=CHOOSE_FILE), 400
+    try:
+        # Read one byte past the limit so that a file that is too large is noticed.
+        text = decode_import_bytes(upload.stream.read(MAX_IMPORT_BYTES + 1))
+        plan = plan_import(text, expense_service().list_expenses())
+    except CsvImportError as error:
+        return render_import_export(file_error=str(error)), 400
+    if not plan.row_count:
+        return render_import_export(file_error=NO_ROWS), 400
+    preview = store_preview(plan, text, file_label(upload.filename))
+    return render_import_export(preview=preview)
+
+
+@pages.post("/import-export/import")
+def import_expenses() -> ResponseReturnValue:
+    """Import a previewed file: every row or none, after a backup (FR-20).
+
+    The file comes from the preview's one-time draft and is checked again
+    against the expenses stored now. If the result differs from what the
+    preview showed, nothing is imported and a new preview is shown instead.
+    """
+    include = parse_flag(
+        request.form.get("include_duplicates", "false"), "include_duplicates"
+    )
+    draft = import_drafts().take(request.form.get("draft", ""))
+    if draft is None:
+        return render_import_export(notice=PREVIEW_GONE), 400
+    plan = plan_import(draft.text, expense_service().list_expenses())
+    if not same_as_preview(draft, plan):
+        preview = store_preview(plan, draft.text, draft.file_name)
+        return render_import_export(notice=EXPENSES_CHANGED, preview=preview), 409
+    result = run_import(repository(), database_path(), plan, include_duplicates=include)
+    if not result.imported:
+        return render_import_export(notice=NOTHING_TO_IMPORT), 400
+    flash(import_message(result, len(plan.duplicate_rows), include), "success")
+    return redirect(url_for("pages.expenses"))

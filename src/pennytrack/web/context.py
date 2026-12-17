@@ -3,7 +3,8 @@
 Waitress serves requests on several threads, and Python's sqlite3 module
 refuses by default to use a connection on another thread. So each request
 gets its own repository, kept in ``flask.g`` until the request ends, and
-nothing database-related is shared across the whole app.
+nothing database-related is shared across the whole app. The one shared thing
+is the store of previewed imports (ADR 0017), which guards itself with a lock.
 """
 
 import datetime
@@ -15,6 +16,7 @@ from pennytrack.budget_service import BudgetService
 from pennytrack.category_service import CategoryService
 from pennytrack.services import ExpenseService
 from pennytrack.sqlite_repository import SqliteExpenseRepository
+from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 
 
 def database_path() -> Path:
@@ -49,3 +51,8 @@ def budget_service() -> BudgetService:
     """Return a budget service on this request's repository."""
     store = repository()
     return BudgetService(store, store)
+
+
+def import_drafts() -> ImportDrafts:
+    """Return the app's store of previewed imports (ADR 0017)."""
+    return current_app.extensions[EXTENSION_KEY]

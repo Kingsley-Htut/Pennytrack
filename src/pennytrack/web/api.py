@@ -11,7 +11,6 @@ from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import generate_csrf
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES, decode_import_bytes, plan_import
-from pennytrack.export import DEFAULT_EXPORT_NAME, csv_bytes
 from pennytrack.import_service import run_import
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
 from pennytrack.validation import ValidationError
@@ -23,6 +22,7 @@ from pennytrack.web.context import (
     repository,
     today,
 )
+from pennytrack.web.downloads import csv_download
 from pennytrack.web.paging import paginate
 from pennytrack.web.schemas import (
     budget_change_to_json,
@@ -195,12 +195,7 @@ def report() -> ResponseReturnValue:
 def export_csv() -> ResponseReturnValue:
     """Download expenses as CSV. Nothing is written on the server (FR-10)."""
     expenses = expense_service().find_expenses(**parse_date_range(request.args))
-    disposition = f'attachment; filename="{DEFAULT_EXPORT_NAME}"'
-    return Response(
-        csv_bytes(expenses),
-        mimetype="text/csv",
-        headers={"Content-Disposition": disposition},
-    )
+    return csv_download(expenses)
 
 
 @api.post("/import/preview")

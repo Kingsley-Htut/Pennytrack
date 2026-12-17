@@ -12,6 +12,7 @@ from flask_wtf.csrf import CSRFProtect
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
 from pennytrack.web.errors import register_error_handlers
+from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
 from pennytrack.web.pages import pages
 
@@ -48,6 +49,8 @@ def create_app(
     if config is not None:
         app.config.update(config)
     csrf.init_app(app)
+    # Previewed imports live in memory for the life of the app (ADR 0017).
+    app.extensions[EXTENSION_KEY] = ImportDrafts()
     app.register_blueprint(api)
     app.register_blueprint(pages)
     register_error_handlers(app)

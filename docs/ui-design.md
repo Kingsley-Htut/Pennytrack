@@ -37,6 +37,15 @@ Built so far:
   an error banner and returns status 400; an empty range says "No expenses
   in this date range." The code is in `src/pennytrack/web/pages.py` and
   `templates/reports.html`.
+- Step 25 (2026-12-17): the Import / Export page at `/import-export`
+  (FR-10, FR-20; sections 8.5 and 9). Export is a From and To form that
+  downloads the same file as `/api/export`; a date that cannot be read shows
+  an error and returns status 400. Import previews the chosen file first and
+  saves nothing until one of the Import buttons is pressed. The previewed file
+  is kept in memory for one import within an hour (ADR 0017). The code is in
+  `src/pennytrack/web/pages.py`, `src/pennytrack/web/import_drafts.py`,
+  `src/pennytrack/web/import_view.py`, `src/pennytrack/web/downloads.py` and
+  `templates/import_export.html`.
 
 ## 1. Design direction
 
@@ -477,6 +486,13 @@ Plain JavaScript, and only for these:
 
 Everything else works without it.
 
+As built in Step 25: a form marked `data-busy-label` changes its button to
+that label ("Checking file..." or "Importing...") and disables it after one
+click. Other forms with the same label, such as the second Import button, are
+disabled too, so only one choice is ever sent. Everything such a form sends is
+in a field, not on the button, so disabling a button loses nothing. If the
+Back button brings the page back, the buttons work again.
+
 ## 7. Charts
 
 Charts follow ADR 0007: hand-built SVG from pure Python functions, with an
@@ -666,6 +682,30 @@ says "No budgets apply in November 2026."
 | If any row has an error, nothing can be imported. Each bad row is      |
 | listed with its row number and the reason.                             |
 ```
+
+As built in Step 25 (ADR 0017):
+
+- The page has two sections, Export and Import. The Export form's dates are
+  optional; empty dates download every expense.
+- A preview appears under the Import form. It gives the counts (rows read,
+  new, duplicates, errors), then every row with an error, every duplicate with
+  the reason ("already stored as EXP-0003" or "same as row 4"), and the first
+  50 new rows, with a line such as "10 more new expenses are not listed
+  here."
+- Any row with an error blocks the import: the preview says so and shows no
+  Import button. A file that cannot be read at all (empty, not UTF-8, with
+  wrong columns, too large, or a header with no rows) gets a message under the
+  file field and the page returns status 400.
+- Instead of the checkbox, each choice is its own button that names what it
+  imports, such as "Import 112 new expenses" and "Import all 120, including 8
+  duplicates". Each button sits in a small form of its own, so it works
+  without JavaScript.
+- After an import, the Expenses list opens with a banner that gives the number
+  of expenses, their IDs, the duplicates skipped or included and the backup's
+  file name.
+- If the preview is gone (already used, older than an hour or lost in a
+  restart), or the stored expenses changed so that the duplicates differ,
+  nothing is imported and the page says why.
 
 ## 9. Empty, loading, error and success states
 
