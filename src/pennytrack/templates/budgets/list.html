@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, budget_card, empty_state, scroll_table %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Budgets</h1>
+  <a class="button button-secondary" href="{{ add_url }}">Add budget</a>
+</div>
+
+{% if error %}{{ banner("error", error) }}{% endif %}
+
+<form class="filters month-form" method="get" action="{{ url_for('pages.budgets') }}" aria-label="Choose a month">
+  <div class="field">
+    <label class="label" for="month">Month</label>
+    <span class="hint" id="month-hint">For example 2026-12</span>
+    <input class="input" type="month" id="month" name="month" value="{{ month_value }}" aria-describedby="month-hint">
+  </div>
+  <button class="button button-primary" type="submit">Show month</button>
+</form>
+
+{% if error %}
+<p>Correct the month above to see your budgets, or <a href="{{ this_month_url }}">go to this month</a>.</p>
+{% else %}
+<nav class="month-steps" aria-label="Other months">
+  <ul class="pager-links">
+    {% if previous_url %}<li><a href="{{ previous_url }}" rel="prev">Previous month</a></li>{% endif %}
+    {% if not is_current %}<li><a href="{{ this_month_url }}">This month</a></li>{% endif %}
+    {% if next_url %}<li><a href="{{ next_url }}" rel="next">Next month</a></li>{% endif %}
+  </ul>
+</nav>
+
+<h2>{{ month_label }}</h2>
+{% if not history %}
+{{ empty_state("No budgets yet. A budget shows how much of a limit you have used.", add_url, "Add budget") }}
+{% elif overall is none and not category_cards %}
+{{ empty_state("No budgets apply in " ~ month_label ~ ".", add_url, "Add budget") }}
+{% else %}
+<div class="budget-cards">
+  {% if overall %}{{ budget_card(overall, "budget-bar-overall") }}{% endif %}
+  {% for card in category_cards %}
+  {{ budget_card(card, "budget-bar-" ~ loop.index) }}
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if history %}
+<h2>Budget changes</h2>
+<p class="muted">A change sets a budget from its month onward. Earlier months keep their old amount, and nothing rolls over from one month to the next.</p>
+{% call scroll_table("Budget changes") %}
+<table class="table">
+  <caption>Every budget change, oldest month first</caption>
+  <thead>
+    <tr>
+      <th scope="col">From</th>
+      <th scope="col">Budget</th>
+      <th scope="col" class="amount">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in history %}
+    <tr>
+      <td>{{ row.month }}</td>
+      <td>{{ row.budget }}</td>
+      <td class="amount">{{ row.amount }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+{% endif %}
+{% endblock %}

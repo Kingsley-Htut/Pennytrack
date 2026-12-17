@@ -400,3 +400,18 @@ See `docs/api.md` and ADR 0015.
 - The web layer reads today's date from the app setting `TODAY`, which tests
   replace with a fixed date (NFR-10). Budget logic still receives the month as
   an argument.
+
+## Web pages (built in Steps 21 to 24b)
+
+The pages are server-rendered from Jinja2 templates in
+`src/pennytrack/templates/` (ADR 0005). Page routes call the services
+directly, like the API.
+
+| Module | Job |
+| --- | --- |
+| `web/navigation.py` | The navigation, which only lists pages that exist, and the home and Add expense links. |
+| `web/pages.py` | The page routes: the dashboard at `/`, the expense pages, the budget pages and the Reports page. Routes read the form or query string, call the services and render a template. |
+| `web/formatting.py` | How amounts ("1,234.50"), months ("December 2026") and dates ("1 December 2026") are written. |
+| `web/budget_bar.py` | Measurements for the budget bar (Step 23). |
+| `web/charts.py` | Chart measurements and one-sentence findings for the dashboard, from the totals in `reporting.py` (ADR 0016). |
+| `templates/components.html` | Shared macros, including the status badge, the budget card and the chart bars. |

@@ -1,4 +1,4 @@
-"""Tests for the shared layout, navigation and components (Steps 21 and 22)."""
+"""Tests for the shared layout, navigation and components (Steps 21 to 24b)."""
 
 from pathlib import Path
 
@@ -79,7 +79,10 @@ def test_layout_has_the_landmarks(client: FlaskClient) -> None:
 def test_navigation_shows_only_pages_that_exist(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
     assert "Expenses</a>" in body
-    for missing in ("Dashboard", "Budgets", "Reports", "Settings"):
+    assert body.count('<a href="/budgets">Budgets</a>') == 2
+    assert body.count('<a href="/">Dashboard</a>') == 2
+    assert body.count('<a href="/reports">Reports</a>') == 2
+    for missing in ("Categories", "Settings"):
         assert missing not in body
 
 
@@ -89,12 +92,12 @@ def test_current_page_is_marked_in_both_menus(client: FlaskClient) -> None:
     assert body.count('aria-current="page"') == 2
 
 
-def test_header_has_add_expense_and_no_dead_home_link(client: FlaskClient) -> None:
+def test_header_has_add_expense_and_a_home_link(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
     assert 'href="/expenses/new">Add expense</a>' in body
-    # The dashboard (Step 24) does not exist yet, so the name is not a link.
-    assert '<span class="brand">PennyTrack</span>' in body
-    assert 'href="/"' not in body
+    # The dashboard exists since Step 24, so the name links home.
+    assert '<a class="brand" href="/">PennyTrack</a>' in body
+    assert '<span class="brand">' not in body
 
 
 def test_error_page_uses_the_layout_and_offers_pages(client: FlaskClient) -> None:

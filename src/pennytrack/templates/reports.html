@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, empty_state, scroll_table %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Reports</h1>
+</div>
+
+{% if error %}{{ banner("error", error) }}{% endif %}
+
+<nav class="month-steps report-ranges" aria-label="Quick date ranges">
+  <ul class="pager-links">
+    {% for range in ranges %}
+    <li><a href="{{ range.url }}"{% if range.current %} aria-current="true"{% endif %}>{{ range.label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<form class="filters" method="get" action="{{ url_for('pages.reports') }}" aria-label="Choose the dates to report on">
+  <div class="filter-grid">
+    <div class="field">
+      <label class="label" for="start">From</label>
+      <span class="hint" id="start-hint">First date to include, or leave empty</span>
+      <input class="input" type="date" id="start" name="start" value="{{ form.start }}" aria-describedby="start-hint">
+    </div>
+    <div class="field">
+      <label class="label" for="end">To</label>
+      <span class="hint" id="end-hint">Last date to include, or leave empty</span>
+      <input class="input" type="date" id="end" name="end" value="{{ form.end }}" aria-describedby="end-hint">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Show report</button>
+  </div>
+</form>
+
+{% if error %}
+<p>Correct the dates above to see the report.</p>
+{% else %}
+<p class="lead">{{ title }}</p>
+{% if summary.count == 0 %}
+{{ empty_state("No expenses in this date range.", url_for("pages.reports"), "Show all expenses") }}
+{% else %}
+<div class="cards">
+  <section class="card">
+    <h2>Expenses</h2>
+    <p class="card-figure">{{ summary.count }}</p>
+  </section>
+  <section class="card">
+    <h2>Total</h2>
+    <p class="card-figure">{{ summary.total|amount }}</p>
+  </section>
+  <section class="card">
+    <h2>Average</h2>
+    <p class="card-figure">{{ summary.average|amount }}</p>
+  </section>
+  <section class="card">
+    <h2>Smallest</h2>
+    <p class="card-figure">{{ summary.minimum|amount }}</p>
+  </section>
+  <section class="card">
+    <h2>Largest</h2>
+    <p class="card-figure">{{ summary.maximum|amount }}</p>
+  </section>
+</div>
+
+<h2>Totals by category</h2>
+{% call scroll_table("Totals by category") %}
+<table class="table">
+  <caption>Totals by category, largest first</caption>
+  <thead>
+    <tr>
+      <th scope="col">Category</th>
+      <th scope="col" class="amount">Expenses</th>
+      <th scope="col" class="amount">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in categories %}
+    <tr>
+      <th scope="row">{{ row.label }}</th>
+      <td class="amount">{{ row.count }}</td>
+      <td class="amount">{{ row.total|amount }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+
+<h2>Totals by month</h2>
+<p class="muted">Months with no expenses are not listed.</p>
+{% call scroll_table("Totals by month") %}
+<table class="table">
+  <caption>Totals by month, oldest first</caption>
+  <thead>
+    <tr>
+      <th scope="col">Month</th>
+      <th scope="col" class="amount">Expenses</th>
+      <th scope="col" class="amount">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in months %}
+    <tr>
+      <th scope="row">{{ row.label }}</th>
+      <td class="amount">{{ row.count }}</td>
+      <td class="amount">{{ row.total|amount }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+
+<ul class="link-list report-links">
+  <li><a href="{{ export_url }}">Download these expenses as CSV</a></li>
+  <li><a href="{{ url_for('pages.dashboard') }}">See charts on the Dashboard</a></li>
+</ul>
+{% endif %}
+{% endif %}
+{% endblock %}

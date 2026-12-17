@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field %}
+{% block title %}{% if error_list %}Error: {% endif %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if stop %}
+<p class="lead">Stopping a budget removes it from the month you choose onward. Earlier months keep it, and you can set it again at any time.</p>
+{% else %}
+<p class="lead">A budget is a monthly spending limit for one category, or for all your spending. Setting it again changes it from the month you choose onward. Earlier months keep their old amount.</p>
+{% endif %}
+{{ error_summary(error_list) }}
+<form class="form" method="post" action="{{ action }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% call(described_by) field("budget", "Budget", errors.get("budget")) %}
+  <select class="input" id="budget" name="budget" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("budget") %} aria-invalid="true"{% endif %}>
+    <option value="">Choose a budget</option>
+    <option value="{{ overall_option[0] }}"{% if overall_option[0] == values.budget %} selected{% endif %}>{{ overall_option[1] }}</option>
+    <optgroup label="Categories">
+      {% for key, name in category_options %}
+      <option value="{{ key }}"{% if key == values.budget %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </optgroup>
+  </select>
+  {% endcall %}
+  {% if not stop %}
+  {% call(described_by) field("amount", "Amount", errors.get("amount"), "Up to 2 decimal places, for example 500.00.") %}
+  <input class="input" type="text" inputmode="decimal" id="amount" name="amount" value="{{ values.amount }}" autocomplete="off" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("amount") %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  {% endif %}
+  {% set month_hint = "Written YYYY-MM. The budget stops from this month onward." if stop else "Written YYYY-MM. The amount applies from this month onward." %}
+  {% call(described_by) field("month", "From month", errors.get("month"), month_hint) %}
+  <input class="input" type="month" id="month" name="month" value="{{ values.month }}" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("month") %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ submit_label }}</button>
+    <a class="button button-secondary" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
