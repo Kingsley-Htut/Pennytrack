@@ -343,3 +343,60 @@ Migrating 1.0 JSON data:
   on Python 3.11 and 3.13.
 - Development: unchanged, `pytest` and `ruff`.
 - No Node.js and no build step for the frontend.
+
+## Web app skeleton (built in Step 18)
+
+The web app lives in `src/pennytrack/web/` (ADR 0005, ADR 0013).
+
+| Module | Job |
+| --- | --- |
+| `web/app.py` | `create_app(database_path, config=None)` builds a configured Flask app. It does not open the database. |
+| `web/context.py` | Gives each request its own `SqliteExpenseRepository`, kept in `flask.g`, and builds `ExpenseService`, `CategoryService` and `BudgetService` on it. |
+| `web/api.py` | The JSON API blueprint under `/api/`. So far it has `GET /api/health`. |
+| `web/errors.py` | Turns errors into responses: JSON under `/api/`, a small HTML page elsewhere. |
+| `templates/error.html` | The HTML error page. Step 21 gives it the shared layout. |
+
+How errors become responses:
+
+| Error | Status |
+| --- | --- |
+| `ValidationError` | 400 |
+| Missing or expired CSRF token | 400, asking the user to reload the page |
+| `ExpenseNotFoundError` | 404 |
+| Unknown address | 404 |
+| Wrong method | 405, with an `Allow` header |
+| `StorageError` | 503 |
+| Anything unexpected | 500, with a general message and no internal details |
+
+API errors have this shape:
+
+    {"error": {"status": 404, "title": "Not Found", "message": "..."}}
+
+`GET /api/health` answers `{"status": "ok"}` when the app can read its
+database, and a 503 error otherwise. Like the menu, it creates a missing
+database on first use.
+
+## JSON API (built in Step 19)
+
+The API is documented for its users in `docs/api.md` (ADR 0014). Inside the
+web layer:
+
+| Module | Job |
+| --- | --- |
+| `web/api.py` | Thin routes for health, the CSRF token, expenses and categories. |
+| `web/schemas.py` | Turns JSON into PennyTrack types and back, using `validation.py` for every check. |
+| `web/paging.py` | Splits a list into pages of 25. Also used by the expenses page in Step 22. |
+
+## Budgets, reports and files in the API (built in Step 20)
+
+See `docs/api.md` and ADR 0015.
+
+- `import_service.run_import()` is the one place that applies an import: it
+  refuses a plan with invalid rows, backs up the database, then saves every row
+  in one change. The menu's `import-csv` command and `POST /api/import` both
+  call it.
+- `export.write_csv()` writes the export format once. `export_expenses()` uses
+  it for a file and `csv_bytes()` for the web download, so they cannot differ.
+- The web layer reads today's date from the app setting `TODAY`, which tests
+  replace with a fixed date (NFR-10). Budget logic still receives the month as
+  an argument.

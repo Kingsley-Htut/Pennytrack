@@ -74,3 +74,23 @@ All test data is synthetic. No real financial data is used anywhere.
 Ctrl+C is simulated by making `os.fsync` raise `KeyboardInterrupt` part-way
 through a write. The tests then check that the original file is untouched and
 that no temporary files are left behind.
+
+## Web tests
+
+`tests/test_web_app.py` covers the web app skeleton with Flask's test client
+(`app.test_client()`), which sends requests to the app without starting a
+server. Each test builds its own app on a database in pytest's `tmp_path`, so
+no test touches `~/.pennytrack`. The tests add a few test-only routes to the
+app to check that each kind of error becomes the right status code and format,
+and that user text in error pages is escaped.
+
+`tests/test_web_api.py` covers the expenses and categories API through the
+test client, including the CSRF token, invalid input, paging, search, filters
+and sorting. It stores synthetic expenses directly in the temporary database.
+`tests/test_web_paging.py` covers the paging helper on its own.
+
+`tests/test_web_api_budgets_and_files.py` covers budgets, reports, export and
+import through the test client, with "today" fixed at 2026-12-17.
+`tests/test_import_service.py` covers the shared import steps, and
+`tests/test_export_download.py` checks that the download is byte-for-byte the
+same as the file export.

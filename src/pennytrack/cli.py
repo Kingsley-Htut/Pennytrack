@@ -17,7 +17,6 @@ from typing import TypeVar
 from pennytrack import __version__
 from pennytrack.csv_import import (
     CsvImportError,
-    apply_import,
     format_plan,
     plan_import,
     read_import_file,
@@ -29,7 +28,7 @@ from pennytrack.export import (
     export_expenses,
     resolve_export_path,
 )
-from pennytrack.import_backup import backup_before_import
+from pennytrack.import_service import run_import
 from pennytrack.json_migration import format_report, migrate_json_to_sqlite
 from pennytrack.models import Expense
 from pennytrack.reporting import (
@@ -563,20 +562,22 @@ def run_import_csv(
         if not apply:
             print("\nThis was a preview. Nothing was saved. Add --apply to import.")
             return 0
-        if not plan.to_import(include_duplicates=include_duplicates):
-            print("\nNothing to import.")
-            return 0
-        backup = backup_before_import(db_path)
-        if backup is None:
-            print("\nNo backup was needed: the database did not exist yet.")
-        else:
-            print(f"\nBackup of your database before the import: {backup.path}")
-            for removed in backup.removed:
-                print(f"Removed an old import backup: {removed}")
-        imported = apply_import(repository, plan, include_duplicates=include_duplicates)
+        result = run_import(
+            repository, db_path, plan, include_duplicates=include_duplicates
+        )
     except (CsvImportError, StorageError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    if not result.imported:
+        print("\nNothing to import.")
+        return 0
+    if result.backup is None:
+        print("\nNo backup was needed: the database did not exist yet.")
+    else:
+        print(f"\nBackup of your database before the import: {result.backup.path}")
+        for removed in result.backup.removed:
+            print(f"Removed an old import backup: {removed}")
+    imported = result.imported
     if len(imported) == 1:
         print(f"Imported 1 expense ({imported[0].id}).")
     else:

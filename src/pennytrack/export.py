@@ -2,10 +2,12 @@
 
 import contextlib
 import csv
+import io
 import os
 import tempfile
 from collections.abc import Iterable
 from pathlib import Path
+from typing import TextIO
 
 from pennytrack.models import Expense
 from pennytrack.services import sort_expenses
@@ -44,7 +46,7 @@ def resolve_export_path(raw: str) -> Path:
     if not path.suffix:
         return path.with_suffix(".csv")
     if path.suffix.lower() != ".csv":
-        raise ValidationError(f"The file name must end in .csv: {text!r}.")
+        raise ValidationError(f"The file name must end in .csv: {repr(text)}.")
     return path
 
 
@@ -53,6 +55,39 @@ def _spreadsheet_safe(text: str) -> str:
     if text.startswith(_FORMULA_TRIGGERS):
         return "'" + text
     return text
+
+
+def write_csv(handle: TextIO, expenses: Iterable[Expense]) -> int:
+    """Write the header and the expenses as CSV and return how many were written.
+
+    Rows are ordered by date, then ID number. Open the handle with newline=""
+    so the csv module controls line endings (CRLF).
+    """
+    rows = sort_expenses(expenses, "date")
+    writer = csv.writer(handle)
+    writer.writerow(COLUMNS)
+    for expense in rows:
+        writer.writerow(
+            [
+                expense.id,
+                expense.date.isoformat(),
+                str(expense.amount),
+                _spreadsheet_safe(expense.category),
+                _spreadsheet_safe(expense.description),
+            ]
+        )
+    return len(rows)
+
+
+def csv_bytes(expenses: Iterable[Expense]) -> bytes:
+    """Return the export as bytes for a download, exactly as a file would hold it.
+
+    Nothing is written to disk (FR-10).
+    """
+    buffer = io.StringIO(newline="")
+    write_csv(buffer, expenses)
+    # utf-8-sig writes a byte order mark so Excel detects UTF-8.
+    return buffer.getvalue().encode("utf-8-sig")
 
 
 def export_expenses(
@@ -64,7 +99,6 @@ def export_expenses(
     only if overwrite is True, and only after the new file was written in full.
     """
     target = Path(path)
-    rows = sort_expenses(expenses, "date")
 
     if target.is_dir():
         raise ExportError(f"{target} is a folder, not a file.")
@@ -80,20 +114,8 @@ def export_expenses(
             dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
         )
         # utf-8-sig writes a byte order mark so Excel detects UTF-8.
-        # newline="" lets the csv module control line endings (CRLF).
         with os.fdopen(handle_fd, "w", encoding="utf-8-sig", newline="") as handle:
-            writer = csv.writer(handle)
-            writer.writerow(COLUMNS)
-            for expense in rows:
-                writer.writerow(
-                    [
-                        expense.id,
-                        expense.date.isoformat(),
-                        str(expense.amount),
-                        _spreadsheet_safe(expense.category),
-                        _spreadsheet_safe(expense.description),
-                    ]
-                )
+            count = write_csv(handle, expenses)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temp_name, target)
@@ -103,4 +125,4 @@ def export_expenses(
         if temp_name is not None:
             with contextlib.suppress(OSError):
                 Path(temp_name).unlink(missing_ok=True)
-    return len(rows)
+    return count
