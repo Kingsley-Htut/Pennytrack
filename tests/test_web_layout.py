@@ -1,4 +1,4 @@
-"""Tests for the shared layout, navigation and components (Steps 21 to 25)."""
+"""Tests for the shared layout, navigation and components (Steps 21 to 25b)."""
 
 from pathlib import Path
 
@@ -82,9 +82,9 @@ def test_navigation_shows_only_pages_that_exist(client: FlaskClient) -> None:
     assert body.count('<a href="/budgets">Budgets</a>') == 2
     assert body.count('<a href="/">Dashboard</a>') == 2
     assert body.count('<a href="/reports">Reports</a>') == 2
+    assert body.count('<a href="/categories">Categories</a>') == 2
     assert body.count('<a href="/import-export">Import / Export</a>') == 2
-    for missing in ("Categories", "Settings"):
-        assert missing not in body
+    assert "Settings" not in body
 
 
 def test_current_page_is_marked_in_both_menus(client: FlaskClient) -> None:

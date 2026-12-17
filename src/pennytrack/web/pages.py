@@ -1,6 +1,6 @@
 """The pages of the web app: the dashboard (FR-18, FR-19), expenses (FR-01 to
-FR-07), budgets (FR-14 to FR-18), reports (FR-08) and Import / Export (FR-10,
-FR-20), as described in docs/ui-design.md.
+FR-07), categories (FR-13), budgets (FR-14 to FR-18), reports (FR-08) and
+Import / Export (FR-10, FR-20), as described in docs/ui-design.md.
 
 Routes stay thin: they read the query string or the form, call the services
 directly (ADR 0005) and render a template. Pages that change data accept
@@ -339,6 +339,49 @@ def delete_expense(expense_id: str) -> ResponseReturnValue:
     service.delete_expense(expense.id)
     flash(f"Expense {expense.id} deleted.", "success")
     return redirect(url_for("pages.expenses"))
+
+
+# Categories ------------------------------------------------------------------
+
+CATEGORY_HINT = (
+    "A new name, such as Pets or Gifts. A name already in the list is refused, "
+    "even with different capital letters."
+)
+
+
+def render_categories(
+    values: Mapping[str, str] | None = None, error: str | None = None
+) -> ResponseReturnValue:
+    """Render the Categories page; a form with an error gets status 400."""
+    page = render_template(
+        "categories.html",
+        rows=category_service().category_usage(),
+        values=values or {"name": ""},
+        error=error,
+        error_list=[("name", error)] if error else [],
+        hint=CATEGORY_HINT,
+    )
+    return page, 400 if error else 200
+
+
+@pages.route("/categories", methods=["GET", "POST"])
+def categories() -> ResponseReturnValue:
+    """List every category, and add the custom one the form sends (FR-13)."""
+    if request.method == "GET":
+        return render_categories()
+    values = {"name": request.form.get("name", "")}
+    fields, errors = check_form(
+        values, (("name", "name", "Enter a category name.", str),)
+    )
+    if errors:
+        return render_categories(values, errors["name"])
+    try:
+        name = category_service().add_category(fields["name"])
+    except ValidationError as error:
+        # For example, the name is already listed, perhaps with other capitals.
+        return render_categories(values, str(error))
+    flash(f"The category {name} was added.", "success")
+    return redirect(url_for("pages.categories"))
 
 
 # Budgets -------------------------------------------------------------------

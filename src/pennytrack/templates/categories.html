@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field, scroll_table %}
+{% block title %}{% if error %}Error: {% endif %}Categories{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Categories</h1>
+</div>
+{{ error_summary(error_list) }}
+<p class="lead">You can choose any of these categories for an expense or a budget.</p>
+
+{% call scroll_table("Categories") %}
+<table class="table">
+  <caption>Categories, sorted by name</caption>
+  <thead>
+    <tr>
+      <th scope="col">Category</th>
+      <th scope="col">Kind</th>
+      <th scope="col" class="amount">Expenses</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <th scope="row">{{ row.name }}</th>
+      <td>{{ row.source.value }}</td>
+      <td class="amount">{{ row.expenses }}</td>
+      <td class="row-actions">
+        {%- if row.expenses %}<a href="{{ url_for('pages.expenses', category=row.name) }}">Show {{ row.name }} expenses</a>{% endif -%}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+<p class="muted page-section">Default categories come with PennyTrack, and custom ones are those you added. "From expenses" means that only an expense uses the name, for example after an import, so it stays listed while an expense uses it. Categories cannot be renamed or deleted in this version of PennyTrack.</p>
+
+<section class="page-section" aria-labelledby="add-heading">
+  <h2 id="add-heading">Add a category</h2>
+  <form class="form" method="post" action="{{ url_for('pages.categories') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% call(described_by) field("name", "Category name", error, hint) %}
+    <input class="input" type="text" id="name" name="name" value="{{ values.name }}" autocomplete="off" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Add category</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -46,6 +46,15 @@ Built so far:
   `src/pennytrack/web/pages.py`, `src/pennytrack/web/import_drafts.py`,
   `src/pennytrack/web/import_view.py`, `src/pennytrack/web/downloads.py` and
   `templates/import_export.html`.
+- Step 25b (2026-12-17): the Categories page at `/categories` (FR-13). A
+  table lists every category with where it comes from (Default, Custom or
+  From expenses), how many expenses use it (names matched ignoring case, as
+  for budgets) and a link to those expenses. A form under the table adds a
+  custom category; an empty name, or one already listed ignoring case, gets a
+  message under the field and status 400. The page says that categories
+  cannot be renamed or deleted in 2.0. The code is in
+  `src/pennytrack/web/pages.py`, `src/pennytrack/category_service.py`
+  (`category_usage()`) and `templates/categories.html`.
 
 ## 1. Design direction
 
