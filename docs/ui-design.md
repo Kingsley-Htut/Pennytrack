@@ -8,8 +8,14 @@ and ADRs [0005](decisions/0005-flask-server-rendered-web-app.md) and
 [0007](decisions/0007-charts-and-offline-assets.md). Where they disagree, the
 ADRs win.
 
-Built so far: Step 21 (2026-12-17) built the shared layout, navigation,
-design tokens, static files and shared components (sections 4 to 6).
+Built so far:
+
+- Step 21 (2026-12-17): the shared layout, navigation, design tokens,
+  static files and shared components (sections 4 to 6).
+- Step 22 (2026-12-17): the expense pages, which are the list with search,
+  filters, sort and paging, the add and edit form, and the delete
+  confirmation page (sections 6.2 to 6.5). The code is in
+  `src/pennytrack/web/pages.py` and `templates/expenses/`.
 
 ## 1. Design direction
 
@@ -346,7 +352,11 @@ another site.
   parses it into a `Decimal` and never a float. The server is the only
   authority on validity.
 - The date field is `type="date"`.
-- Category is a `<select>` of the existing categories.
+- Category is a `<select>` of the existing categories. The server accepts
+  only a listed category (ignoring case), so the form cannot create a new
+  category by mistake.
+- After a failed submit the page returns status 400 and every field is
+  checked at once, so all problems are listed together.
 - Errors appear in two places: a summary at the top of the form that links to
   each field, and a message under each field with the problem and how to fix
   it. The summary uses `role="alert"`. The submitted values are kept in the
@@ -356,8 +366,11 @@ another site.
 
 - Real `<table>` markup with a `<caption>`, header cells with `scope`, and
   `aria-sort` on the sorted column.
-- Sorting uses links in the column headers. The default order is date
-  descending, then ID descending, so it is deterministic.
+- Sorting uses links in the Date and Amount column headers; a second click
+  reverses the order. The filter form also has "Sort by" and "Order"
+  choices. The default order is date descending. Equal dates or amounts
+  are ordered by ID ascending, the 1.0 tie-break (FR-07), so the order is
+  always the same.
 - Amounts are right-aligned with tabular digits. The row actions "Edit" and
   "Delete" are text links that include the expense in their accessible name,
   for example "Edit EXP-0007".
@@ -371,6 +384,11 @@ another site.
   link that cannot be followed is not shown as a dead link.
 - Filters follow the 1.0 set: text search, date range, category, minimum and
   maximum amount.
+- A filter value that cannot be read, such as a minimum amount of `abc`,
+  shows an error banner above the form, keeps what was typed and returns
+  status 400.
+- A page number past the end shows "There is no page N for this list."
+  with a link to the first page.
 
 ### 6.5 Delete confirmation (decided here)
 
@@ -565,7 +583,7 @@ one button.
 
 | Where | Message | Action |
 |---|---|---|
-| Expenses, no data | "No expenses yet. Add your first expense to get started." | Add expense, and Import CSV |
+| Expenses, no data | "No expenses yet. Add your first expense to get started." | Add expense, and Import CSV once the Import / Export page exists (Step 25) |
 | Expenses, no match | "No expenses match these filters." | Clear filters |
 | Dashboard, no data this month | "Nothing recorded for December 2026." Charts are replaced by this sentence. | Add expense |
 | Budgets, none set | "No budgets yet. A budget shows how much of a limit you have used." | Add budget |

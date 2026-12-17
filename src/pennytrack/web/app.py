@@ -13,6 +13,7 @@ from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
 from pennytrack.web.errors import register_error_handlers
 from pennytrack.web.navigation import register_navigation
+from pennytrack.web.pages import pages
 
 csrf = CSRFProtect()
 
@@ -48,6 +49,7 @@ def create_app(
         app.config.update(config)
     csrf.init_app(app)
     app.register_blueprint(api)
+    app.register_blueprint(pages)
     register_error_handlers(app)
     register_navigation(app)
     return app

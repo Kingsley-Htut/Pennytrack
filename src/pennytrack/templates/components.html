@@ -55,6 +55,21 @@
 {%- endif %}
 {%- endmacro %}
 
+{% macro field(name, label, error=none, hint=none) -%}
+{%- set hint_id = name ~ "-hint" if hint else "" -%}
+{%- set error_id = name ~ "-error" if error else "" -%}
+<div class="field{% if error %} field-invalid{% endif %}">
+  <label class="label" for="{{ name }}">{{ label }}</label>
+  {%- if hint %}
+  <span class="hint" id="{{ hint_id }}">{{ hint }}</span>
+  {%- endif %}
+  {%- if error %}
+  <span class="field-error" id="{{ error_id }}"><span class="visually-hidden">Error: </span>{{ error }}</span>
+  {%- endif %}
+  {{ caller([hint_id, error_id]|select|join(" ")) }}
+</div>
+{%- endmacro %}
+
 {% macro scroll_table(label) -%}
 <div class="table-scroll" role="region" aria-label="{{ label }}" tabindex="0">
   {{ caller() }}

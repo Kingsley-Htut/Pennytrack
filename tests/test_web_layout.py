@@ -1,13 +1,13 @@
-"""Tests for the shared layout, navigation and components (Step 21)."""
+"""Tests for the shared layout, navigation and components (Steps 21 and 22)."""
 
 from pathlib import Path
 
 import pytest
-from flask import Blueprint, Flask, flash, render_template_string
+from flask import Flask, flash, render_template_string
 from flask.testing import FlaskClient
 
 from pennytrack.web import create_app
-from pennytrack.web.navigation import NAVIGATION
+from pennytrack.web.navigation import NAVIGATION, page_url
 
 # chr(33) is the exclamation mark. It is kept out of the source so this file
 # can be pasted into zsh, where history expansion would change it.
@@ -18,36 +18,19 @@ PAGE = """{% extends "base.html" %}
 {% block content %}<h1>{{ heading }}</h1>{% endblock %}"""
 
 
-def page(heading: str):
-    """Return a view that renders a minimal page in the shared layout."""
-
-    def view() -> str:
-        return render_template_string(PAGE, heading=heading)
-
-    return view
-
-
-def stand_in_pages(*endpoints: str) -> Blueprint:
-    """Return a stand-in "pages" blueprint with the given endpoints."""
-    blueprint = Blueprint("pages", __name__)
-    paths = {"dashboard": "/", "new_expense": "/expenses/new"}
-    for endpoint in endpoints:
-        path = paths.get(endpoint, "/" + endpoint.replace("_", "-"))
-        blueprint.add_url_rule(path, endpoint=endpoint, view_func=page(endpoint))
-    return blueprint
-
-
-def build_app(tmp_path: Path, *endpoints: str) -> Flask:
-    """Build a test app; ``endpoints`` become stand-in pages."""
-    app = create_app(tmp_path / "test.db", {"TESTING": True})
-    if endpoints:
-        app.register_blueprint(stand_in_pages(*endpoints))
-    return app
+def build_app(tmp_path: Path) -> Flask:
+    """Build a test app on a temporary database."""
+    return create_app(tmp_path / "test.db", {"TESTING": True})
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> FlaskClient:
-    return build_app(tmp_path, "dashboard", "expenses", "new_expense").test_client()
+def app(tmp_path: Path) -> Flask:
+    return build_app(tmp_path)
+
+
+@pytest.fixture
+def client(app: Flask) -> FlaskClient:
+    return app.test_client()
 
 
 def test_navigation_order_matches_the_design() -> None:
@@ -63,13 +46,19 @@ def test_navigation_order_matches_the_design() -> None:
     ]
 
 
+def test_page_url_is_none_until_a_page_is_built(app: Flask) -> None:
+    with app.test_request_context():
+        assert page_url("pages.expenses") == "/expenses"
+        assert page_url("pages.settings") is None
+
+
 def test_pages_use_the_shared_layout(client: FlaskClient) -> None:
     response = client.get("/expenses")
     body = response.get_data(as_text=True)
     assert response.status_code == 200
     assert body.startswith(DOCTYPE)
     assert '<html lang="en">' in body
-    assert "<title>expenses - PennyTrack</title>" in body
+    assert "<title>Expenses - PennyTrack</title>" in body
     assert '<main id="main" class="page" tabindex="-1">' in body
     assert body.count("<h1>") == 1
 
@@ -89,9 +78,9 @@ def test_layout_has_the_landmarks(client: FlaskClient) -> None:
 
 def test_navigation_shows_only_pages_that_exist(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
-    assert '<a href="/">Dashboard</a>' in body
-    assert "Budgets" not in body
-    assert "Settings" not in body
+    assert "Expenses</a>" in body
+    for missing in ("Dashboard", "Budgets", "Reports", "Settings"):
+        assert missing not in body
 
 
 def test_current_page_is_marked_in_both_menus(client: FlaskClient) -> None:
@@ -100,18 +89,12 @@ def test_current_page_is_marked_in_both_menus(client: FlaskClient) -> None:
     assert body.count('aria-current="page"') == 2
 
 
-def test_header_links_home_and_to_add_expense(client: FlaskClient) -> None:
+def test_header_has_add_expense_and_no_dead_home_link(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
-    assert '<a class="brand" href="/">PennyTrack</a>' in body
     assert 'href="/expenses/new">Add expense</a>' in body
-
-
-def test_layout_without_any_pages_has_no_dead_links(tmp_path: Path) -> None:
-    body = build_app(tmp_path).test_client().get("/missing").get_data(as_text=True)
+    # The dashboard (Step 24) does not exist yet, so the name is not a link.
     assert '<span class="brand">PennyTrack</span>' in body
-    assert "<nav" not in body
-    assert "Add expense" not in body
-    assert "Where to go next" not in body
+    assert 'href="/"' not in body
 
 
 def test_error_page_uses_the_layout_and_offers_pages(client: FlaskClient) -> None:
@@ -121,12 +104,13 @@ def test_error_page_uses_the_layout_and_offers_pages(client: FlaskClient) -> Non
     assert body.startswith(DOCTYPE)
     assert "<title>Not Found (404) - PennyTrack</title>" in body
     assert "Where to go next" in body
+    assert '<li><a href="/expenses">Expenses</a></li>' in body
     assert 'class="skip-link"' in body
 
 
 def test_every_address_in_the_page_is_local(client: FlaskClient) -> None:
     body = client.get("/expenses").get_data(as_text=True)
-    for marker in ('href="', 'src="'):
+    for marker in ('href="', 'src="', 'action="'):
         for part in body.split(marker)[1:]:
             assert part.startswith(("/", "#")), part[:40]
 
@@ -169,10 +153,8 @@ def test_layout_links_every_stylesheet_and_the_script(client: FlaskClient) -> No
     ],
 )
 def test_flashed_messages_show_as_banners(
-    tmp_path: Path, category: str, role: str, css_class: str
+    app: Flask, category: str, role: str, css_class: str
 ) -> None:
-    app = build_app(tmp_path, "expenses")
-
     @app.get("/flash")
     def flash_then_render() -> str:
         flash("<b>Expense EXP-0007 added</b>", category)
@@ -190,66 +172,84 @@ def render_component(app: Flask, source: str, **values: object) -> str:
         return render_template_string(source, **values)
 
 
-def test_empty_state_shows_the_message_and_action(tmp_path: Path) -> None:
+def test_empty_state_shows_the_message_and_action(app: Flask) -> None:
     source = (
         '{% from "components.html" import empty_state %}'
         "{{ empty_state(message, url, label) }}"
     )
     html = render_component(
-        build_app(tmp_path),
-        source,
-        message="No expenses yet.",
-        url="/expenses/new",
-        label="Add expense",
+        app, source, message="No expenses yet.", url="/expenses/new", label="Add"
     )
     assert "<p>No expenses yet.</p>" in html
     assert '<a class="button button-secondary" href="/expenses/new">' in html
 
 
-def test_empty_state_without_an_action_has_no_button(tmp_path: Path) -> None:
+def test_empty_state_without_an_action_has_no_button(app: Flask) -> None:
     source = (
         '{% from "components.html" import empty_state %}{{ empty_state("Nothing.") }}'
     )
-    html = render_component(build_app(tmp_path), source)
+    html = render_component(app, source)
     assert "<p>Nothing.</p>" in html
     assert "<a " not in html
 
 
-def test_error_summary_links_each_problem_to_its_field(tmp_path: Path) -> None:
+def test_error_summary_links_each_problem_to_its_field(app: Flask) -> None:
     source = (
         '{% from "components.html" import error_summary %}{{ error_summary(errors) }}'
     )
     errors = [("amount", "Enter an amount."), ("date", "Enter a <date>.")]
-    html = render_component(build_app(tmp_path), source, errors=errors)
+    html = render_component(app, source, errors=errors)
     assert 'role="alert"' in html
     assert "data-error-summary" in html
     assert '<a href="#amount">Enter an amount.</a>' in html
     assert '<a href="#date">Enter a &lt;date&gt;.</a>' in html
 
 
-def test_error_summary_is_empty_without_errors(tmp_path: Path) -> None:
+def test_error_summary_is_empty_without_errors(app: Flask) -> None:
     source = '{% from "components.html" import error_summary %}{{ error_summary([]) }}'
-    assert render_component(build_app(tmp_path), source).strip() == ""
+    assert render_component(app, source).strip() == ""
 
 
-def test_scroll_table_is_a_labelled_focusable_region(tmp_path: Path) -> None:
+FIELD = """{% from "components.html" import field %}
+{% call(described_by) field("amount", "Amount", error, hint) %}
+<input id="amount" aria-describedby="{{ described_by }}">
+{% endcall %}"""
+
+
+def test_field_links_its_label_hint_and_error(app: Flask) -> None:
+    html = render_component(app, FIELD, error="Enter an amount.", hint="Like 12.50")
+    assert '<div class="field field-invalid">' in html
+    assert '<label class="label" for="amount">Amount</label>' in html
+    assert '<span class="hint" id="amount-hint">Like 12.50</span>' in html
+    assert 'id="amount-error"' in html
+    assert 'aria-describedby="amount-hint amount-error"' in html
+
+
+def test_field_without_hint_or_error_describes_nothing(app: Flask) -> None:
+    html = render_component(app, FIELD, error=None, hint=None)
+    assert '<div class="field">' in html
+    assert 'aria-describedby=""' in html
+    assert "field-error" not in html
+
+
+def test_scroll_table_is_a_labelled_focusable_region(app: Flask) -> None:
     source = (
         '{% from "components.html" import scroll_table %}'
         '{% call scroll_table("Expenses") %}<table></table>{% endcall %}'
     )
-    html = render_component(build_app(tmp_path), source)
+    html = render_component(app, source)
     assert 'role="region" aria-label="Expenses" tabindex="0"' in html
     assert "<table></table>" in html
 
 
 @pytest.mark.parametrize("name", ["tick", "warning", "cross"])
-def test_icons_are_hidden_from_screen_readers(tmp_path: Path, name: str) -> None:
+def test_icons_are_hidden_from_screen_readers(app: Flask, name: str) -> None:
     source = '{% from "components.html" import icon %}{{ icon(name) }}'
-    html = render_component(build_app(tmp_path), source, name=name)
+    html = render_component(app, source, name=name)
     assert 'aria-hidden="true" focusable="false"' in html
     assert "<path" in html or "<circle" in html
 
 
-def test_layout_never_opens_the_database(tmp_path: Path) -> None:
-    build_app(tmp_path, "expenses").test_client().get("/expenses")
+def test_error_pages_never_open_the_database(client: FlaskClient, tmp_path) -> None:
+    client.get("/no-such-page")
     assert not (tmp_path / "test.db").exists()

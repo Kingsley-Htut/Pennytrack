@@ -234,7 +234,7 @@
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .table thead th {
@@ -282,4 +282,95 @@
 
 .link-list li {
   margin-bottom: var(--space-2);
+}
+
+/* Search and filter form above a table. */
+.filters {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.filter-grid .field {
+  margin-bottom: var(--space-4);
+}
+
+.filters .form-actions {
+  margin-bottom: var(--space-3);
+}
+
+.empty-state-actions {
+  justify-content: center;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.row-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.row-actions a + a {
+  margin-left: var(--space-3);
+}
+
+/* Paging under a table. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pager-status {
+  margin: 0;
+}
+
+.pager-links {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pager-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+/* Label and value pairs, such as the expense on the delete page. */
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  max-width: var(--size-form);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
