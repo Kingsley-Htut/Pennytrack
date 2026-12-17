@@ -83,3 +83,8 @@ server. Each test builds its own app on a database in pytest's `tmp_path`, so
 no test touches `~/.pennytrack`. The tests add a few test-only routes to the
 app to check that each kind of error becomes the right status code and format,
 and that user text in error pages is escaped.
+
+`tests/test_web_api.py` covers the expenses and categories API through the
+test client, including the CSRF token, invalid input, paging, search, filters
+and sorting. It stores synthetic expenses directly in the temporary database.
+`tests/test_web_paging.py` covers the paging helper on its own.

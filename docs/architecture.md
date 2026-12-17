@@ -375,3 +375,14 @@ API errors have this shape:
 `GET /api/health` answers `{"status": "ok"}` when the app can read its
 database, and a 503 error otherwise. Like the menu, it creates a missing
 database on first use.
+
+## JSON API (built in Step 19)
+
+The API is documented for its users in `docs/api.md` (ADR 0014). Inside the
+web layer:
+
+| Module | Job |
+| --- | --- |
+| `web/api.py` | Thin routes for health, the CSRF token, expenses and categories. |
+| `web/schemas.py` | Turns JSON into PennyTrack types and back, using `validation.py` for every check. |
+| `web/paging.py` | Splits a list into pages of 25. Also used by the expenses page in Step 22. |
