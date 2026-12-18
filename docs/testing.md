@@ -154,7 +154,7 @@ all data is synthetic.
 | `tests/test_journey_budgets.py` | Budgets set through the forms and the API follow every added, edited and deleted expense: OK, Approaching at exactly 80% and at exactly 100%, Exceeded, and back. A later change leaves earlier months alone, and a new category can have a budget before any spending |
 | `tests/test_journey_everyday.py` | A category, an expense, an edit, a currency symbol and a delete through the forms. Forms and API changes without a valid token are refused and change nothing. A form opened before a restart asks for a reload |
 | `tests/test_journey_awkward_data.py` | Every page with HTML-like text, quotes, accents, formula text, the largest amount, two pages of expenses and a currency symbol that looks like a tag: each page opens, shows user text escaped and has one main heading |
-| `tests/test_journey_real_server.py` | The real `pennytrack serve` in its own process, used over HTTP with cookies: a script and a form both save, a change without a token is refused, Ctrl+C stops it, and the data is in the database. macOS and Linux only |
+| `tests/test_journey_real_server.py` | The real `pennytrack serve` in its own process, used over HTTP with cookies: a script and a form both save, a change without a token and a request sent to another website's name are both refused, the cookie is named after the port, Ctrl+C stops it, and the data is in the database. macOS and Linux only |
 
 `tests/helpers.py` holds the tools the journeys share. To run only the
 journeys:

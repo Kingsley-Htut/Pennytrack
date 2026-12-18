@@ -15,6 +15,7 @@ from pennytrack.web.errors import register_error_handlers
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
 from pennytrack.web.pages import pages
+from pennytrack.web.security import register_host_check
 
 csrf = CSRFProtect()
 
@@ -48,6 +49,9 @@ def create_app(
     )
     if config is not None:
         app.config.update(config)
+    # Before CSRFProtect, so a request from another website's address is
+    # refused before any other check runs (ADR 0021).
+    register_host_check(app)
     csrf.init_app(app)
     # Previewed imports live in memory for the life of the app (ADR 0017).
     app.extensions[EXTENSION_KEY] = ImportDrafts()

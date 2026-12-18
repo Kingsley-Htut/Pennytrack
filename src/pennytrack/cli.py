@@ -689,6 +689,7 @@ def run_serve(db_file: Path | None, port: int) -> int:
     # Imported here so that the menu and the other commands start without
     # loading Flask and Waitress.
     from pennytrack.web import create_app
+    from pennytrack.web.security import session_cookie_name
     from pennytrack.web.server import (
         HOST,
         PortInUseError,
@@ -706,8 +707,11 @@ def run_serve(db_file: Path | None, port: int) -> int:
     except StorageError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    # Browsers share cookies between ports, so each port gets its own cookie
+    # and two PennyTracks never reject each other's forms (ADR 0021).
+    app = create_app(db_path, {"SESSION_COOKIE_NAME": session_cookie_name(port)})
     try:
-        server = open_server(create_app(db_path), port)
+        server = open_server(app, port)
     except PortInUseError:
         other = port - 1 if port == _PORTS.stop - 1 else port + 1
         print(

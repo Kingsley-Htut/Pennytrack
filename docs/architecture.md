@@ -433,3 +433,15 @@ Starting goes in this order: check the database path, open the database once
 (creating and upgrading it if needed), build the app with `create_app()`,
 take the port, print the address, then serve. A step that fails stops with a
 message and exit code 1, before anything is served.
+
+## Protection against other websites (built in Step 28)
+
+Only this computer can connect to the web app, but a website open in the
+browser runs on this computer too. CSRF tokens already stop it from changing
+data (ADR 0013, ADR 0014). `web/security.py` adds two more protections
+(ADR 0021).
+
+| Protection | How |
+| --- | --- |
+| Host check | Runs before every other check. A request whose Host header is not `127.0.0.1` or `localhost`, with any port, gets a 400 "Wrong address" error and never reaches the CSRF check, a route or the database. This stops DNS rebinding, where a website makes its own name point at 127.0.0.1. |
+| One cookie name per port | `pennytrack serve` names the session cookie `pennytrack_<port>`. Browsers share cookies between ports, so two PennyTracks on different ports would otherwise reject each other's forms. |

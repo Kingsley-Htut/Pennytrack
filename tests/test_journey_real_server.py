@@ -4,8 +4,10 @@ The other journeys use Flask's test client, which calls the app directly.
 This one starts the real command in its own process, as in Terminal, and
 talks to it over real HTTP with cookies, as a browser does: through
 Waitress, its threads and the session cookie that carries the CSRF token
-(ADR 0013, ADR 0019, ADR 0020). It stops the server with SIGINT, as Ctrl+C
-does, and then reads the database file. macOS and Linux only.
+(ADR 0013, ADR 0019, ADR 0020). It also checks that a request sent to another
+website's name is refused through the real server (ADR 0021). It stops the
+server with SIGINT, as Ctrl+C does, and then reads the database file. macOS
+and Linux only.
 """
 
 import json
@@ -66,9 +68,10 @@ def test_the_real_server_saves_what_a_browser_sends(tmp_path: Path) -> None:
         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
     # Keeps cookies like a browser, and ignores any proxy set on the computer.
+    cookies = CookieJar()
     browser = urllib.request.build_opener(
         urllib.request.ProxyHandler({}),
-        urllib.request.HTTPCookieProcessor(CookieJar()),
+        urllib.request.HTTPCookieProcessor(cookies),
     )
     address = f"http://{HOST}:{port}"
 
@@ -122,6 +125,16 @@ def test_the_real_server_saves_what_a_browser_sends(tmp_path: Path) -> None:
         refused_status = error.value.code
         error.value.close()
 
+        # A page from another website after DNS rebinding is refused, even
+        # though it reaches the right port (ADR 0021).
+        rebound = urllib.request.Request(
+            f"{address}/api/export", headers={"Host": f"evil.example:{port}"}
+        )
+        with pytest.raises(urllib.error.HTTPError) as error:
+            browser.open(rebound, timeout=5)
+        rebound_reply = (error.value.code, json.load(error.value))
+        error.value.close()
+
         exported = read("/api/export")
         process.send_signal(signal.SIGINT)
         out, err = process.communicate(timeout=20)
@@ -136,6 +149,9 @@ def test_the_real_server_saves_what_a_browser_sends(tmp_path: Path) -> None:
     assert "Expense EXP-0002 added." in landed[1]
     assert "Weekly groceries" in landed[1]
     assert refused_status == 400
+    assert rebound_reply[0] == 400
+    assert rebound_reply[1]["error"]["title"] == "Wrong address"
+    assert [cookie.name for cookie in cookies] == [f"pennytrack_{port}"]
     assert exported.splitlines()[1:] == [
         "EXP-0001,2026-12-15,45.90,Food,Weekly groceries",
         "EXP-0002,2026-12-16,4.50,Food,Coffee",

@@ -173,6 +173,13 @@ def test_the_app_is_built_for_the_chosen_database(
     assert opened[0].app.config["DATABASE_PATH"] == database
 
 
+def test_the_session_cookie_is_named_after_the_port(
+    tmp_path: Path, opened: list[FakeServer]
+) -> None:
+    main(["serve", "--db-file", str(tmp_path / "web.db"), "--port", "8766"])
+    assert opened[0].app.config["SESSION_COOKIE_NAME"] == "pennytrack_8766"
+
+
 def test_a_relative_database_path_is_shown_in_full(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -67,6 +67,11 @@ in both. The web app listens only on 127.0.0.1, which means other computers
 cannot reach it. It has no login: anyone using your computer account can open
 it while it runs.
 
+The web app only answers addresses that start with `http://127.0.0.1:` or
+`http://localhost:`. This stops other websites you have open from reading your
+data. Each port has its own session, so two web apps on different ports can be
+used side by side.
+
 If you restart PennyTrack while a page is open, the next form you send asks
 you to reload the page. Reload it and try again.
 
@@ -195,4 +200,5 @@ does not make backups for you.
 | `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
 | `Error: --data-file only applies to the menu` | With `serve`, name the database with `--db-file`, as the message shows. |
 | `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
+| `Wrong address` in the browser | Open the address that `pennytrack serve` printed, such as `http://127.0.0.1:8765/`. PennyTrack only answers 127.0.0.1 and localhost. |
 | `command not found: pennytrack` | Activate the virtual environment, or run `python -m pip install -e .` once in the project folder. `python -m pennytrack` works either way. |
