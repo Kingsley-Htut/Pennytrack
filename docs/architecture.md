@@ -449,3 +449,16 @@ data (ADR 0013, ADR 0014). `web/security.py` adds two more protections
 
 The tab icon, `static/favicon.ico`, is linked from every page and also served
 at `/favicon.ico`, the address browsers try by default.
+
+## Database problems (built in Step 28)
+
+`database_errors.py` turns SQLite's errors into plain messages: busy, damaged,
+read-only, disk full, cannot open and disk error (ADR 0023). They are all
+`StorageError`, so the menu prints them and the web app answers 503.
+
+| Case | What happens |
+| --- | --- |
+| Damaged file | The menu and `pennytrack serve` run `SqliteExpenseRepository.check()` (`PRAGMA quick_check`) before they start, and stop with a message if it fails. The file is not changed. |
+| Locked by another program | Each open waits up to `migrations.BUSY_TIMEOUT_SECONDS` (5 seconds), then reports that the database is busy. |
+| Read-only file or folder | Reading works. A change is refused with a message, and nothing is saved. |
+| Missing after the start | The menu and `serve` may create the database when they start. After that they open it with `create=False` (`mode=rw`), so a file or folder that disappears is reported, never replaced by an empty database. |

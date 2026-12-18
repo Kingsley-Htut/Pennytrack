@@ -14,8 +14,14 @@ import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
+from pennytrack.database_errors import database_error, missing_database
 from pennytrack.repository import StorageError
+
+# How long to wait for another program's lock on the database before giving
+# up with a "busy" message. This is also sqlite3's own default.
+BUSY_TIMEOUT_SECONDS = 5.0
 
 
 class MigrationError(StorageError):
@@ -120,26 +126,53 @@ MIGRATIONS: tuple[Migration, ...] = (
 
 
 def open_database(
-    path: Path | str, migrations: Sequence[Migration] = MIGRATIONS
+    path: Path | str,
+    migrations: Sequence[Migration] = MIGRATIONS,
+    *,
+    create: bool = True,
 ) -> sqlite3.Connection:
-    """Open the database at path, creating and upgrading it as needed.
+    """Open the database at path, upgrading it as needed.
+
+    A missing database, and its folder, are created only when ``create`` is
+    True. With False, a missing file raises DatabaseMissingError and nothing
+    is created, so a database that disappears while PennyTrack runs is
+    reported instead of silently replaced by an empty one (ADR 0023).
 
     Returns a connection in autocommit mode (callers use explicit BEGIN and
-    COMMIT) with foreign keys switched on. Raises StorageError if the file
-    cannot be opened, and MigrationError (or DatabaseTooNewError) if it cannot
-    be safely brought up to date. In every failure case the database is left
-    exactly as it was found.
+    COMMIT) with foreign keys switched on. Raises StorageError (with a plain
+    message from database_errors) if the file cannot be opened or read, and
+    MigrationError (or DatabaseTooNewError) if it cannot be safely brought up
+    to date. In every failure case the database is left exactly as it was
+    found.
     """
     _check_sequence(migrations)
     db_path = Path(path)
+    if not create and not db_path.is_file():
+        raise missing_database(db_path)
     try:
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(db_path, isolation_level=None)
-    except (OSError, sqlite3.Error) as exc:
+        if create:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            target = str(db_path)
+        else:
+            # mode=rw opens an existing file and never creates one, even if
+            # the file disappears between the check above and this line.
+            target = f"file:{quote(str(db_path.absolute()))}?mode=rw"
+        connection = sqlite3.connect(
+            target,
+            isolation_level=None,
+            timeout=BUSY_TIMEOUT_SECONDS,
+            uri=not create,
+        )
+    except OSError as exc:
         raise StorageError(f"Cannot open database {db_path}: {exc}") from exc
+    except sqlite3.Error as exc:
+        raise database_error(db_path, exc) from exc
     try:
         _upgrade(connection, db_path, migrations)
         connection.execute("PRAGMA foreign_keys = ON")
+    except sqlite3.Error as exc:
+        connection.close()
+        raise database_error(db_path, exc) from exc
     except BaseException:
         connection.close()
         raise
@@ -182,8 +215,8 @@ def _upgrade(
 def _read_version(connection: sqlite3.Connection, db_path: Path) -> int:
     try:
         row = connection.execute("PRAGMA user_version").fetchone()
-    except sqlite3.DatabaseError as exc:
-        raise StorageError(f"Cannot read database {db_path}: {exc}") from exc
+    except sqlite3.Error as exc:
+        raise database_error(db_path, exc) from exc
     return int(row[0])
 
 

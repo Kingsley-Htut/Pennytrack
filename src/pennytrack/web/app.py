@@ -46,6 +46,10 @@ def create_app(
         MAX_CONTENT_LENGTH=MAX_IMPORT_BYTES + _UPLOAD_OVERHEAD,
         # The clock is configuration, so tests can fix "today" (NFR-10).
         TODAY=datetime.date.today,
+        # A missing database is created on first use, as in the menu.
+        # "pennytrack serve" switches this off once it has made the database,
+        # so one that disappears later is reported, not replaced (ADR 0023).
+        CREATE_MISSING_DATABASE=True,
     )
     if config is not None:
         app.config.update(config)

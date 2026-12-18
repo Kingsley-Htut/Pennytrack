@@ -19,6 +19,10 @@ follow [Semantic Versioning](https://semver.org/).
   dashboard with charts, expenses (search, filter, sort, add, edit and
   delete), budgets with alerts, reports, CSV import with a preview, CSV
   export, categories, and settings with a currency symbol for display.
+- Plain messages when the database is damaged, busy, read-only or missing.
+  The menu and `pennytrack serve` check the database for damage when they
+  start, and a database that disappears while PennyTrack runs is reported,
+  never replaced by an empty one.
 - A JSON API under `/api/` that offers what the pages do. See
   [docs/api.md](docs/api.md).
 - `pennytrack import-csv FILE` previews a CSV import. `--apply` saves it,

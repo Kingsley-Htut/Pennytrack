@@ -31,9 +31,15 @@ def today() -> datetime.date:
 
 
 def repository() -> SqliteExpenseRepository:
-    """Return this request's repository, opening it on first use."""
+    """Return this request's repository, opening it on first use.
+
+    Under "pennytrack serve", CREATE_MISSING_DATABASE is False: the database
+    was made before the server started, so a missing one is reported and
+    never replaced by an empty one (ADR 0023).
+    """
     if "repository" not in g:
-        g.repository = SqliteExpenseRepository(database_path())
+        create = current_app.config["CREATE_MISSING_DATABASE"]
+        g.repository = SqliteExpenseRepository(database_path(), create=create)
     return g.repository
 
 
