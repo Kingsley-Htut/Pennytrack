@@ -1,4 +1,4 @@
-"""Tests for the protection against other websites (ADR 0021)."""
+"""Tests for the protection against other websites (ADR 0021, ADR 0022)."""
 
 from collections.abc import Iterable
 from pathlib import Path
@@ -10,6 +10,8 @@ from helpers import build_app, form_token, stored, text
 from werkzeug.test import Client
 
 from pennytrack.web.security import (
+    CONTENT_SECURITY_POLICY,
+    SECURITY_HEADERS,
     WRONG_ADDRESS_MESSAGE,
     is_allowed_host,
     session_cookie_name,
@@ -195,3 +197,63 @@ def test_two_servers_side_by_side_keep_their_forms_working(
     ]
     for name in ("pennytrack_8765", "pennytrack_8766"):
         assert browser.get_cookie(name, domain="127.0.0.1") is not None
+
+
+# --- Security headers on every response ---
+
+
+def header_app(tmp_path: Path) -> Flask:
+    """The app, with one extra address that fails the way a bug would."""
+    app = build_app(tmp_path / "test.db", PROPAGATE_EXCEPTIONS=False)
+
+    def broken() -> str:
+        raise RuntimeError("a bug")
+
+    app.add_url_rule("/broken", "broken", broken)
+    return app
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "host", "status"),
+    [
+        ("get", "/", "localhost", 200),
+        ("get", "/expenses/new", "localhost", 200),
+        ("get", "/api/health", "localhost", 200),
+        ("get", "/api/export", "localhost", 200),
+        ("get", "/static/css/base.css", "localhost", 200),
+        ("get", "/static/js/app.js", "localhost", 200),
+        ("get", "/favicon.ico", "localhost", 200),
+        ("post", "/expenses/new", "localhost", 400),
+        ("get", "/expenses", "evil.example:8765", 400),
+        ("get", "/no-such-page", "localhost", 404),
+        ("post", "/", "localhost", 405),
+        ("get", "/broken", "localhost", 500),
+    ],
+)
+def test_every_kind_of_response_carries_the_security_headers(
+    tmp_path: Path, method: str, path: str, host: str, status: int
+) -> None:
+    client = header_app(tmp_path).test_client()
+    response = getattr(client, method)(path, headers={"Host": host})
+    assert response.status_code == status
+    for name, value in SECURITY_HEADERS.items():
+        assert response.headers[name] == value
+
+
+def test_the_content_security_policy_allows_only_pennytrack_itself() -> None:
+    assert CONTENT_SECURITY_POLICY == (
+        "default-src 'none'; script-src 'self'; style-src 'self'; "
+        "img-src 'self'; form-action 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'"
+    )
+
+
+def test_the_other_headers_have_their_strict_values() -> None:
+    assert SECURITY_HEADERS == {
+        "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Resource-Policy": "same-origin",
+    }

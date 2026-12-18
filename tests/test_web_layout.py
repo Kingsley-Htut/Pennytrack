@@ -257,3 +257,19 @@ def test_icons_are_hidden_from_screen_readers(app: Flask, name: str) -> None:
 def test_error_pages_never_open_the_database(client: FlaskClient, tmp_path) -> None:
     client.get("/no-such-page")
     assert not (tmp_path / "test.db").exists()
+
+
+def test_every_page_links_the_tab_icon(client: FlaskClient) -> None:
+    html = client.get("/expenses").get_data(as_text=True)
+    assert '<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">' in html
+
+
+def test_the_tab_icon_is_served_where_browsers_look(client: FlaskClient) -> None:
+    response = client.get("/favicon.ico")
+    icon = response.get_data()
+    assert response.status_code == 200
+    assert response.mimetype.startswith("image/")
+    # An ICO file holding three PNG images: 16, 32 and 48 pixels.
+    assert icon[:6] == bytes([0, 0, 1, 0, 3, 0])
+    assert icon.count(b"\x89PNG") == 3
+    assert [icon[6 + 16 * n] for n in range(3)] == [16, 32, 48]

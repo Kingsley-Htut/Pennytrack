@@ -14,11 +14,15 @@ another website cannot read (ADR 0013, ADR 0014). This module adds two checks:
 - One session cookie name per port. Browsers share cookies between all the
   ports of an address, so two PennyTracks on different ports would replace
   each other's cookie and reject each other's forms.
+
+It also adds security headers to every response (ADR 0022). They tell the
+browser to load and send nothing outside PennyTrack, and never to show
+PennyTrack inside another website's page.
 """
 
 import re
 
-from flask import Flask, request
+from flask import Flask, Response, request
 from flask.typing import ResponseReturnValue
 
 from pennytrack.web.errors import error_response
@@ -28,6 +32,33 @@ from pennytrack.web.errors import error_response
 _ALLOWED_HOST = re.compile(
     r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", re.ASCII | re.IGNORECASE
 )
+
+# Every directive is listed, so "default-src 'none'" blocks anything new
+# until it is allowed here on purpose. PennyTrack has no inline scripts or
+# styles (tests/test_design_tokens.py), so 'self' is all it needs.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'none'",
+    ]
+)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    # Use the declared file type, never a guess from the content.
+    "X-Content-Type-Options": "nosniff",
+    # frame-ancestors above does this for current browsers; older ones need it.
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    # Other websites cannot keep a handle on a PennyTrack window ...
+    "Cross-Origin-Opener-Policy": "same-origin",
+    # ... or load PennyTrack's pages and files into their own.
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
 
 WRONG_ADDRESS_MESSAGE = (
     "PennyTrack only answers requests sent to 127.0.0.1 or localhost. Use the "
@@ -56,6 +87,21 @@ def register_host_check(app: Flask) -> None:
     request then never reaches the CSRF check, a page or the database.
     """
     app.before_request(refuse_other_hosts)
+
+
+def add_security_headers(response: Response) -> Response:
+    """Add PennyTrack's security headers to ``response``."""
+    response.headers.update(SECURITY_HEADERS)
+    return response
+
+
+def register_security_headers(app: Flask) -> None:
+    """Add the security headers to every response of ``app``.
+
+    After-request functions also run for error pages, refused requests and
+    static files, so every response gets the headers.
+    """
+    app.after_request(add_security_headers)
 
 
 def session_cookie_name(port: int) -> str:

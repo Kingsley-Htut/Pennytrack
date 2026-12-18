@@ -445,3 +445,7 @@ data (ADR 0013, ADR 0014). `web/security.py` adds two more protections
 | --- | --- |
 | Host check | Runs before every other check. A request whose Host header is not `127.0.0.1` or `localhost`, with any port, gets a 400 "Wrong address" error and never reaches the CSRF check, a route or the database. This stops DNS rebinding, where a website makes its own name point at 127.0.0.1. |
 | One cookie name per port | `pennytrack serve` names the session cookie `pennytrack_<port>`. Browsers share cookies between ports, so two PennyTracks on different ports would otherwise reject each other's forms. |
+| Security headers | Every response, errors and static files included, carries a strict Content Security Policy and five more headers (ADR 0022). The browser then loads scripts, styles and images only from PennyTrack, sends forms only to PennyTrack, and never shows PennyTrack inside another website's frame. |
+
+The tab icon, `static/favicon.ico`, is linked from every page and also served
+at `/favicon.ico`, the address browsers try by default.

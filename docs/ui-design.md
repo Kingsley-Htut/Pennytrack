@@ -369,9 +369,12 @@ is why it is not the default.
 | `static/js/app.js` | Small enhancements only (section 6.9) |
 
 No inline `style` attributes and no inline scripts anywhere, so the Step 28
-Content-Security-Policy limited to `'self'` can be strict. SVG charts use
-CSS classes (for example `series-1`), not style attributes, so they follow
-the theme automatically.
+Content-Security-Policy limited to `'self'` can be strict (ADR 0022). SVG
+charts use CSS classes (for example `series-1`), not style attributes, so they
+follow the theme automatically.
+
+The tab icon, `static/favicon.ico`, is a white coin on an accent-coloured
+rounded square, at 16, 32 and 48 pixels. It reads on light and dark tab bars.
 
 Built in Step 21: the four files above, plus the templates `base.html`
 (the shared layout), `components.html` (macros for icons, banners, the

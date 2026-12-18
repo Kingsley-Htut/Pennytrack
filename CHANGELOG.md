@@ -13,10 +13,10 @@ follow [Semantic Versioning](https://semver.org/).
 - A local web app, started with `pennytrack serve`, at
   http://127.0.0.1:8765/. Only your computer can reach it, and there is no
   login. It only answers requests sent to 127.0.0.1 or localhost, so other
-  websites cannot read it through DNS rebinding. `--db-file` chooses the
-  database and `--port` the port. Two web apps can run side by side on
-  different ports. The pages
-  are a dashboard with charts, expenses (search, filter, sort, add, edit and
+  websites cannot read it through DNS rebinding, and its pages carry a strict
+  Content Security Policy. `--db-file` chooses the database and `--port` the
+  port. Two web apps can run side by side on different ports. The pages are a
+  dashboard with charts, expenses (search, filter, sort, add, edit and
   delete), budgets with alerts, reports, CSV import with a preview, CSV
   export, categories, and settings with a currency symbol for display.
 - A JSON API under `/api/` that offers what the pages do. See

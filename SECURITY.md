@@ -38,6 +38,10 @@ browser away from the web app.
 - The web app only answers requests sent to 127.0.0.1 or localhost. A request
   with any other name is refused, which stops other websites from reading
   your data through DNS rebinding (ADR 0021).
+- Every response carries a strict Content Security Policy and other security
+  headers (ADR 0022). The browser loads scripts, styles and images only from
+  PennyTrack, sends forms only to PennyTrack, and never shows PennyTrack
+  inside another website's page.
 - Each port has its own session cookie, named `pennytrack_<port>`. It holds
   only the CSRF token and any message for the next page, and it is signed with
   a key that changes every time the web app starts.
