@@ -10,11 +10,13 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
+import pennytrack
 from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 
 TODAY = date(2026, 12, 17)
+STATIC = Path(pennytrack.__file__).parent / "static"
 SAMPLE = (
     ("2026-11-03", "12.50", "Food", "Lunch at work"),
     ("2026-11-20", "80.00", "Transport", "Train pass"),
@@ -72,7 +74,7 @@ def text(response) -> str:
 
 def row_ids(body: str) -> list[str]:
     """Return the expense IDs in table order."""
-    return re.findall(r'<th scope="row">(EXP-[0-9]+)</th>', body)
+    return re.findall(r'<th scope="row" class="nowrap">(EXP-[0-9]+)</th>', body)
 
 
 # The list ----------------------------------------------------------------
@@ -434,3 +436,14 @@ def test_get_requests_never_change_data(client, database) -> None:
     for path in ("/expenses", "/expenses/EXP-0001/edit", "/expenses/EXP-0001/delete"):
         client.get(path)
     assert len(stored(database)) == 4
+
+
+def test_ids_dates_and_amounts_stay_on_one_line(client, database) -> None:
+    seed(database, SAMPLE[:1])
+    body = text(client.get("/expenses"))
+    assert '<th scope="row" class="nowrap">EXP-0001</th>' in body
+    assert '<td class="nowrap">2026-11-03</td>' in body
+    css = (STATIC / "css" / "components.css").read_text(encoding="utf-8")
+    for rule in (".table .amount {", ".table .nowrap {"):
+        block = css.split(rule, 1)[1].split("}", 1)[0]
+        assert "white-space: nowrap;" in block

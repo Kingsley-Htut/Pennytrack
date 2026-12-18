@@ -104,8 +104,8 @@
   <tbody>
     {% for expense in page.items %}
     <tr>
-      <th scope="row">{{ expense.id }}</th>
-      <td>{{ expense.date.isoformat() }}</td>
+      <th scope="row" class="nowrap">{{ expense.id }}</th>
+      <td class="nowrap">{{ expense.date.isoformat() }}</td>
       <td>{{ expense.description }}</td>
       <td>{{ expense.category }}</td>
       <td class="amount">{{ expense.amount|amount }}</td>
