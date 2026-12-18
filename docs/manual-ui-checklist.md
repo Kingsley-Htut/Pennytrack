@@ -36,8 +36,18 @@ python scripts/make_demo_database.py
 
 The database is `/tmp/pennytrack-demo.db`: 98 made-up expenses over seven
 months, dated up to today. If the script says the file already exists, an
-earlier run left it there. `rm /tmp/pennytrack-demo.db` removes only that
-demo file; then run the script again.
+earlier run of the script left it there, or an earlier try of the web app
+with `--db-file /tmp/pennytrack-demo.db` made an empty one. To see which,
+look without changing anything:
+
+```bash
+sqlite3 -readonly /tmp/pennytrack-demo.db "SELECT COUNT(1) FROM expenses;"
+```
+
+98 means it is the demo data, and you can use it as it is. Any other number
+means it is a leftover: `rm /tmp/pennytrack-demo.db` removes only that file,
+then run the script again. On a Mac, `/tmp` is a shortcut to `/private/tmp`,
+so messages may show either name for the same file.
 
 ### Start the app
 
@@ -99,6 +109,8 @@ On every page, in every view:
 - [ ] The navigation marks the current page and is usable at 320 pixels.
 - [ ] Buttons and links are large enough to tap at 320 pixels.
 - [ ] Nothing moves or flashes.
+- [ ] The browser tab shows PennyTrack's icon, a white coin on a teal
+      square, in light and in dark mode.
 
 On the Dashboard:
 
@@ -175,6 +187,9 @@ Check at least Expenses and Budgets, and every page if there is time:
       `--port 8766`.
 - [ ] Opening a Delete expense page or the Stop budget form and then leaving
       without confirming changes nothing.
+- [ ] Two apps side by side: open Add expense on 8765, then open any page of
+      the empty app on 8766 in another tab. Back on 8765, send the form: the
+      expense is saved, with no "This form has expired" message.
 
 ## 6. Import and export
 
@@ -210,6 +225,10 @@ printf 'date,amount,category,description\n2026-12-01,abc,Food,Bad amount\n' > /t
       same, because nothing comes from the internet.
 - [ ] Safari: Develop > Show Web Inspector > Network, then reload. Every
       request goes to `127.0.0.1`.
+- [ ] Safari's Web Inspector > Console and Chrome's Developer Tools >
+      Console, with each page open in turn: no message starts with
+      "Refused to". Such a message means the Content Security Policy
+      (ADR 0022) blocked something the page needs.
 
 ## 8. Currency symbol
 
