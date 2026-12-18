@@ -252,8 +252,9 @@ rm -f /tmp/pennytrack-demo.db /tmp/pennytrack-empty.db /tmp/pennytrack-bad.csv
 
 ## Run log
 
-One row per run, newest last. The first full run is planned for the Step 28
+One row per run, newest last. The first full run was part of the Step 28
 security, accessibility and hardening pass.
 
 | Date | Commit | Browsers | Result | Problems found |
 |---|---|---|---|---|
+| 2026-12-19 | `4b37aff` | Safari 26.3.1 and Chrome 159 on macOS 26.3.1 | Passed: every section, by the project owner and team | None. VoiceOver read the success message by itself after a change. |
