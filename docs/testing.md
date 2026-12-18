@@ -60,6 +60,9 @@ All test data is synthetic. No real financial data is used anywhere.
   between Windows, macOS and Linux. CI runs on Linux only.
 - There are no performance tests. The design assumes thousands of records at
   most.
+- There is no browser automation (ADR 0020). How pages look in each browser,
+  keyboard and screen reader use, and the small JavaScript extras in `app.js`
+  are checked by hand.
 
 ## Hardening tests
 
@@ -122,7 +125,8 @@ chart, escaping of user text, and that a GET request never changes data.
 | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
 
 What a test cannot see, such as how a page looks or how a screen reader reads
-it, goes on the manual checklist (Step 27).
+it, goes on the manual UI checklist, `docs/manual-ui-checklist.md`
+(ADR 0020).
 
 ## Server tests
 
@@ -133,3 +137,47 @@ stand-in for Waitress, so no port is opened. One test runs the real command
 in its own process on a free port, requests `/api/health` and the dashboard,
 then stops it with SIGINT, as Ctrl+C does. That test runs on macOS and Linux
 only.
+
+## Journey tests
+
+A journey test follows what a person does across several features and checks
+that every part agrees: the menu, the pages, the JSON API, the CSV files and
+the database (ADR 0020). The journeys keep CSRF protection on, as
+`pennytrack serve` does, and send forms the way a browser does: open the
+page, take its token, then post the form. "Today" is fixed at 2026-12-17, and
+all data is synthetic.
+
+| Test file | Journey |
+|---|---|
+| `tests/test_journey_upgrade.py` | A 1.0 user runs `pennytrack migrate-json`. The report, the menu, the pages, the API and the reports match the JSON file, which is unchanged. New IDs continue after the highest one, a second run is refused, and the sample file in `examples/` gives the totals shown in `docs/demo.md` |
+| `tests/test_journey_import_export.py` | `import-csv` without and with `--apply`, then the web app. A preview imported once through the page, with duplicates skipped or included. One bad row changes nothing in the CLI, the page or the API. An export imports into a new database unchanged |
+| `tests/test_journey_budgets.py` | Budgets set through the forms and the API follow every added, edited and deleted expense: OK, Approaching at exactly 80% and at exactly 100%, Exceeded, and back. A later change leaves earlier months alone, and a new category can have a budget before any spending |
+| `tests/test_journey_everyday.py` | A category, an expense, an edit, a currency symbol and a delete through the forms. Forms and API changes without a valid token are refused and change nothing. A form opened before a restart asks for a reload |
+| `tests/test_journey_awkward_data.py` | Every page with HTML-like text, quotes, accents, formula text, the largest amount, two pages of expenses and a currency symbol that looks like a tag: each page opens, shows user text escaped and has one main heading |
+| `tests/test_journey_real_server.py` | The real `pennytrack serve` in its own process, used over HTTP with cookies: a script and a form both save, a change without a token is refused, Ctrl+C stops it, and the data is in the database. macOS and Linux only |
+
+`tests/helpers.py` holds the tools the journeys share. To run only the
+journeys:
+
+```bash
+python -m pytest -k journey
+```
+
+## Demo data and the manual checklist
+
+`scripts/make_demo_database.py` builds a throwaway database of synthetic
+expenses for the manual UI checklist, `docs/manual-ui-checklist.md`. It dates
+the data relative to today and shows every state worth checking by eye:
+budgets that are OK, Approaching and Exceeded, four pages of expenses, more
+categories than a chart shows, and all three kinds of category. It refuses to
+write over an existing file or inside `~/.pennytrack`.
+`tests/test_demo_database.py` checks those states and the refusals, so the
+checklist's data stays right.
+
+```bash
+python scripts/make_demo_database.py
+python scripts/make_demo_database.py /tmp/other-demo.db --today 2026-12-17
+```
+
+The first command writes `/tmp/pennytrack-demo.db`. The second writes
+another file, dated as if today were 17 December 2026.
