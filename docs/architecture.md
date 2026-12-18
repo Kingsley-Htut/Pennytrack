@@ -370,7 +370,7 @@ How errors become responses:
 
 API errors have this shape:
 
-    {"error": {"status": 404, "title": "Not Found", "message": "..."}}
+    {"error": {"status": 404, "title": "Not found", "message": "..."}}
 
 `GET /api/health` answers `{"status": "ok"}` when the app can read its
 database, and a 503 error otherwise. Like the menu, it creates a missing

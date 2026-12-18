@@ -163,9 +163,9 @@ Check at least Expenses and Budgets, and every page if there is time:
       list at the top, a message by each field, and what was typed is kept.
 - [ ] A green success message appears after adding, editing and deleting an
       expense, setting a budget, adding a category and changing a setting.
-- [ ] <http://127.0.0.1:8765/no-such-page> and
-      <http://127.0.0.1:8765/expenses/EXP-9999/edit> show "Not Found" with
-      links under "Where to go next".
+- [ ] <http://127.0.0.1:8765/no-such-page> shows "Page not found" and
+      <http://127.0.0.1:8765/expenses/EXP-9999/edit> shows "Expense not
+      found", each with links under "Where to go next".
 - [ ] Open Add expense. In the server's Terminal tab, press Ctrl+C and start
       it again with the same command. Send the form: the message begins
       "This form has expired or could not be checked." Reload the page, and

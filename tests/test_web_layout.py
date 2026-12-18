@@ -106,7 +106,7 @@ def test_error_page_uses_the_layout_and_offers_pages(client: FlaskClient) -> Non
     body = response.get_data(as_text=True)
     assert response.status_code == 404
     assert body.startswith(DOCTYPE)
-    assert "<title>Not Found (404) - PennyTrack</title>" in body
+    assert "<title>Page not found (404) - PennyTrack</title>" in body
     assert "Where to go next" in body
     assert '<li><a href="/expenses">Expenses</a></li>' in body
     assert 'class="skip-link"' in body

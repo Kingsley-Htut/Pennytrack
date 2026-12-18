@@ -18,7 +18,7 @@ ADR 0018.
 - Unknown, missing and null fields are refused with a message that names them.
 - Errors look like this:
 
-      {"error": {"status": 404, "title": "Not found", "message": "No expense with ID EXP-0099."}}
+      {"error": {"status": 404, "title": "Expense not found", "message": "No expense with ID EXP-0099."}}
 
   400 means invalid input, 404 an unknown expense or address, 405 a method the
   address does not accept, 413 a request that is too large, 503 a database
