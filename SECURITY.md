@@ -2,10 +2,11 @@
 
 ## Scope
 
-PennyTrack is a local, single-user command-line program. It makes no network
-connections, has no accounts or authentication, and has no runtime
-dependencies. Its security properties are therefore about protecting local
-data, not about network exposure.
+PennyTrack is a local, single-user expense tracker: a command-line menu, and a
+web app that runs on your own computer. It never connects to the internet and
+has no accounts or authentication. Its security properties are about
+protecting your local data, and about keeping other websites open in your
+browser away from the web app.
 
 ## What PennyTrack does and does not do
 
@@ -26,6 +27,24 @@ data, not about network exposure.
   treat it as text.
 - **Export cannot overwrite your data.** Only files ending in `.csv` are written,
   and an existing file is replaced only after confirmation.
+
+## The web app
+
+- `pennytrack serve` listens on 127.0.0.1 only, so other computers cannot
+  connect. There is no login: anyone using your computer account can open it
+  while it runs.
+- Forms and the JSON API need a CSRF token, so other websites cannot make
+  changes.
+- The web app only answers requests sent to 127.0.0.1 or localhost. A request
+  with any other name is refused, which stops other websites from reading
+  your data through DNS rebinding (ADR 0021).
+- Every response carries a strict Content Security Policy and other security
+  headers (ADR 0022). The browser loads scripts, styles and images only from
+  PennyTrack, sends forms only to PennyTrack, and never shows PennyTrack
+  inside another website's page.
+- Each port has its own session cookie, named `pennytrack_<port>`. It holds
+  only the CSRF token and any message for the next page, and it is signed with
+  a key that changes every time the web app starts.
 
 ## Repository hygiene
 

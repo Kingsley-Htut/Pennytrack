@@ -1,10 +1,12 @@
 """Tests for the web app skeleton: factory, configuration, errors, health."""
 
+import io
 from pathlib import Path
 
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from werkzeug.exceptions import BadRequest
 
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError
@@ -160,7 +162,7 @@ def test_unknown_page_gives_an_html_404(client: FlaskClient) -> None:
     response = client.get("/no-such-page")
     assert response.status_code == 404
     assert response.mimetype == "text/html"
-    assert "Not Found" in response.get_data(as_text=True)
+    assert "<h1>Page not found</h1>" in response.get_data(as_text=True)
 
 
 def test_wrong_method_gives_405_with_allowed_methods(tmp_path: Path) -> None:
@@ -199,3 +201,88 @@ def test_services_work_on_the_app_database(app: Flask) -> None:
         assert expense_service().list_expenses() == []
         assert budget_service().list_changes() == []
         assert "Food" in category_service().list_categories()
+
+
+# --- Error wording (Step 28d) ---
+
+
+def heading_and_message(response) -> tuple[str, str]:
+    """Return the h1 and the lead paragraph of an HTML error page."""
+    body = response.get_data(as_text=True)
+    heading = body.split("<h1>", 1)[1].split("</h1>", 1)[0]
+    message = body.split('<p class="lead">', 1)[1].split("</p>", 1)[0]
+    return heading, message
+
+
+def test_an_unknown_page_says_page_not_found(client: FlaskClient) -> None:
+    response = client.get("/no-such-page")
+    assert heading_and_message(response) == (
+        "Page not found",
+        "There is no page at this address. Check the address, or choose a page below.",
+    )
+    assert "The requested URL was not found" not in response.get_data(as_text=True)
+
+
+def test_an_unknown_api_address_points_to_the_api_guide(client: FlaskClient) -> None:
+    error = client.get("/api/no-such-thing").get_json()["error"]
+    assert error["title"] == "Not found"
+    assert "docs/api.md" in error["message"]
+
+
+@pytest.mark.parametrize("path", ["/expenses/EXP-0099/edit", "/api/expenses/EXP-0099"])
+def test_an_unknown_expense_says_expense_not_found(
+    client: FlaskClient, path: str
+) -> None:
+    response = client.get(path)
+    assert response.status_code == 404
+    if response.is_json:
+        error = response.get_json()["error"]
+        title, message = error["title"], error["message"]
+    else:
+        title, message = heading_and_message(response)
+    assert (title, message) == ("Expense not found", "No expense with ID EXP-0099.")
+
+
+def test_an_unexpected_error_points_to_the_terminal(client: FlaskClient) -> None:
+    response = client.get("/test/crash")
+    title, message = heading_and_message(response)
+    assert title == "Something went wrong"
+    assert "Terminal window where PennyTrack is running" in message
+    api = client.get("/api/test/crash").get_json()["error"]
+    assert api["title"] == "Something went wrong"
+
+
+def test_a_wrong_method_is_explained_and_keeps_the_allow_header(
+    tmp_path: Path,
+) -> None:
+    client = build_app(tmp_path, WTF_CSRF_ENABLED=False).test_client()
+    response = client.post("/")
+    assert response.status_code == 405
+    assert set(response.headers["Allow"].split(", ")) == {"GET", "HEAD", "OPTIONS"}
+    assert heading_and_message(response) == (
+        "Not allowed here",
+        "This address does not accept this kind of request.",
+    )
+
+
+def test_a_request_flask_cannot_read_asks_for_a_reload(tmp_path: Path) -> None:
+    app = build_app(tmp_path)
+    app.add_url_rule("/test/bad", "page_bad", raiser(BadRequest()))
+    title, message = heading_and_message(app.test_client().get("/test/bad"))
+    assert title == "Bad request"
+    assert message.startswith("PennyTrack could not read this request.")
+
+
+def test_a_file_over_the_upload_limit_says_how_large_a_file_may_be(
+    tmp_path: Path,
+) -> None:
+    client = build_app(tmp_path, WTF_CSRF_ENABLED=False).test_client()
+    too_big = io.BytesIO(b"x" * (client.application.config["MAX_CONTENT_LENGTH"] + 1))
+    response = client.post(
+        "/import-export/preview", data={"file": (too_big, "big.csv")}
+    )
+    assert response.status_code == 413
+    assert heading_and_message(response) == (
+        "File too large",
+        "The file is too large. PennyTrack imports CSV files of up to 5 MiB.",
+    )

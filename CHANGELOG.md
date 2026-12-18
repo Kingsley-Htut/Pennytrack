@@ -12,10 +12,17 @@ follow [Semantic Versioning](https://semver.org/).
   keeping a backup and leaving the JSON file unchanged.
 - A local web app, started with `pennytrack serve`, at
   http://127.0.0.1:8765/. Only your computer can reach it, and there is no
-  login. `--db-file` chooses the database and `--port` the port. The pages
-  are a dashboard with charts, expenses (search, filter, sort, add, edit and
+  login. It only answers requests sent to 127.0.0.1 or localhost, so other
+  websites cannot read it through DNS rebinding, and its pages carry a strict
+  Content Security Policy. `--db-file` chooses the database and `--port` the
+  port. Two web apps can run side by side on different ports. The pages are a
+  dashboard with charts, expenses (search, filter, sort, add, edit and
   delete), budgets with alerts, reports, CSV import with a preview, CSV
   export, categories, and settings with a currency symbol for display.
+- Plain messages when the database is damaged, busy, read-only or missing.
+  The menu and `pennytrack serve` check the database for damage when they
+  start, and a database that disappears while PennyTrack runs is reported,
+  never replaced by an empty one.
 - A JSON API under `/api/` that offers what the pages do. See
   [docs/api.md](docs/api.md).
 - `pennytrack import-csv FILE` previews a CSV import. `--apply` saves it,

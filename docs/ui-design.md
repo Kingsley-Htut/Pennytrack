@@ -369,9 +369,12 @@ is why it is not the default.
 | `static/js/app.js` | Small enhancements only (section 6.9) |
 
 No inline `style` attributes and no inline scripts anywhere, so the Step 28
-Content-Security-Policy limited to `'self'` can be strict. SVG charts use
-CSS classes (for example `series-1`), not style attributes, so they follow
-the theme automatically.
+Content-Security-Policy limited to `'self'` can be strict (ADR 0022). SVG
+charts use CSS classes (for example `series-1`), not style attributes, so they
+follow the theme automatically.
+
+The tab icon, `static/favicon.ico`, is a white coin on an accent-coloured
+rounded square, at 16, 32 and 48 pixels. It reads on light and dark tab bars.
 
 Built in Step 21: the four files above, plus the templates `base.html`
 (the shared layout), `components.html` (macros for icons, banners, the
@@ -750,9 +753,9 @@ indicator shows.
 |---|---|
 | Invalid field | Field message plus the error summary (section 6.2); the form keeps the values |
 | Import with bad rows | Import is blocked; every bad row is listed with its number and reason |
-| Unknown address or expense | Error page in the shared layout with the title, the message and links to the pages that exist (built in Step 21). The wording of the 404 and 500 messages is reviewed in Step 28 |
-| Server error | 500 page: "Something went wrong. Your data was not changed." No stack trace is shown |
-| Database problems | Corrupt, locked, missing or newer-than-the-app databases get a plain-language message. The cases are built and tested in Step 28 |
+| Unknown address or expense | Error page in the shared layout with the title, the message and links to the pages that exist (built in Step 21). "Page not found: There is no page at this address. Check the address, or choose a page below." An unknown expense says "Expense not found" and names the ID (Step 28) |
+| Server error | 500 page: "Something went wrong: PennyTrack ran into an unexpected problem. The details are in the Terminal window where PennyTrack is running. Go back and try again." No stack trace is shown. It does not promise that nothing changed, because an unexpected fault cannot know that (Step 28) |
+| Database problems | Damaged, busy, read-only, missing or newer-than-the-app databases get a plain-language message that says what to do (ADR 0023) |
 
 **Success:** a status banner after the change (section 6.7).
 

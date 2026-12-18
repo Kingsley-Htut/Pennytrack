@@ -370,7 +370,7 @@ How errors become responses:
 
 API errors have this shape:
 
-    {"error": {"status": 404, "title": "Not Found", "message": "..."}}
+    {"error": {"status": 404, "title": "Not found", "message": "..."}}
 
 `GET /api/health` answers `{"status": "ok"}` when the app can read its
 database, and a 503 error otherwise. Like the menu, it creates a missing
@@ -433,3 +433,32 @@ Starting goes in this order: check the database path, open the database once
 (creating and upgrading it if needed), build the app with `create_app()`,
 take the port, print the address, then serve. A step that fails stops with a
 message and exit code 1, before anything is served.
+
+## Protection against other websites (built in Step 28)
+
+Only this computer can connect to the web app, but a website open in the
+browser runs on this computer too. CSRF tokens already stop it from changing
+data (ADR 0013, ADR 0014). `web/security.py` adds two more protections
+(ADR 0021).
+
+| Protection | How |
+| --- | --- |
+| Host check | Runs before every other check. A request whose Host header is not `127.0.0.1` or `localhost`, with any port, gets a 400 "Wrong address" error and never reaches the CSRF check, a route or the database. This stops DNS rebinding, where a website makes its own name point at 127.0.0.1. |
+| One cookie name per port | `pennytrack serve` names the session cookie `pennytrack_<port>`. Browsers share cookies between ports, so two PennyTracks on different ports would otherwise reject each other's forms. |
+| Security headers | Every response, errors and static files included, carries a strict Content Security Policy and five more headers (ADR 0022). The browser then loads scripts, styles and images only from PennyTrack, sends forms only to PennyTrack, and never shows PennyTrack inside another website's frame. |
+
+The tab icon, `static/favicon.ico`, is linked from every page and also served
+at `/favicon.ico`, the address browsers try by default.
+
+## Database problems (built in Step 28)
+
+`database_errors.py` turns SQLite's errors into plain messages: busy, damaged,
+read-only, disk full, cannot open and disk error (ADR 0023). They are all
+`StorageError`, so the menu prints them and the web app answers 503.
+
+| Case | What happens |
+| --- | --- |
+| Damaged file | The menu and `pennytrack serve` run `SqliteExpenseRepository.check()` (`PRAGMA quick_check`) before they start, and stop with a message if it fails. The file is not changed. |
+| Locked by another program | Each open waits up to `migrations.BUSY_TIMEOUT_SECONDS` (5 seconds), then reports that the database is busy. |
+| Read-only file or folder | Reading works. A change is refused with a message, and nothing is saved. |
+| Missing after the start | The menu and `serve` may create the database when they start. After that they open it with `create=False` (`mode=rw`), so a file or folder that disappears is reported, never replaced by an empty database. |

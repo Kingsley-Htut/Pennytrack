@@ -28,6 +28,10 @@ python -m pennytrack --data-file demo.db
 Your expenses are stored in `~/.pennytrack/pennytrack.db` by default. The
 database and its folder are created when PennyTrack first starts.
 
+Each time it starts, PennyTrack checks the database for damage. If the file
+disappears while PennyTrack is running, PennyTrack says so and does not make
+a new, empty one in its place.
+
 If you have data from 1.0, PennyTrack asks you to run `pennytrack migrate-json`
 first. This copies your expenses into the database and does not change your
 JSON file.
@@ -66,6 +70,11 @@ The web app and the menu use the same database, so you see the same expenses
 in both. The web app listens only on 127.0.0.1, which means other computers
 cannot reach it. It has no login: anyone using your computer account can open
 it while it runs.
+
+The web app only answers addresses that start with `http://127.0.0.1:` or
+`http://localhost:`. This stops other websites you have open from reading your
+data. Each port has its own session, so two web apps on different ports can be
+used side by side.
 
 If you restart PennyTrack while a page is open, the next form you send asks
 you to reload the page. Reload it and try again.
@@ -177,8 +186,10 @@ Exports are plain, unencrypted text. Do not commit them.
 
 ## Backing up your data
 
-Quit the menu and stop the web app with Ctrl+C, then copy `pennytrack.db` (the path is printed when it starts). PennyTrack
-does not make backups for you.
+Quit the menu and stop the web app with Ctrl+C, then copy `pennytrack.db`
+(the path is printed when it starts). PennyTrack saves a copy next to the
+database before each import and each upgrade, with `.bak` at the end of the
+name, but it does not make regular backups for you.
 
 ## Troubleshooting
 
@@ -195,4 +206,9 @@ does not make backups for you.
 | `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
 | `Error: --data-file only applies to the menu` | With `serve`, name the database with `--db-file`, as the message shows. |
 | `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
+| `The database ... is damaged and cannot be used` | The file is no longer a readable database. PennyTrack has not changed it. Put a backup copy in its place. Before each import and each upgrade, PennyTrack saves a copy next to it, with `.bak` at the end of the name. |
+| `The database ... is busy` | Another program, such as a database browser or a second PennyTrack command, is using the file. Close it, wait a moment and try again. |
+| `PennyTrack cannot save changes: the database ... is read-only` | The file or its folder cannot be written to. In Finder, choose File > Get Info on the file and check that it is not Locked and that you can Read & Write. |
+| `The database ... is missing` | The file was moved, renamed or deleted, or its folder is gone, while PennyTrack was running. Put it back. To start with a new, empty database instead, stop PennyTrack and start it again. |
+| `Wrong address` in the browser | Open the address that `pennytrack serve` printed, such as `http://127.0.0.1:8765/`. PennyTrack only answers 127.0.0.1 and localhost. |
 | `command not found: pennytrack` | Activate the virtual environment, or run `python -m pip install -e .` once in the project folder. `python -m pennytrack` works either way. |

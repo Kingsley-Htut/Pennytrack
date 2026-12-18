@@ -668,9 +668,12 @@ def run_menu(data_file: Path | None) -> int:
         print(f"Error: {problem}", file=sys.stderr)
         return 1
     db_path = default_database_path() if data_file is None else data_file
-    repository = SqliteExpenseRepository(db_path)
+    # The first open may create the database. After that, a database that
+    # disappears is reported, never replaced by an empty one (ADR 0023).
+    repository = SqliteExpenseRepository(db_path, create=False)
     service = ExpenseService(repository)
     try:
+        SqliteExpenseRepository(db_path).check()
         service.list_expenses()
     except StorageError as exc:
         print(f"Error: {exc}", file=sys.stderr)
@@ -685,10 +688,12 @@ def run_serve(db_file: Path | None, port: int) -> int:
 
     The database gets the same checks as in the menu and is opened once before
     the server starts, so a problem is reported here and not in the browser.
+    After that the web app never creates it again (ADR 0023).
     """
     # Imported here so that the menu and the other commands start without
     # loading Flask and Waitress.
     from pennytrack.web import create_app
+    from pennytrack.web.security import session_cookie_name
     from pennytrack.web.server import (
         HOST,
         PortInUseError,
@@ -702,12 +707,21 @@ def run_serve(db_file: Path | None, port: int) -> int:
         return 1
     db_path = (default_database_path() if db_file is None else db_file).absolute()
     try:
-        SqliteExpenseRepository(db_path).list_all()
+        startup = SqliteExpenseRepository(db_path)
+        startup.check()
+        startup.list_all()
     except StorageError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    settings = {
+        # Browsers share cookies between ports, so each port gets its own
+        # cookie and two PennyTracks never reject each other's forms (ADR 0021).
+        "SESSION_COOKIE_NAME": session_cookie_name(port),
+        "CREATE_MISSING_DATABASE": False,
+    }
+    app = create_app(db_path, settings)
     try:
-        server = open_server(create_app(db_path), port)
+        server = open_server(app, port)
     except PortInUseError:
         other = port - 1 if port == _PORTS.stop - 1 else port + 1
         print(

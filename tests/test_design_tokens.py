@@ -110,9 +110,14 @@ def test_stylesheets_use_tokens_for_every_colour(name: str) -> None:
 
 
 def asset_files() -> list[Path]:
-    """Return every template and static file shipped with the package."""
+    """Return every template, stylesheet and script shipped with the package.
+
+    Images such as favicon.ico are left out: they are binary, not text, and
+    cannot load anything.
+    """
     files = sorted(TEMPLATES.rglob("*.html"))
-    files += sorted((PACKAGE / "static").rglob("*.*"))
+    for pattern in ("*.css", "*.js"):
+        files += sorted((PACKAGE / "static").rglob(pattern))
     return files
 
 

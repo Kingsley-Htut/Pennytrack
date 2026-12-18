@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from flask import Flask
+from flask import Flask, Response, current_app
 from flask_wtf.csrf import CSRFProtect
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
@@ -15,6 +15,7 @@ from pennytrack.web.errors import register_error_handlers
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
 from pennytrack.web.pages import pages
+from pennytrack.web.security import register_host_check, register_security_headers
 
 csrf = CSRFProtect()
 
@@ -45,9 +46,17 @@ def create_app(
         MAX_CONTENT_LENGTH=MAX_IMPORT_BYTES + _UPLOAD_OVERHEAD,
         # The clock is configuration, so tests can fix "today" (NFR-10).
         TODAY=datetime.date.today,
+        # A missing database is created on first use, as in the menu.
+        # "pennytrack serve" switches this off once it has made the database,
+        # so one that disappears later is reported, not replaced (ADR 0023).
+        CREATE_MISSING_DATABASE=True,
     )
     if config is not None:
         app.config.update(config)
+    # Before CSRFProtect, so a request from another website's address is
+    # refused before any other check runs (ADR 0021).
+    register_host_check(app)
+    register_security_headers(app)
     csrf.init_app(app)
     # Previewed imports live in memory for the life of the app (ADR 0017).
     app.extensions[EXTENSION_KEY] = ImportDrafts()
@@ -55,4 +64,14 @@ def create_app(
     app.register_blueprint(pages)
     register_error_handlers(app)
     register_navigation(app)
+    app.add_url_rule("/favicon.ico", "favicon", favicon)
     return app
+
+
+def favicon() -> Response:
+    """Send the tab icon from the address that browsers try by default.
+
+    Every page also links to it, but a browser may still ask for
+    /favicon.ico, and that would otherwise be a 404 error.
+    """
+    return current_app.send_static_file("favicon.ico")

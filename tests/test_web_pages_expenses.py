@@ -368,7 +368,7 @@ def test_unknown_expense_gives_404(client, database, action: str) -> None:
     seed(database, SAMPLE[:1])
     response = client.get(f"/expenses/EXP-0099/{action}")
     assert response.status_code == 404
-    assert "<title>Not found (404) - PennyTrack</title>" in text(response)
+    assert "<title>Expense not found (404) - PennyTrack</title>" in text(response)
 
 
 def test_malformed_id_gives_400(client: FlaskClient) -> None:

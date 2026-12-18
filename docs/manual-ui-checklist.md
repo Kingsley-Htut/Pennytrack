@@ -36,8 +36,18 @@ python scripts/make_demo_database.py
 
 The database is `/tmp/pennytrack-demo.db`: 98 made-up expenses over seven
 months, dated up to today. If the script says the file already exists, an
-earlier run left it there. `rm /tmp/pennytrack-demo.db` removes only that
-demo file; then run the script again.
+earlier run of the script left it there, or an earlier try of the web app
+with `--db-file /tmp/pennytrack-demo.db` made an empty one. To see which,
+look without changing anything:
+
+```bash
+sqlite3 -readonly /tmp/pennytrack-demo.db "SELECT COUNT(1) FROM expenses;"
+```
+
+98 means it is the demo data, and you can use it as it is. Any other number
+means it is a leftover: `rm /tmp/pennytrack-demo.db` removes only that file,
+then run the script again. On a Mac, `/tmp` is a shortcut to `/private/tmp`,
+so messages may show either name for the same file.
 
 ### Start the app
 
@@ -99,6 +109,8 @@ On every page, in every view:
 - [ ] The navigation marks the current page and is usable at 320 pixels.
 - [ ] Buttons and links are large enough to tap at 320 pixels.
 - [ ] Nothing moves or flashes.
+- [ ] The browser tab shows PennyTrack's icon, a white coin on a teal
+      square, in light and in dark mode.
 
 On the Dashboard:
 
@@ -163,9 +175,9 @@ Check at least Expenses and Budgets, and every page if there is time:
       list at the top, a message by each field, and what was typed is kept.
 - [ ] A green success message appears after adding, editing and deleting an
       expense, setting a budget, adding a category and changing a setting.
-- [ ] <http://127.0.0.1:8765/no-such-page> and
-      <http://127.0.0.1:8765/expenses/EXP-9999/edit> show "Not Found" with
-      links under "Where to go next".
+- [ ] <http://127.0.0.1:8765/no-such-page> shows "Page not found" and
+      <http://127.0.0.1:8765/expenses/EXP-9999/edit> shows "Expense not
+      found", each with links under "Where to go next".
 - [ ] Open Add expense. In the server's Terminal tab, press Ctrl+C and start
       it again with the same command. Send the form: the message begins
       "This form has expired or could not be checked." Reload the page, and
@@ -175,6 +187,9 @@ Check at least Expenses and Budgets, and every page if there is time:
       `--port 8766`.
 - [ ] Opening a Delete expense page or the Stop budget form and then leaving
       without confirming changes nothing.
+- [ ] Two apps side by side: open Add expense on 8765, then open any page of
+      the empty app on 8766 in another tab. Back on 8765, send the form: the
+      expense is saved, with no "This form has expired" message.
 
 ## 6. Import and export
 
@@ -210,6 +225,10 @@ printf 'date,amount,category,description\n2026-12-01,abc,Food,Bad amount\n' > /t
       same, because nothing comes from the internet.
 - [ ] Safari: Develop > Show Web Inspector > Network, then reload. Every
       request goes to `127.0.0.1`.
+- [ ] Safari's Web Inspector > Console and Chrome's Developer Tools >
+      Console, with each page open in turn: no message starts with
+      "Refused to". Such a message means the Content Security Policy
+      (ADR 0022) blocked something the page needs.
 
 ## 8. Currency symbol
 
@@ -233,8 +252,9 @@ rm -f /tmp/pennytrack-demo.db /tmp/pennytrack-empty.db /tmp/pennytrack-bad.csv
 
 ## Run log
 
-One row per run, newest last. The first full run is planned for the Step 28
+One row per run, newest last. The first full run was part of the Step 28
 security, accessibility and hardening pass.
 
 | Date | Commit | Browsers | Result | Problems found |
 |---|---|---|---|---|
+| 2026-12-19 | `4b37aff` | Safari 26.3.1 and Chrome 159 on macOS 26.3.1 | Passed: every section, by the project owner and team | None. VoiceOver read the success message by itself after a change. |

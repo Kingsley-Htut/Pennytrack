@@ -18,17 +18,23 @@ ADR 0018.
 - Unknown, missing and null fields are refused with a message that names them.
 - Errors look like this:
 
-      {"error": {"status": 404, "title": "Not found", "message": "No expense with ID EXP-0099."}}
+      {"error": {"status": 404, "title": "Expense not found", "message": "No expense with ID EXP-0099."}}
 
   400 means invalid input, 404 an unknown expense or address, 405 a method the
   address does not accept, 413 a request that is too large, 503 a database
   problem and 500 an unexpected fault.
+- Requests must be sent to `127.0.0.1` or `localhost`, with any port. A
+  request with any other name in its `Host` header gets a 400 error titled
+  "Wrong address". This stops other websites from reading the API through
+  DNS rebinding (ADR 0021).
 
 ## The CSRF token
 
 Every `POST`, `PATCH` and `DELETE` must send a token in an `X-CSRFToken`
 header, together with the session cookie that came with the token. Get both
-from `GET /api/csrf-token`, which replies `{"csrf_token": "..."}`. A token
+from `GET /api/csrf-token`, which replies `{"csrf_token": "..."}`. Under
+`pennytrack serve`, the cookie is named `pennytrack_` followed by the port,
+such as `pennytrack_8765`. A token
 stops working when the server restarts. A request with a missing or old token
 gets a 400 error that asks you to reload; fetch a new token and try again.
 

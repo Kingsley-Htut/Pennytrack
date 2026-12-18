@@ -8,7 +8,8 @@ only through money.py.
 Every operation opens the database through open_database(), so a schema that
 needs upgrading is always upgraded (with a backup) before it is used, and a
 newer or damaged database is refused. Creating the repository does no file
-work; the database file is created on first use.
+work. The database file is created on first use, unless the repository was
+made with create=False (ADR 0023).
 """
 
 import contextlib
@@ -18,6 +19,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from pennytrack.budgets import BudgetChange, Month
+from pennytrack.database_errors import damaged_database, database_error
 from pennytrack.migrations import open_database
 from pennytrack.models import (
     Expense,
@@ -66,13 +68,33 @@ _MAX_ROW_ID = 2**63 - 1
 class SqliteExpenseRepository:
     """Stores expenses in a local SQLite database file."""
 
-    def __init__(self, path: Path | str) -> None:
+    def __init__(self, path: Path | str, *, create: bool = True) -> None:
+        """Use the database at ``path``.
+
+        With ``create=False``, a missing database is reported with
+        DatabaseMissingError and never re-created. The menu and the web app
+        use this once they have started (ADR 0023).
+        """
         self._path = Path(path)
+        self._create = create
 
     @property
     def path(self) -> Path:
         """The location of the database file."""
         return self._path
+
+    def check(self) -> None:
+        """Open the database and run SQLite's quick integrity check on it.
+
+        It reads every page, so damage anywhere in the file is found at once
+        and not later, on whichever page needs the damaged part. It takes
+        well under a second for a personal expense database.
+        """
+        with self._connection() as connection:
+            rows = connection.execute("PRAGMA quick_check").fetchall()
+        if not rows == [("ok",)]:
+            problem = rows[0][0] if rows else "the check gave no answer"
+            raise damaged_database(self._path, problem)
 
     def list_all(self) -> list[Expense]:
         """Return every expense, ordered by ID."""
@@ -222,11 +244,11 @@ class SqliteExpenseRepository:
 
     @contextlib.contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = open_database(self._path)
+        connection = open_database(self._path, create=self._create)
         try:
             yield connection
         except sqlite3.Error as exc:
-            raise StorageError(f"Cannot use database {self._path}: {exc}") from exc
+            raise database_error(self._path, exc) from exc
         finally:
             connection.close()
 
