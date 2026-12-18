@@ -783,7 +783,7 @@ This list is used when building each UI step and again in the Step 28 pass.
       `role="alert"`.
 - [ ] Destructive actions need a separate confirmation.
 - [ ] Checked with a screen reader on at least the Expenses and Budgets pages
-      (recorded in the manual UI test checklist, Step 27).
+      (recorded in the run log of `docs/manual-ui-checklist.md`).
 
 ## 11. Decisions made here and what is still open
 

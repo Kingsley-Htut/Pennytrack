@@ -125,7 +125,8 @@ chart, escaping of user text, and that a GET request never changes data.
 | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
 
 What a test cannot see, such as how a page looks or how a screen reader reads
-it, goes on the manual UI checklist that Step 27b adds (ADR 0020).
+it, goes on the manual UI checklist, `docs/manual-ui-checklist.md`
+(ADR 0020).
 
 ## Server tests
 
@@ -161,3 +162,22 @@ journeys:
 ```bash
 python -m pytest -k journey
 ```
+
+## Demo data and the manual checklist
+
+`scripts/make_demo_database.py` builds a throwaway database of synthetic
+expenses for the manual UI checklist, `docs/manual-ui-checklist.md`. It dates
+the data relative to today and shows every state worth checking by eye:
+budgets that are OK, Approaching and Exceeded, four pages of expenses, more
+categories than a chart shows, and all three kinds of category. It refuses to
+write over an existing file or inside `~/.pennytrack`.
+`tests/test_demo_database.py` checks those states and the refusals, so the
+checklist's data stays right.
+
+```bash
+python scripts/make_demo_database.py
+python scripts/make_demo_database.py /tmp/other-demo.db --today 2026-12-17
+```
+
+The first command writes `/tmp/pennytrack-demo.db`. The second writes
+another file, dated as if today were 17 December 2026.
