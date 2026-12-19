@@ -6,6 +6,11 @@ The reasons behind each design choice are in the
 [architecture decision records](decisions/README.md) (ADRs), which this file
 links to by number.
 
+The last section, [The 3.0 desktop app](#the-30-desktop-app-design), is a
+design, not a description of built code. 3.0 is being built in steps; each
+step that builds part of it moves that part into the sections above in the
+same commit.
+
 PennyTrack is a local, single-user expense tracker with two front ends on one
 core: a web app in the browser (`pennytrack serve`) and the terminal menu
 (`pennytrack`). Both use the same services and the same SQLite database
@@ -307,3 +312,117 @@ describes this for users.
   is tested and readable, but splitting it into one module per page would make
   it easier to work on. This was left for after 2.0 to avoid a large move just
   before the release (issue #46).
+
+## The 3.0 desktop app (design)
+
+Status: designed on 2026-12-20 (Step 6, issue #71), from the
+[3.0 requirements](requirements-v3.md) and ADRs 0024 to 0027. Nothing in this
+section exists yet. The module names are the plan; a step that builds one
+under another name updates this section in the same commit.
+
+3.0 wraps the 2.0 web app in a Mac app, PennyTrack.app. The web layer,
+services, repository and database stay as they are, and the 1.0 menu and
+`pennytrack serve` keep working from `.venv` (FR-39).
+
+### Layers in 3.0
+
+```text
+PennyTrack.app          built by Briefcase, with its own Python 3.12, signed ad hoc (ADR 0025)
+   |
+desktop/                the only package that imports pywebview or PyObjC (ADR 0024)
+   shell.py             startup order, shutdown in a finally block, error windows;
+   |                    given its window, server, clock and paths (NFR-22)
+   window.py            the real pywebview window and menu bar; the only module
+   |                    that imports pywebview (ADR 0027)
+   |  starts and stops
+   v
+Local server            Waitress on 127.0.0.1, on a free port, on a background
+   |                    thread in the app's process (ADR 0026)
+   |  HTTP from the window only: Host check, then the launch secret's cookie
+   v
+web/  (Flask)           the 2.0 pages and API, plus the launch-secret check and
+   |                    the new pages: welcome, your data, backups, 1.0 import
+   v
+Services                2.0 services, plus backup and restore (FR-34, FR-35)
+   |
+Startup services        the lock, the data folder and first run, the app log
+   |                    (used by the app, the menu and `serve`)
+   v
+Repository interface -> SQLite repository -> ~/.pennytrack/pennytrack.db
+```
+
+The 2.0 layer rules still hold, and 3.0 adds three:
+
+- The desktop shell holds no business rules. It starts things, shows the
+  window and shuts things down (NFR-19).
+- Only `desktop/window.py` imports pywebview, and only when it is called. A
+  test checks that importing `pennytrack`, `pennytrack.web` and the shell does
+  not load it (ADR 0027).
+- The web layer never calls the desktop layer directly. Where a page needs
+  the Mac, such as "Show in Finder", the shell gives `create_app()` a small
+  desktop-actions object. In browser mode there is none, and those buttons
+  are not shown.
+
+### Planned modules
+
+| Where | Responsibility | Step |
+|---|---|---|
+| `web/server.py` | Start on a given or free port, wait until the server answers, stop cleanly. Used by `serve` and the app. | 8 |
+| `web/security.py` | The launch-secret check, after the Host check, when the app gives a secret (ADR 0026). | 9 |
+| `lock.py` | The `flock` lock next to the database, shared by the app, the menu and `serve`. | 10 |
+| `data_folder.py` | Creates `~/.pennytrack/` if needed and reports what is in it (database, 1.0 data, backups), for first run and the data page. | 10 |
+| `app_log.py` | The rotating log in `~/Library/Logs/PennyTrack/` (1 MB, 5 files, no expense data). | 10 |
+| `backup_service.py` | Back up now, automatic backups, list, prune and restore, with SQLite's backup API and the checks of FR-35. | 11 |
+| `desktop/shell.py`, `desktop/window.py` | The app: startup, window, menus, shutdown, error windows. | 12, 13 |
+| `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
+
+### Launch
+
+1. macOS starts PennyTrack.app. If it is already running, macOS brings it to
+   the front instead (checked in Step 12).
+2. The shell sets up the log, so every later problem is recorded.
+3. It takes the lock. If the lock is taken, it shows "PennyTrack is already
+   running" and quits, having changed nothing.
+4. It checks the data folder and creates `~/.pennytrack/` if it is missing,
+   noting a first run or 1.0 data waiting to be imported.
+5. It checks the database as `serve` does (path, integrity check, schema
+   version). 1.0 data with no database is not an error in the app: the
+   welcome page offers the in-app import (FR-31).
+6. It makes the automatic backup if one is due. If that fails, the app still
+   opens and shows a warning (FR-34).
+7. It makes the launch secret, builds the app with `create_app()`, starts the
+   server on a free port and waits until it answers.
+8. It opens the window with a local loading page, then goes to the start
+   address, which swaps the secret for a cookie and redirects to the
+   dashboard, or to the welcome page on first run.
+
+If any step fails, the shell shows an error window that says what went wrong
+and what to do, logs the details, undoes the steps already done in reverse
+order and quits (FR-25).
+
+### During use
+
+- Every page, form and API call goes from the window to the local server and
+  through the same path as in 2.0, after two checks: the Host check, then the
+  launch-secret cookie. Forms still need their CSRF token.
+- File pickers and save dialogs are the window's own (WKWebView through
+  pywebview, ADR 0024). The server sees an ordinary upload or download, as in
+  the browser.
+- Links to other websites open in the default browser (FR-30).
+- "Show in Finder" calls the desktop-actions object given by the shell.
+
+### Quit
+
+1. Closing the window, Cmd+W, Cmd+Q and "Quit PennyTrack" all end
+   pywebview's main loop (FR-28).
+2. In a `finally` block, so also after an error, the shell stops the server,
+   closes the database, releases the lock and logs that PennyTrack stopped.
+3. After a crash or a force quit, macOS frees the lock and the port with the
+   process, so the next launch works (ADR 0026).
+
+### New dependencies
+
+- pywebview, with PyObjC on macOS, for the window (ADR 0024).
+- Briefcase, a development tool for building the app (ADR 0025).
+
+How they are installed, and their exact versions, are set in Step 7.

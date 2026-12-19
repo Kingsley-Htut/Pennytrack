@@ -1,5 +1,9 @@
 # PennyTrack 2.0 UI design
 
+Section 13 is the design for the 3.0 desktop app, decided on 2026-12-20
+(Step 6, issue #71). It is a plan, not working code, and the 3.0 steps that
+build it update it in the same commit. Sections 1 to 12 describe 2.0.
+
 Status: decided on 2026-12-16 (Step 9, issue #32). This is the plan for the
 2.0 interface, not working code. Nothing here exists until Steps 21 to 25
 build it, and each of those steps updates this file in the same commit if the
@@ -818,3 +822,217 @@ Still open:
   Wong palette), used as the starting point for the chart colours.
 - Published reviews of current finance dashboards and fintech UX practice
   (2026), used for the calm, clear-hierarchy direction.
+
+## 13. The 3.0 desktop app
+
+Status: decided on 2026-12-20 (Step 6, issue #71), from the
+[3.0 requirements](requirements-v3.md) (FR-24 to FR-39) and ADRs 0024 to 0027.
+Nothing in this section is built yet. Sections 1 to 12 still apply inside the
+window: the same Harbour palette, components, accessibility checklist and
+rules (no inline styles or scripts, status always a word and a shape, light
+and dark following the system).
+
+### 13.1 Principles
+
+- **A Mac app first.** Standard menus and shortcuts, a normal title bar with
+  the close, minimise and zoom buttons, and no address bar, toolbar or
+  browser controls.
+- **The same pages.** The window shows the 2.0 pages. New screens are new
+  pages in the same layout, so they work with the keyboard, VoiceOver and
+  zoom like the rest.
+- **No terminal.** Every everyday task, every message and every error is in
+  the app. A message never says "see the Terminal".
+- **Safe by default.** Destructive actions (delete, restore) have their own
+  confirmation page, as delete does in 2.0 (section 6.5).
+
+### 13.2 The window
+
+| What | Behaviour |
+|---|---|
+| Title | "PennyTrack" |
+| First launch | 1200 by 800 points, centred on the main display (FR-27) |
+| Minimum size | 800 by 600 points. The medium layout (section 4) fits at this size. |
+| Remembered | Size, position and zoomed state, between launches. Where they are stored is decided in Step 13, outside the data folder. |
+| Off-screen | If the remembered position is on no display, the window is centred on the main display. |
+| Closing | Closes the app, the same as Cmd+Q, with no question (FR-28) |
+| Appearance | Follows the system's light or dark setting, as the pages do |
+| Full screen | The standard green button and View menu item, if pywebview provides them (checked in Step 13) |
+
+### 13.3 Menu bar map
+
+| Menu | Items (shortcut) | What they do |
+|---|---|---|
+| PennyTrack | About PennyTrack | The version (FR-37): the standard macOS About panel if the desktop package can show it, otherwise the About section of Settings. Decided in Step 13. |
+| | Settings... (Cmd+,) | Opens the Settings page in the window |
+| | Hide PennyTrack (Cmd+H), Hide Others (Option+Cmd+H), Show All | Standard |
+| | Quit PennyTrack (Cmd+Q) | Quits (FR-28) |
+| Edit | Undo (Cmd+Z), Redo (Shift+Cmd+Z), Cut (Cmd+X), Copy (Cmd+C), Paste (Cmd+V), Select All (Cmd+A) | Work in every text field (FR-29) |
+| View | Reload (Cmd+R) | Reloads the current page |
+| Window | Minimize (Cmd+M), Zoom, Close (Cmd+W) | Close quits the app |
+| Help | Reporting a Problem | Opens the "Report a problem" section of Settings (FR-37) |
+| | Show Log File in Finder | Selects the log file in Finder (FR-36) |
+
+There is no File menu: PennyTrack has no documents, and import, export and
+backups are pages. Which items pywebview provides and which the desktop
+package adds is checked against the installed pywebview in Step 13.
+
+### 13.4 Pages and navigation
+
+New and changed pages (addresses are confirmed when built):
+
+| Page | Address | Question it answers | Main parts | Step |
+|---|---|---|---|---|
+| Welcome | `/welcome` | What is this, and where is my data? | See 13.5 | 15 |
+| Your data | `/data` | Where are my files? | The data folder, the database and the log file, each with its path and "Show in Finder" (FR-31) | 15 |
+| Backups | `/backups` | Is my data backed up, and can I go back? | See 13.7 | 17 |
+| Restore | `/backups/restore` | Am I sure? | See 13.7 | 17 |
+| Import / Export | `/import-export` | (2.0, plus) | A third part, "Import from PennyTrack 1.0" (13.6) | 16 |
+| Settings | `/settings` | (2.0, plus) | Version, data folder, database, log file, backup rules, "Report a problem" (FR-37), and a link to Your data | 15 |
+
+Navigation order: Dashboard, Expenses, Budgets, Reports, Categories,
+Import / Export, Backups, Settings. Welcome and Your data are reached from
+Settings and the welcome flow, not the navigation.
+
+"Show in Finder" buttons only appear in the app. In browser mode
+(`pennytrack serve`) the same pages show the paths without the buttons.
+
+### 13.5 First run: the welcome page
+
+Shown instead of the dashboard when the app has just created the data folder,
+or when the folder holds 1.0 data and no database. It stays the start page
+until "Start using PennyTrack" is pressed or an expense exists.
+
+```text
++--------------------------------------------------------------+
+| PennyTrack                                   [Add expense]   |
+| Dashboard  Expenses  Budgets  ...                            |
++--------------------------------------------------------------+
+| Welcome to PennyTrack                                  (h1)  |
+|                                                              |
+| Your expenses are stored on this Mac only, in:               |
+|   ~/.pennytrack/pennytrack.db        [Show in Finder]        |
+| There is no account and nothing is sent anywhere.            |
+| PennyTrack backs up your data once a day when it opens and   |
+| keeps the newest 10 automatic backups.                       |
+|                                                              |
+| (only if 1.0 data was found)                                 |
+| [i] Data from PennyTrack 1.0 was found: expenses.json.       |
+|     [Import it now]  - shows a preview first                 |
+|                                                              |
+| [Start using PennyTrack]                                     |
++--------------------------------------------------------------+
+```
+
+### 13.6 Importing 1.0 data
+
+On the Import / Export page, "Import from PennyTrack 1.0" follows the CSV
+import pattern (section 8.5) so it feels the same:
+
+1. **Choose:** a file field for `expenses.json`, with the button "Preview".
+   If the database already has expenses, the part explains that a 1.0 import
+   needs an empty database, as `pennytrack migrate-json` does, and offers no
+   button.
+2. **Preview:** the number of expenses, the total, the date range and the ID
+   range. Nothing is saved yet. Buttons "Import N expenses" and "Cancel".
+3. **Import:** a backup is made, then the existing migration service copies
+   the data (FR-12). The button changes to "Importing..." (section 6.9).
+4. **Report:** a success banner and a verification table: expenses in the
+   file and in the database, total in the file and in the database, ID range,
+   each with "Matches" and a tick shape, and where the backup was saved. The
+   JSON file is never changed.
+
+A file that cannot be read gets an error banner that names the problem and
+says that nothing was changed.
+
+### 13.7 Backups and restore
+
+The Backups page:
+
+```text
+| Backups                                                  (h1) |
+| Automatic backups are made once a day when PennyTrack opens; |
+| the newest 10 are kept. Manual backups are never deleted.    |
+| [Back up now]                                                |
+|                                                              |
+| Kind       Created               Size     Action             |
+| Manual     20 Dec 2026, 14:05    84 KB    [Restore...]       |
+| Automatic  20 Dec 2026, 09:12    84 KB    [Restore...]       |
+| Safety     19 Dec 2026, 18:40    80 KB    [Restore...]       |
+| Import     19 Dec 2026, 18:39    80 KB    [Restore...]       |
+|                                                              |
+| Restore from a file                                          |
+| [Choose file]  [Check this file]                             |
+```
+
+- The table is newest first, with the kind as a word. "Back up now" shows a
+  success banner with the new backup's name.
+- "Restore..." and "Check this file" never change anything. They open the
+  restore confirmation page after the backup passes the checks of FR-35
+  (integrity, schema version, expected tables). A backup that fails is
+  refused with an error banner naming the reason, and nothing changes.
+- The confirmation page shows the backup's kind, date, number of expenses
+  and total next to the current data's, the sentence "Your current data will
+  be replaced. A safety backup of it is made first.", and two buttons:
+  "Restore this backup" (danger style) and "Cancel".
+- After a restore, a success banner gives the new number of expenses and
+  total, and the name of the safety backup, which can be restored to undo it.
+- If the automatic backup at launch failed, the dashboard shows a warning
+  banner (Approaching colours, triangle shape) with a link to Backups.
+
+### 13.8 Loading and error windows
+
+| Situation | What appears |
+|---|---|
+| Starting | The window opens on a small local page, "Starting PennyTrack...", with `role="status"`, in the Harbour colours, until the dashboard loads. Usually shown for less than a second. |
+| Already running, and macOS did not bring it forward | A native alert: "PennyTrack is already running." with what to do (switch to it in the Dock, or quit it and open it again), and a Quit button |
+| Startup failed (for example, a damaged database or a data folder that cannot be created) | A native alert: "PennyTrack could not start." with the reason in plain words, what to do, and the buttons "Show Log File" and "Quit". Nothing was changed; the alert says so when that is true. |
+| A page fails while in use | The 2.0 error pages and banners (section 9), inside the window |
+| Unexpected error page | In the app it says the details are in the log file and that Help > Show Log File in Finder finds it, instead of "the Terminal window". `pennytrack serve` keeps the 2.0 wording. |
+
+Native alerts are used only when no page can be shown. Their exact look
+depends on what the desktop package can show through pywebview or PyObjC,
+checked in Step 12.
+
+### 13.9 App icon: the Harbour coin
+
+Chosen by the project owner on 2026-12-20, from three directions (a coin, a
+stack of coins, a light tile). It matches the tab icon (section 5.6).
+
+- **Shape:** a rounded-square tile in the accent colour `#0b6b6f`, with a
+  white coin in the middle. The coin has a thin accent-coloured ring just
+  inside its edge, so it reads as a coin and not a dot.
+- **Proportions (on the 1024 by 1024 master):** the tile follows Apple's
+  standard macOS icon grid, a rounded square of about 824 by 824 with
+  transparent space around it. The coin is about half the tile's width. Exact
+  numbers are set and tested in Step 18.
+- **Contrast:** white on `#0b6b6f` is above 4.5:1, so the coin stands out in
+  light and dark Docks.
+- **Sizes:** an `.iconset` of 16, 32, 128, 256 and 512 points at 1x and 2x,
+  made into `PennyTrack.icns` with `sips` and `iconutil`, which come with
+  macOS (Step 18). No Homebrew.
+- **Open question for Step 18:** macOS 26 can place icons that are not made
+  with Apple's newest icon tools on a plain background tile. Step 18 checks
+  how this icon looks in the Dock on the owner's Mac and adjusts the shape if
+  needed.
+
+### 13.10 Accessibility of the new screens
+
+Every item of the section 10 checklist applies to the new pages. Also:
+
+- The welcome, backups, restore and 1.0 import pages are checked with the
+  keyboard alone and with VoiceOver (Step 21).
+- The menu bar items have their standard names, so VoiceOver reads them.
+- Native alerts use plain text and standard buttons, so VoiceOver and the
+  keyboard (Return and Escape) work.
+- Backup kinds and check results are words, never colour alone.
+
+### 13.11 Decisions made here and what is still open
+
+Decided here: the window behaviour (13.2), the menu bar (13.3), the new pages
+and navigation order (13.4), the welcome, 1.0 import, backups and restore
+flows (13.5 to 13.7), the loading and error windows (13.8) and the icon
+direction (13.9).
+
+Still open, decided in the step named: where window size and position are
+stored (13), the About panel (13), exact page addresses (15 to 17), the icon's
+exact numbers and how macOS 26 shows it (18).
