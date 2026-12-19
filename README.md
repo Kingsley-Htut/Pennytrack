@@ -71,6 +71,10 @@ To work on the code, install the development tools instead:
 python -m pip install -r requirements-dev.txt
 ```
 
+To work on the 3.0 Mac app (in progress), use `requirements-desktop.txt`
+instead. It adds the window toolkit and Briefcase; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Quick start
 
 ### Try it with sample data first

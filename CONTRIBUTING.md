@@ -15,6 +15,16 @@ python -m pip install -r requirements-dev.txt
 
 You need Python 3.11 or newer.
 
+To work on the 3.0 Mac app, on a Mac, install the desktop tools as well:
+pywebview for the window and Briefcase to build the app (ADR 0024, ADR 0025).
+
+```bash
+python -m pip install -r requirements-desktop.txt
+```
+
+`requirements-desktop.txt` includes everything in `requirements-dev.txt`, so
+this one command is enough. CI does not install it (ADR 0027).
+
 ## Workflow
 
 1. Open an issue describing the feature or bug, with context, scope and
