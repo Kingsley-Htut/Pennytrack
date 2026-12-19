@@ -7,6 +7,8 @@ from decimal import Decimal
 _AMOUNT_PATTERN = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 _DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ID_PATTERN = re.compile(r"EXP-[0-9]{4,}")
+# Control characters: U+0000 to U+001F and U+007F (issue #46).
+_CONTROL_CHARACTER = re.compile(r"[\x00-\x1f\x7f]")
 _CENT = Decimal("0.01")
 
 # Decimal arithmetic silently rounds past 28 significant digits. Capping each
@@ -78,6 +80,24 @@ def require_text(value: str, field_name: str) -> str:
     text = value.strip()
     if not text:
         raise ValidationError(f"{field_name} cannot be empty.")
+    return text
+
+
+def require_plain_text(value: str, field_name: str) -> str:
+    """Return typed or imported text, stripped; it must be non-empty and plain.
+
+    Plain means no control characters such as tabs, line breaks or NUL. They
+    are invisible, can upset the terminal and other programs, and NUL ends
+    text early inside SQLite. Use this wherever people type or import text.
+    Stored data and 1.0 data being migrated are read with require_text(), so
+    older data is never refused (issue #46).
+    """
+    text = require_text(value, field_name)
+    if _CONTROL_CHARACTER.search(text):
+        raise ValidationError(
+            f"{field_name} cannot contain control characters, such as tabs or "
+            "line breaks."
+        )
     return text
 
 

@@ -25,6 +25,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Area | Test file | Covers |
 |---|---|---|
 | Core rules | `tests/test_validation.py` | Amount, date, text and ID parsing and their error cases |
+| | `tests/test_control_characters.py` | Control characters refused in typed and imported text at every way in, while stored and 1.0 data are still read |
 | | `tests/test_models.py` | `Expense` construction, immutability, normalisation and ID generation |
 | | `tests/test_money.py` | Exact conversion between `Decimal` amounts and whole cents |
 | | `tests/test_reporting.py` | Summary, category totals and monthly totals |

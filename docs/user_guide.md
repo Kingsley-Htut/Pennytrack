@@ -199,7 +199,8 @@ You are asked for four things:
 3. **Category.** A numbered list is shown. Type a number to pick one, or type a
    new name to create a category. A name that matches an existing category
    ignoring case uses the existing spelling.
-4. **Description**, which cannot be empty.
+4. **Description**, which cannot be empty or contain tabs or other control
+   characters.
 
 If an answer is invalid, only that question is asked again. Nothing is saved
 until all four answers are accepted, and PennyTrack then prints the new ID

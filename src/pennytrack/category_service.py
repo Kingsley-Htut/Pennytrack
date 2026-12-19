@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pennytrack.models import Expense
 from pennytrack.repository import CategoryRepository, ExpenseRepository
 from pennytrack.services import DEFAULT_CATEGORIES
-from pennytrack.validation import ValidationError, require_text
+from pennytrack.validation import ValidationError, require_plain_text
 
 
 class CategorySource(enum.Enum):
@@ -80,7 +80,7 @@ class CategoryService:
 
         Refused when it is empty or matches an existing category ignoring case.
         """
-        clean = require_text(name, "Category")
+        clean = require_plain_text(name, "Category")
         if clean.casefold() in {item.casefold() for item in self.list_categories()}:
             raise ValidationError(f"The category {clean!r} already exists.")
         self._categories.add_custom_category(clean)

@@ -41,6 +41,9 @@ follow [Semantic Versioning](https://semver.org/).
   file. If you have 1.0 data, run `pennytrack migrate-json` once.
 - The menu's category list also shows the custom categories added on the web
   app's Categories page, the same list the web app uses.
+- Categories and descriptions that you type or import can no longer contain
+  control characters such as tabs, line breaks or NUL. Existing data and 1.0
+  data being migrated are read as before.
 
 ## [1.0.0] - 2026-12-14
 

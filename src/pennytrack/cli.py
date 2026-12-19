@@ -47,6 +47,7 @@ from pennytrack.validation import (
     ValidationError,
     parse_amount,
     parse_date,
+    require_plain_text,
     require_text,
 )
 
@@ -192,7 +193,7 @@ def _category_parser(categories: list[str]) -> Callable[[str], str]:
                 f"Choose a number from 1 to {len(categories)}, "
                 "or type a new category name."
             )
-        name = require_text(raw, "Category")
+        name = require_plain_text(raw, "Category")
         for existing in categories:
             if existing.casefold() == name.casefold():
                 return existing
@@ -310,7 +311,7 @@ class Cli:
         amount = self._ask("Amount: ", parse_amount)
         category = self._choose_category(categories)
         description = self._ask(
-            "Description: ", lambda raw: require_text(raw, "Description")
+            "Description: ", lambda raw: require_plain_text(raw, "Description")
         )
         expense = self._service.add_expense(expense_date, amount, category, description)
         self._output(f"Added {expense.id}.")
@@ -390,7 +391,7 @@ class Cli:
         )
         new_description = self._ask(
             "Description: ",
-            _optional(lambda raw: require_text(raw, "Description")),
+            _optional(lambda raw: require_plain_text(raw, "Description")),
         )
         if (new_date, new_amount, new_category, new_description) == (
             None,

@@ -38,7 +38,8 @@ Any other column is an error.
 - `date`: `YYYY-MM-DD`, a real calendar date.
 - `amount`: a plain number greater than zero with at most 2 decimal places, for
   example `12.10`. No currency symbols or thousands separators.
-- `category` and `description`: not empty.
+- `category` and `description`: not empty, and on one line: no tabs, line
+  breaks or other control characters.
 
 Example:
 

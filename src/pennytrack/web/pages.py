@@ -40,7 +40,7 @@ from pennytrack.validation import (
     ValidationError,
     parse_amount,
     parse_date,
-    require_text,
+    require_plain_text,
 )
 from pennytrack.web.budget_bar import BudgetBar, budget_bar
 from pennytrack.web.charts import (
@@ -217,7 +217,7 @@ def known_category(categories: Sequence[str]) -> Callable[[str], str]:
 
 def describe(text: str) -> str:
     """Check the description, which must not be empty."""
-    return require_text(text, "Description")
+    return require_plain_text(text, "Description")
 
 
 def check_form(
