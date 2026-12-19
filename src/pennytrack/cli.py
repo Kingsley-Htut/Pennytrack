@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from pennytrack import __version__
+from pennytrack.category_service import CategoryService
 from pennytrack.csv_import import (
     CsvImportError,
     format_plan,
@@ -46,6 +47,7 @@ from pennytrack.validation import (
     ValidationError,
     parse_amount,
     parse_date,
+    require_plain_text,
     require_text,
 )
 
@@ -191,7 +193,7 @@ def _category_parser(categories: list[str]) -> Callable[[str], str]:
                 f"Choose a number from 1 to {len(categories)}, "
                 "or type a new category name."
             )
-        name = require_text(raw, "Category")
+        name = require_plain_text(raw, "Category")
         for existing in categories:
             if existing.casefold() == name.casefold():
                 return existing
@@ -204,7 +206,10 @@ class Cli:
     """An interactive menu that drives an ExpenseService.
 
     Input, output and "today" are passed in so tests can script a whole
-    session without a keyboard, a terminal or the real clock.
+    session without a keyboard, a terminal or the real clock. ``categories``
+    lists the categories to offer. It defaults to the expense service's list
+    (defaults and categories in use); the real menu passes the category
+    service's list, which also has the custom categories (FR-13).
     """
 
     def __init__(
@@ -213,8 +218,10 @@ class Cli:
         input_fn: Callable[[str], str] = input,
         output_fn: Callable[[str], None] = print,
         today: Callable[[], datetime.date] = datetime.date.today,
+        categories: Callable[[], list[str]] | None = None,
     ) -> None:
         self._service = service
+        self._categories = service.list_categories if categories is None else categories
         self._input = input_fn
         self._output = output_fn
         self._today = today
@@ -296,7 +303,7 @@ class Cli:
     def _add(self) -> None:
         # Load categories first: if storage is unreadable we fail before the
         # user has typed anything.
-        categories = self._service.list_categories()
+        categories = self._categories()
         self._output("Add a new expense")
         expense_date = self._ask(
             "Date (YYYY-MM-DD, Enter for today): ", self._parse_date_or_today
@@ -304,7 +311,7 @@ class Cli:
         amount = self._ask("Amount: ", parse_amount)
         category = self._choose_category(categories)
         description = self._ask(
-            "Description: ", lambda raw: require_text(raw, "Description")
+            "Description: ", lambda raw: require_plain_text(raw, "Description")
         )
         expense = self._service.add_expense(expense_date, amount, category, description)
         self._output(f"Added {expense.id}.")
@@ -376,7 +383,7 @@ class Cli:
             f"Date [{current.date.isoformat()}]: ", _optional(parse_date)
         )
         new_amount = self._ask(f"Amount [{current.amount}]: ", _optional(parse_amount))
-        categories = self._service.list_categories()
+        categories = self._categories()
         self._show_categories(categories)
         new_category = self._ask(
             f"Category [{current.category}] (number or new name): ",
@@ -384,7 +391,7 @@ class Cli:
         )
         new_description = self._ask(
             "Description: ",
-            _optional(lambda raw: require_text(raw, "Description")),
+            _optional(lambda raw: require_plain_text(raw, "Description")),
         )
         if (new_date, new_amount, new_category, new_description) == (
             None,
@@ -566,6 +573,10 @@ def run_migration(json_file: Path | None, db_file: Path | None) -> int:
     """Run the one-time 1.0 JSON to SQLite migration and print its report."""
     json_path = default_data_path() if json_file is None else json_file
     db_path = default_database_path() if db_file is None else db_file
+    problem = database_file_problem(db_path)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
     try:
         report = migrate_json_to_sqlite(json_path, db_path)
     except StorageError as exc:
@@ -583,6 +594,10 @@ def run_import_csv(
     include_duplicates: bool,
 ) -> int:
     """Preview a CSV import, and save it only when apply is True."""
+    problem = database_problem(db_file)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
     db_path = default_database_path() if db_file is None else db_file
     try:
         text = read_import_file(csv_file)
@@ -627,10 +642,11 @@ _SQLITE_HEADER = b"SQLite format 3\x00"
 
 
 def database_problem(data_file: Path | None) -> str | None:
-    """Say why the menu cannot use the database, or None when it can.
+    """Say why the menu, serve or import-csv cannot use the database, or None.
 
-    This only looks. It never creates, changes or opens a file as a database.
-    A missing database is fine: it is created on first use (ADR 0012).
+    With no file named, 1.0 data that has not been migrated yet stops the
+    command, so a new, empty database never hides it. Then the database file
+    itself is checked, as in database_file_problem().
     """
     if data_file is None:
         db_path = default_database_path()
@@ -643,6 +659,15 @@ def database_problem(data_file: Path | None) -> str | None:
             )
     else:
         db_path = data_file
+    return database_file_problem(db_path)
+
+
+def database_file_problem(db_path: Path) -> str | None:
+    """Say why ``db_path`` cannot be used as a database, or None when it can.
+
+    This only looks. It never creates, changes or opens a file as a database.
+    A missing database is fine: it is created on first use (ADR 0012).
+    """
     if db_path.is_dir():
         return f"{db_path} is a folder, not a database file."
     try:
@@ -652,7 +677,7 @@ def database_problem(data_file: Path | None) -> str | None:
         return None
     except OSError as exc:
         return f"{db_path} cannot be read: {exc.strerror or exc}"
-    if header and header != _SQLITE_HEADER:
+    if header and not header == _SQLITE_HEADER:
         return (
             f"{db_path} is not a SQLite database. If it is a 1.0 JSON data "
             "file, copy it into a database with: pennytrack migrate-json "
@@ -679,7 +704,9 @@ def run_menu(data_file: Path | None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     print(f"Database: {repository.path}")
-    Cli(service).run()
+    # The same list as the web app, so custom categories appear in both.
+    categories = CategoryService(repository, repository)
+    Cli(service, categories=categories.list_categories).run()
     return 0
 
 
@@ -746,10 +773,36 @@ def run_serve(db_file: Path | None, port: int) -> int:
     return 0
 
 
+def data_file_refused(command: str, purpose: str, data_file: Path) -> str:
+    """Explain that --data-file is for the menu, and show the command to use.
+
+    --data-file goes before a command, so without this check it would be
+    ignored and the command would use the default database instead.
+    ``command`` is the start of the command to suggest, such as "serve".
+    """
+    target = shlex.quote(str(data_file))
+    return (
+        f"Error: --data-file only applies to the menu. To {purpose} that "
+        f"database, run: pennytrack {command} --db-file {target}"
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
     args = build_parser().parse_args(argv)
+    if args.command is not None and args.data_file is not None:
+        suggestions = {
+            "serve": ("serve", "serve"),
+            "import-csv": (
+                f"import-csv {shlex.quote(str(getattr(args, 'csv_file', '')))}",
+                "import into",
+            ),
+            "migrate-json": ("migrate-json", "migrate into"),
+        }
+        command, purpose = suggestions[args.command]
+        print(data_file_refused(command, purpose, args.data_file), file=sys.stderr)
+        return 1
     if args.command == "migrate-json":
         return run_migration(args.json_file, args.db_file)
     if args.command == "import-csv":
@@ -760,13 +813,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             include_duplicates=args.include_duplicates,
         )
     if args.command == "serve":
-        if args.data_file is not None:
-            print(
-                "Error: --data-file only applies to the menu. To serve that "
-                "database, run: pennytrack serve --db-file "
-                f"{shlex.quote(str(args.data_file))}",
-                file=sys.stderr,
-            )
-            return 1
         return run_serve(args.db_file, args.port)
     return run_menu(args.data_file)

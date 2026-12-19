@@ -1,7 +1,6 @@
 """Tests for the budget pages: status, set, stop and history (Step 23)."""
 
 import re
-from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -9,10 +8,10 @@ from pathlib import Path
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from helpers import form_token, seed
 
 from pennytrack.budget_service import BudgetService
 from pennytrack.budgets import Month
-from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 
@@ -42,19 +41,6 @@ def database(tmp_path: Path) -> Path:
 @pytest.fixture
 def client(database: Path) -> FlaskClient:
     return build_app(database).test_client()
-
-
-def seed(database: Path, rows: Iterable[tuple[str, str, str, str]]) -> None:
-    """Store synthetic expenses directly, as EXP-0001, EXP-0002 and so on."""
-    SqliteExpenseRepository(database).add_many(
-        NewExpense(
-            date=date.fromisoformat(day),
-            amount=Decimal(amount),
-            category=category,
-            description=text,
-        )
-        for day, amount, category, text in rows
-    )
 
 
 def service(database: Path) -> BudgetService:
@@ -433,12 +419,6 @@ def test_empty_stop_form_lists_both_problems(client: FlaskClient) -> None:
 # CSRF and safety ----------------------------------------------------------------
 
 
-def csrf_token(body: str) -> str:
-    match = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    assert match is not None
-    return match.group(1)
-
-
 @pytest.mark.parametrize("path", ["/budgets/set", "/budgets/stop"])
 def test_changes_without_the_token_are_refused(database: Path, path: str) -> None:
     seed(database, EXPENSES)
@@ -453,7 +433,7 @@ def test_changes_without_the_token_are_refused(database: Path, path: str) -> Non
 
 def test_set_form_carries_a_working_token(database: Path) -> None:
     client = build_app(database, WTF_CSRF_ENABLED=True).test_client()
-    token = csrf_token(text(client.get("/budgets/set")))
+    token = form_token(text(client.get("/budgets/set")))
     response = client.post("/budgets/set", data={**VALID, "csrf_token": token})
     assert response.status_code == 302
     assert len(changes(database)) == 1

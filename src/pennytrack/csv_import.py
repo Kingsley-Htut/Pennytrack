@@ -25,7 +25,7 @@ from pennytrack.validation import (
     ValidationError,
     parse_amount,
     parse_date,
-    require_text,
+    require_plain_text,
 )
 
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
@@ -250,7 +250,7 @@ def _unescape_text(text: str) -> str:
 
 def _text_field(label: str) -> Callable[[str], str]:
     def parse(value: str) -> str:
-        return require_text(_unescape_text(value), label)
+        return require_plain_text(_unescape_text(value), label)
 
     return parse
 

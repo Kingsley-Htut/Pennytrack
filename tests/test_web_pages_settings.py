@@ -4,8 +4,6 @@ Step 25c, FR-21, ADR 0018.
 """
 
 import io
-import re
-from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,11 +12,11 @@ from typing import Any
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from helpers import api_headers, form_token, seed
 
 from pennytrack import __version__
 from pennytrack.budget_service import BudgetService
 from pennytrack.budgets import Month
-from pennytrack.models import NewExpense
 from pennytrack.settings_service import CURRENCY_SYMBOL
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
@@ -48,19 +46,6 @@ def client(database: Path) -> FlaskClient:
     return build_app(database).test_client()
 
 
-def seed(database: Path, rows: Iterable[tuple[str, str, str, str]]) -> None:
-    """Store synthetic expenses directly, as EXP-0001, EXP-0002 and so on."""
-    SqliteExpenseRepository(database).add_many(
-        NewExpense(
-            date=date.fromisoformat(day),
-            amount=Decimal(amount),
-            category=category,
-            description=text,
-        )
-        for day, amount, category, text in rows
-    )
-
-
 def symbol(database: Path) -> str | None:
     return SqliteExpenseRepository(database).get_setting(CURRENCY_SYMBOL)
 
@@ -77,19 +62,8 @@ def change(client: FlaskClient, value: str, **fields: str):
     return client.post("/settings", data={"currency_symbol": value, **fields})
 
 
-def csrf_token(body: str) -> str:
-    match = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    assert match is not None
-    return match.group(1)
-
-
-def token_headers(client: FlaskClient) -> dict[str, str]:
-    token = client.get("/api/csrf-token").get_json()["csrf_token"]
-    return {"X-CSRFToken": token}
-
-
 def patch(client: FlaskClient, body: Any):
-    return client.patch("/api/settings", json=body, headers=token_headers(client))
+    return client.patch("/api/settings", json=body, headers=api_headers(client))
 
 
 # The page -------------------------------------------------------------------
@@ -299,7 +273,7 @@ def test_changes_without_the_token_are_refused(database: Path) -> None:
 
 def test_the_form_carries_a_working_token(database: Path) -> None:
     client = build_app(database, WTF_CSRF_ENABLED=True).test_client()
-    token = csrf_token(text(client.get("/settings")))
+    token = form_token(text(client.get("/settings")))
     assert change(client, "AUD", csrf_token=token).status_code == 302
     assert symbol(database) == "AUD"
 

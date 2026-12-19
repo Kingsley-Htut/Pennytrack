@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from helpers import form_token
 
 from pennytrack.models import NewExpense
 from pennytrack.services import DEFAULT_CATEGORIES
@@ -69,12 +70,6 @@ def rows(body: str) -> list[tuple[str, ...]]:
 
 def add(client: FlaskClient, name: str, **fields: str):
     return client.post("/categories", data={"name": name, **fields})
-
-
-def csrf_token(body: str) -> str:
-    match = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    assert match is not None
-    return match.group(1)
 
 
 # The list ------------------------------------------------------------------
@@ -218,7 +213,7 @@ def test_changes_without_the_token_are_refused(database: Path) -> None:
 
 def test_the_form_carries_a_working_token(database: Path) -> None:
     client = build_app(database, WTF_CSRF_ENABLED=True).test_client()
-    token = csrf_token(text(client.get("/categories")))
+    token = form_token(text(client.get("/categories")))
     assert add(client, "Pets", csrf_token=token).status_code == 302
     assert custom(database) == ["Pets"]
 

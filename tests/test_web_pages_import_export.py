@@ -2,18 +2,16 @@
 
 import io
 import re
-from collections.abc import Iterable
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from helpers import form_token, seed
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.export import csv_bytes
-from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
@@ -50,19 +48,6 @@ def app(database: Path) -> Flask:
 @pytest.fixture
 def client(app: Flask) -> FlaskClient:
     return app.test_client()
-
-
-def seed(database: Path, rows: Iterable[tuple[str, str, str, str]]) -> None:
-    """Store synthetic expenses directly, as EXP-0001, EXP-0002 and so on."""
-    SqliteExpenseRepository(database).add_many(
-        NewExpense(
-            date=date.fromisoformat(day),
-            amount=Decimal(amount),
-            category=category,
-            description=text,
-        )
-        for day, amount, category, text in rows
-    )
 
 
 def stored(database: Path) -> list[tuple[str, str, str]]:
@@ -109,12 +94,6 @@ def buttons(body: str) -> list[str]:
     return re.findall(
         r'<button class="button [a-z-]+" type="submit">([^<]+)</button>', body
     )
-
-
-def csrf_token(body: str) -> str:
-    match = re.search(r'name="csrf_token" value="([^"]+)"', body)
-    assert match is not None
-    return match.group(1)
 
 
 # The page ------------------------------------------------------------------
@@ -497,10 +476,10 @@ def test_changes_without_the_token_are_refused(database: Path) -> None:
 
 def test_forms_carry_a_working_token(database: Path) -> None:
     client = build_app(database, WTF_CSRF_ENABLED=True).test_client()
-    token = csrf_token(text(client.get("/import-export")))
+    token = form_token(text(client.get("/import-export")))
     body = text(preview(client, IMPORT_CSV, csrf_token=token))
     assert "Preview of" in body
-    response = confirm(client, draft_code(body), csrf_token=csrf_token(body))
+    response = confirm(client, draft_code(body), csrf_token=form_token(body))
     assert response.status_code == 302
     assert len(stored(database)) == 2
 

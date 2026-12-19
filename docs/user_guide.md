@@ -199,14 +199,17 @@ You are asked for four things:
 3. **Category.** A numbered list is shown. Type a number to pick one, or type a
    new name to create a category. A name that matches an existing category
    ignoring case uses the existing spelling.
-4. **Description**, which cannot be empty.
+4. **Description**, which cannot be empty or contain tabs or other control
+   characters.
 
 If an answer is invalid, only that question is asked again. Nothing is saved
 until all four answers are accepted, and PennyTrack then prints the new ID
 such as `Added EXP-0001.`
 
 The default categories are Food, Transport, Housing, Utilities, Health,
-Entertainment, Shopping and Other. A custom category appears in the list only
+Entertainment, Shopping and Other. The list also shows the custom categories
+added on the web app's Categories page, and any other category your expenses
+use. A new name typed here is saved with the expense; it appears in the list
 while at least one expense uses it.
 
 ## Viewing expenses
@@ -294,7 +297,7 @@ ones it ever removes are old import copies:
 
 | File | Made when | Kept |
 |---|---|---|
-| `pennytrack.db.pre-import-0001.bak`, `-0002` and so on | Before every CSV import is saved, by the Import / Export page, the API or `pennytrack import-csv --apply`. Not made when the database does not exist yet | The newest 5. The number only goes up, so the highest number is the newest |
+| `pennytrack.db.pre-import-0001.bak`, `-0002` and so on | Before every CSV import is saved, by the Import / Export page, the API or `pennytrack import-csv --apply`. Not made when the database does not exist yet. If the import then fails, this copy is removed again | The newest 5, counted after each import that was saved. The highest number is the newest |
 | `pennytrack.db.v1.bak` | Before a newer PennyTrack upgrades the database's format. The number is the format version before the upgrade | Always. If the name is taken, `.v1.bak2`, `.v1.bak3` and so on are used |
 | `expenses.json.pre-sqlite.bak` | Before `pennytrack migrate-json` reads your 1.0 file | Always. If the name is taken, `.pre-sqlite.bak2` and so on are used |
 
@@ -308,8 +311,8 @@ and `.gitignore` keeps them out of git.
 
 | Problem | What to do |
 |---|---|
-| `Error: Found 1.0 data in ...` at startup | Run `pennytrack migrate-json` once, then start PennyTrack again. |
-| `Error: ... is not a SQLite database` | `--data-file` must name a database. To copy a 1.0 JSON file into one, run the command shown in the message. |
+| `Error: Found 1.0 data in ...` | Shown by the menu, `serve` and `import-csv`. Run `pennytrack migrate-json` once, then run the command again. |
+| `Error: ... is not a SQLite database` | `--data-file` and `--db-file` must name a database, never a JSON file. To copy a 1.0 JSON file into a database, run the command shown in the message. |
 | `Cannot export to ...` | Another program such as Excel probably has the file open. Close it and try again. |
 | `Folder does not exist` | Create the folder first, or choose a file name in an existing folder. |
 | `The file name must end in .csv` | Exports only write `.csv` files, so they can never overwrite your database. |
@@ -317,7 +320,7 @@ and `.gitignore` keeps them out of git.
 | `Date must be in YYYY-MM-DD format` | Use four-digit year, two-digit month and day, for example `2026-12-10`. |
 | Odd `?` characters on screen | Your console cannot show some characters. They are shown as `?` on screen only; stored data is not changed. |
 | `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
-| `Error: --data-file only applies to the menu` | With `serve`, name the database with `--db-file`, as the message shows. |
+| `Error: --data-file only applies to the menu` | With `serve`, `import-csv` or `migrate-json`, name the database with `--db-file` after the command, as the message shows. |
 | `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
 | `The database ... is damaged and cannot be used` | The file is no longer a readable database. PennyTrack has not changed it. Put a backup copy in its place. Before each import and each upgrade, PennyTrack saves a copy next to it, with `.bak` at the end of the name. |
 | `The database ... is busy` | Another program, such as a database browser or a second PennyTrack command, is using the file. Close it, wait a moment and try again. |

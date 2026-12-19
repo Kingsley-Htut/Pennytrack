@@ -1,6 +1,6 @@
 """Split a list into numbered pages (ui-design 6.4: 25 rows per page).
 
-Used by the JSON API now and by the expenses page in Step 22.
+Used by the JSON API and by the expenses page.
 """
 
 from collections.abc import Sequence

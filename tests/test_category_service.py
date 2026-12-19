@@ -94,3 +94,10 @@ def test_an_empty_name_is_refused(name: str) -> None:
     with pytest.raises(ValidationError):
         service.add_category(name)
     assert categories.names == []
+
+
+def test_a_custom_category_with_a_control_character_is_refused() -> None:
+    service, categories = make()
+    with pytest.raises(ValidationError, match="Category cannot contain"):
+        service.add_category("Pets\x1b")
+    assert categories.names == []

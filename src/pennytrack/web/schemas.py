@@ -20,7 +20,7 @@ from pennytrack.validation import (
     ValidationError,
     parse_amount,
     parse_date,
-    require_text,
+    require_plain_text,
 )
 
 EXPENSE_FIELDS = ("date", "amount", "category", "description")
@@ -182,7 +182,7 @@ def parse_expense_fields(data: Mapping[str, Any], *, partial: bool) -> dict[str,
         values["amount"] = parse_amount(data["amount"])
     for name in ("category", "description"):
         if name in data:
-            values[name] = require_text(data[name], name.capitalize())
+            values[name] = require_plain_text(data[name], name.capitalize())
     return values
 
 
@@ -204,7 +204,10 @@ def parse_budget_fields(
             ("category", "amount"),
             ("category",),
         )
-    values: dict[str, Any] = {"category": data["category"]}
+    category = data["category"]
+    if category is not None:
+        category = require_plain_text(category, "Category")
+    values: dict[str, Any] = {"category": category}
     if not stop:
         values["amount"] = parse_amount(data["amount"])
     if "effective_from" in data:

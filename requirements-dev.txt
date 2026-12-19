@@ -1,3 +1,4 @@
 -e .
 pytest>=8.0
-ruff>=0.6
+# Pinned so CI lints and formats exactly as local checks do. Raise it on purpose.
+ruff==0.17.7

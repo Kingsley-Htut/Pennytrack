@@ -12,9 +12,7 @@ and Linux only.
 
 import json
 import os
-import re
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -25,7 +23,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
-from helpers import stored
+from helpers import form_token, free_port, stored
 
 from pennytrack.web.server import HOST
 
@@ -38,18 +36,6 @@ EXPENSE = {
     "category": "Food",
     "description": "Weekly groceries",
 }
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind((HOST, 0))
-        return probe.getsockname()[1]
-
-
-def form_token(page: str) -> str:
-    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    assert match is not None
-    return match.group(1)
 
 
 @POSIX_ONLY

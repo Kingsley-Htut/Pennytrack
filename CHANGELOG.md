@@ -26,16 +26,25 @@ follow [Semantic Versioning](https://semver.org/).
 - A JSON API under `/api/` that offers what the pages do. See
   [docs/api.md](docs/api.md).
 - `pennytrack import-csv FILE` previews a CSV import. `--apply` saves it,
-  making a backup of the database first if it already exists.
+  making a backup of the database first if it already exists. The newest 5
+  import backups are kept, and an import that fails leaves no backup behind.
+  Like the menu, it stops if 1.0 data has not been migrated yet.
 - The `pennytrack` command. After `python -m pip install -e .`, `pennytrack`,
   `pennytrack serve`, `pennytrack migrate-json` and `pennytrack import-csv`
-  all work. `python -m pennytrack` still works too.
+  all work. `python -m pennytrack` still works too. The commands name their
+  database with `--db-file`, and they refuse `--data-file`, which is for the
+  menu only, instead of using the default database.
 
 ### Changed
 
 - The menu now stores data in a SQLite database
   (`~/.pennytrack/pennytrack.db`). `--data-file` names a database, not a JSON
   file. If you have 1.0 data, run `pennytrack migrate-json` once.
+- The menu's category list also shows the custom categories added on the web
+  app's Categories page, the same list the web app uses.
+- Categories and descriptions that you type or import can no longer contain
+  control characters such as tabs, line breaks or NUL. Existing data and 1.0
+  data being migrated are read as before.
 
 ## [1.0.0] - 2026-12-14
 
