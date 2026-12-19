@@ -306,8 +306,8 @@ warning about unsaved forms when quitting.
 |----------|----------------------|--------|
 | Native window toolkit | ADR 0024 | Decided (2026-12-20): pywebview |
 | Packaging, the Python inside the app, ad-hoc signing, where the built app goes and how it is updated | ADR 0025 | Decided (2026-12-20): Briefcase, signed ad hoc |
-| How the window talks to the app, the port, protection of the local server, the lock method, shutdown | ADR 0026 | To be decided (Step 5) |
-| Testing and CI for desktop code | ADR 0027 | To be decided (Step 5) |
+| How the window talks to the app, the port, protection of the local server, the lock method, shutdown | ADR 0026 | Decided (2026-12-20): free port, launch secret, `flock` lock, one process |
+| Testing and CI for desktop code | ADR 0027 | Decided (2026-12-20): fake window, Linux CI only, manual app checklist |
 | Architecture diagram, menu bar map, screens and the app icon | docs/architecture.md and docs/ui-design.md | To be written (Step 6) |
 
 ## 9. Rules confirmed with the project owner (2026-12-19)

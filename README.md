@@ -224,7 +224,7 @@ screen reader reads it, is on the
 - Requirements: [3.0 (in progress)](docs/requirements-v3.md),
   [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
 - [Architecture](docs/architecture.md) and the
-  [architecture decision records](docs/decisions/README.md) (0001 to 0025)
+  [architecture decision records](docs/decisions/README.md) (0001 to 0027)
 - [UI design](docs/ui-design.md)
 - [Testing](docs/testing.md) and the
   [manual UI checklist](docs/manual-ui-checklist.md)
