@@ -1,7 +1,6 @@
 """Tests for the dashboard page at / (Step 24)."""
 
 import re
-from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -9,10 +8,10 @@ from pathlib import Path
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from helpers import seed
 
 from pennytrack.budget_service import BudgetService
 from pennytrack.budgets import Month
-from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 
@@ -42,19 +41,6 @@ def database(tmp_path: Path) -> Path:
 @pytest.fixture
 def client(database: Path) -> FlaskClient:
     return build_app(database).test_client()
-
-
-def seed(database: Path, rows: Iterable[tuple[str, str, str, str]]) -> None:
-    """Store synthetic expenses directly, as EXP-0001, EXP-0002 and so on."""
-    SqliteExpenseRepository(database).add_many(
-        NewExpense(
-            date=date.fromisoformat(day),
-            amount=Decimal(amount),
-            category=category,
-            description=text,
-        )
-        for day, amount, category, text in rows
-    )
 
 
 def budgets(database: Path) -> BudgetService:

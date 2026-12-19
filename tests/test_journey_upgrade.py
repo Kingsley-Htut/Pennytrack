@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from flask import Flask
-from helpers import add_expense, browser, text
+from helpers import FakeServer, add_expense, browser, text
 
 from pennytrack.cli import main
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
@@ -73,20 +73,6 @@ def migrated(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Path:
     assert migrate(tmp_path / "expenses.json", database) == 0
     capsys.readouterr()
     return database
-
-
-class FakeServer:
-    """Stands in for Waitress: its run() returns at once, like after Ctrl+C."""
-
-    def __init__(self, app: Flask, port: int) -> None:
-        self.app = app
-        self.effective_port = port
-
-    def run(self) -> None:
-        pass
-
-    def close(self) -> None:
-        pass
 
 
 # --- The migration and its report ---

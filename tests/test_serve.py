@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from flask import Flask
+from helpers import FakeServer, free_port
 
 import pennytrack
 from pennytrack.cli import DEFAULT_PORT, build_parser, main
@@ -27,22 +28,6 @@ JSON_TEXT = '{"version": 1, "expenses": []}'
 POSIX_ONLY = pytest.mark.skipif(
     not os.name == "posix", reason="sends SIGINT, which needs macOS or Linux"
 )
-
-
-class FakeServer:
-    """Stands in for Waitress. Its run() returns at once, like after Ctrl+C."""
-
-    def __init__(self, app: Flask, port: int) -> None:
-        self.app = app
-        self.effective_port = port
-        self.served = False
-        self.closed = False
-
-    def run(self) -> None:
-        self.served = True
-
-    def close(self) -> None:
-        self.closed = True
 
 
 @pytest.fixture
@@ -75,12 +60,6 @@ def refuse(error: Exception):
         raise error
 
     return open_refused
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind((HOST, 0))
-        return probe.getsockname()[1]
 
 
 # --- The command line ---

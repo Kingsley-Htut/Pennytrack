@@ -90,7 +90,10 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Demo data | `tests/test_demo_database.py` | `scripts/make_demo_database.py` and its refusals |
 
 `tests/fakes.py` holds the in-memory stand-ins for storage, and
-`tests/helpers.py` the tools the journey tests share.
+`tests/helpers.py` the tools many test files share: the app with "today"
+fixed, seeding a database, reading CSRF tokens, sending forms and JSON, a free
+port and a stand-in for Waitress. A helper needed by more than one file goes
+there, not into a copy.
 
 ## How the tests are written
 
@@ -205,7 +208,7 @@ all data is synthetic.
 | `tests/test_journey_awkward_data.py` | Every page with HTML-like text, quotes, accents, formula text, the largest amount, two pages of expenses and a currency symbol that looks like a tag: each page opens, shows user text escaped and has one main heading |
 | `tests/test_journey_real_server.py` | The real `pennytrack serve` in its own process, used over HTTP with cookies: a script and a form both save, a change without a token and a request sent to another website's name are both refused, the cookie is named after the port, Ctrl+C stops it, and the data is in the database. macOS and Linux only |
 
-`tests/helpers.py` holds the tools the journeys share. To run only the
+The journeys use the shared tools in `tests/helpers.py`. To run only the
 journeys:
 
 ```bash

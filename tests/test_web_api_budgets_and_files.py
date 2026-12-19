@@ -1,18 +1,16 @@
 """Tests for the budgets, reports, export and import API (ADR 0015)."""
 
 import io
-from collections.abc import Iterable
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
 from flask.testing import FlaskClient
+from helpers import api_headers, seed
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.export import csv_bytes
-from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 
@@ -40,26 +38,8 @@ def client(database: Path) -> FlaskClient:
     return create_app(database, config).test_client()
 
 
-def seed(database: Path, rows: Iterable[tuple[str, str, str, str]]) -> None:
-    """Store synthetic expenses directly, as EXP-0001, EXP-0002 and so on."""
-    SqliteExpenseRepository(database).add_many(
-        NewExpense(
-            date=date.fromisoformat(day),
-            amount=Decimal(amount),
-            category=category,
-            description=text,
-        )
-        for day, amount, category, text in rows
-    )
-
-
-def token_headers(client: FlaskClient) -> dict[str, str]:
-    token = client.get("/api/csrf-token").get_json()["csrf_token"]
-    return {"X-CSRFToken": token}
-
-
 def post_json(client: FlaskClient, url: str, body: dict[str, Any]) -> Any:
-    return client.post(url, json=body, headers=token_headers(client))
+    return client.post(url, json=body, headers=api_headers(client))
 
 
 def upload(content: bytes, **fields: str) -> dict[str, Any]:
@@ -68,7 +48,7 @@ def upload(content: bytes, **fields: str) -> dict[str, Any]:
 
 def post_upload(client: FlaskClient, url: str, content: bytes, **fields: str) -> Any:
     data = upload(content, **fields)
-    return client.post(url, data=data, headers=token_headers(client))
+    return client.post(url, data=data, headers=api_headers(client))
 
 
 def error_message(response: Any) -> str:
@@ -335,11 +315,11 @@ def test_include_duplicates_must_be_true_or_false(client: FlaskClient) -> None:
 
 def test_import_needs_a_file(client: FlaskClient) -> None:
     response = client.post(
-        "/api/import", data={"other": "x"}, headers=token_headers(client)
+        "/api/import", data={"other": "x"}, headers=api_headers(client)
     )
     assert response.status_code == 400
     assert "Unknown fields: other." in error_message(response)
-    response = client.post("/api/import", data={}, headers=token_headers(client))
+    response = client.post("/api/import", data={}, headers=api_headers(client))
     assert "form field named 'file'" in error_message(response)
 
 

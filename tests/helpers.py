@@ -1,17 +1,20 @@
-"""Helpers shared by the journey tests (Step 27, ADR 0020).
+"""Helpers shared by the test files (ADR 0020, issue #46).
 
-A journey test follows what a person does across several features, so the
-journeys need the same few tools: the web app with "today" fixed, a test
-client that keeps cookies like a browser, the CSRF token that a page or the
-API hands out, and short ways to send forms and JSON. Every helper works on
-a database in pytest's ``tmp_path``, so nothing here can reach ~/.pennytrack.
+They were first written for the journey tests, which follow what a person
+does across several features: the web app with "today" fixed, a test client
+that keeps cookies like a browser, the CSRF token that a page or the API
+hands out, and short ways to send forms and JSON. The page, API and serve
+tests use them too, instead of keeping their own copies. Every helper works
+on a database in pytest's ``tmp_path``, so nothing here can reach
+~/.pennytrack.
 
-CSRF protection stays on, as it is in "pennytrack serve", so every change
-these helpers send carries a real token.
+The journeys keep CSRF protection on, as it is in "pennytrack serve", so
+every change they send carries a real token.
 """
 
 import io
 import re
+import socket
 from collections.abc import Iterable, Mapping
 from datetime import date
 from decimal import Decimal
@@ -25,6 +28,7 @@ from werkzeug.test import TestResponse
 from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
+from pennytrack.web.server import HOST
 
 TODAY = date(2026, 12, 17)
 CSV_HEADER = "date,amount,category,description\r\n"
@@ -161,3 +165,26 @@ def import_backups(database: Path) -> list[str]:
     """Return the names of the backups made before imports, oldest first."""
     pattern = f"{database.name}.pre-import-*.bak"
     return sorted(path.name for path in database.parent.glob(pattern))
+
+
+def free_port() -> int:
+    """Return a port on 127.0.0.1 that is free right now."""
+    with socket.socket() as probe:
+        probe.bind((HOST, 0))
+        return probe.getsockname()[1]
+
+
+class FakeServer:
+    """Stands in for Waitress. Its run() returns at once, like after Ctrl+C."""
+
+    def __init__(self, app: Flask, port: int) -> None:
+        self.app = app
+        self.effective_port = port
+        self.served = False
+        self.closed = False
+
+    def run(self) -> None:
+        self.served = True
+
+    def close(self) -> None:
+        self.closed = True
