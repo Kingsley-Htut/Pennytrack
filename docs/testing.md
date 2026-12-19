@@ -19,17 +19,72 @@ request. It installs `requirements-dev.txt` on Ubuntu with Python 3.11 and
 
 ## Test layout
 
-| Test file | Covers |
-|---|---|
-| `tests/test_validation.py` | Amount, date, text and ID parsing and their error cases |
-| `tests/test_models.py` | `Expense` construction, immutability, normalisation and ID generation |
-| `tests/test_storage.py` | JSON load and save, round trips, corrupt files, safe writes |
-| `tests/test_services.py` | Add, get, list, update, delete and categories, including failing saves |
-| `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
-| `tests/test_reporting.py` | Summary, category totals and monthly totals |
-| `tests/test_export.py` | CSV bytes, ordering, formula protection, overwrite and temp-file handling |
-| `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
-| `tests/test_package.py` | The package exposes a version |
+Every test file, grouped by the part of PennyTrack it covers. The journey
+tests are described in more detail under [Journey tests](#journey-tests).
+
+| Area | Test file | Covers |
+|---|---|---|
+| Core rules | `tests/test_validation.py` | Amount, date, text and ID parsing and their error cases |
+| | `tests/test_models.py` | `Expense` construction, immutability, normalisation and ID generation |
+| | `tests/test_money.py` | Exact conversion between `Decimal` amounts and whole cents |
+| | `tests/test_reporting.py` | Summary, category totals and monthly totals |
+| | `tests/test_services.py` | Add, get, list, update, delete and categories, including failing saves |
+| | `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
+| | `tests/test_add_many.py` | Adding many expenses at once: ID assignment and failure handling |
+| | `tests/test_package.py` | The package exposes a version |
+| Storage | `tests/test_repository_contract.py` | The behaviour every repository must share, run against the in-memory fake, JSON and SQLite |
+| | `tests/test_sqlite_repository.py` | The SQLite expense repository |
+| | `tests/test_migrations.py` | The versioned schema, the migration runner and the backup before an upgrade |
+| | `tests/test_budget_storage.py` | Storing budgets and custom categories in SQLite |
+| | `tests/test_database_problems.py` | A damaged, busy, read-only or vanished database (ADR 0023) |
+| | `tests/test_storage.py` | The 1.0 JSON repository: load and save, round trips, corrupt files, safe writes |
+| | `tests/test_json_repository_interface.py` | JSON-specific behaviour of the repository interface |
+| Moving data in and out | `tests/test_json_migration.py` | The one-time 1.0 JSON to SQLite migration |
+| | `tests/test_csv_import.py` | CSV import: planning, formatting, applying and the `import-csv` command |
+| | `tests/test_import_backup.py` | The database backup made before an import, keeping the newest 5 |
+| | `tests/test_import_service.py` | Applying a planned import |
+| | `tests/test_export.py` | CSV bytes, ordering, formula protection, overwrite and temp-file handling |
+| | `tests/test_export_download.py` | The export as bytes for downloads, identical to the file export |
+| Budgets, categories and settings | `tests/test_budgets.py` | Budget models and the OK, Approaching and Exceeded calculations |
+| | `tests/test_budget_service.py` | Budget use cases with in-memory stand-ins for storage |
+| | `tests/test_budget_month.py` | Moving between months with `Month.plus` |
+| | `tests/test_category_service.py` | Category use cases with in-memory stand-ins for storage |
+| | `tests/test_category_usage.py` | Where each category comes from and how many expenses use it, matched ignoring case |
+| | `tests/test_settings.py` | Which currency symbols are accepted, storing them, and how amounts are written with a symbol |
+| Menu and commands | `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
+| | `tests/test_cli_database.py` | Which database the menu opens, and the 1.0 data check (ADR 0012) |
+| | `tests/test_serve.py` | `pennytrack serve`: options, database checks, a busy port and the messages it prints |
+| | `tests/test_integration.py` | Whole flows across modules, Ctrl+C during saves and exports, and corrupt data |
+| | `tests/test_regression.py` | Edge cases found during hardening: limits, exact sums, dates, case and formula protection |
+| Web app and API | `tests/test_web_app.py` | The app factory, configuration, error pages and the health check |
+| | `tests/test_web_dependencies.py` | The web dependencies are installed and importable |
+| | `tests/test_web_security.py` | The address check, cookie names per port and the security headers (ADR 0021, ADR 0022) |
+| | `tests/test_web_api.py` | The expenses and categories API, CSRF tokens, paging, search, filters and sorting |
+| | `tests/test_web_api_budgets_and_files.py` | The budgets, reports, export and import API |
+| | `tests/test_web_paging.py` | Splitting results into pages |
+| Web pages | `tests/test_web_layout.py` | The shared layout, navigation, home link, banners and components |
+| | `tests/test_design_tokens.py` | Colour contrast in both themes, no raw colours in stylesheets, and no inline styles, inline scripts or outside addresses |
+| | `tests/test_web_pages_expenses.py` | The expense list, search, filters, sorting, paging, add, edit and delete |
+| | `tests/test_web_pages_budgets.py` | The Budgets page, setting and stopping budgets, and the history table |
+| | `tests/test_budget_bar.py` | The budget bar measurements |
+| | `tests/test_web_dashboard.py` | The dashboard: figures, alerts, the four charts and their tables, and the month choices |
+| | `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
+| | `tests/test_web_pages_reports.py` | The Reports page: date ranges, quick range links, figures, tables and the CSV download link |
+| | `tests/test_web_pages_categories.py` | The Categories page: each category's kind and count, links to its expenses, and adding one |
+| | `tests/test_web_pages_import_export.py` | The Import / Export page: export, the preview, errors that block an import, duplicate choices and importing once |
+| | `tests/test_import_view.py` | The preview's counts, captions and button labels, and the message after an import |
+| | `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 and safe codes |
+| | `tests/test_web_pages_settings.py` | The Settings page, `GET` and `PATCH /api/settings`, and the symbol on every page |
+| Journeys | `tests/test_journey_upgrade.py` | A 1.0 user moves to 2.0 |
+| | `tests/test_journey_import_export.py` | Bringing expenses in from CSV and taking them out again |
+| | `tests/test_journey_budgets.py` | Budgets follow every change to spending |
+| | `tests/test_journey_everyday.py` | Everyday use of the pages with real security settings |
+| | `tests/test_journey_awkward_data.py` | Every page with awkward data |
+| | `tests/test_journey_real_server.py` | The real `pennytrack serve` over HTTP |
+| Demo data | `tests/test_demo_database.py` | `scripts/make_demo_database.py` and its refusals |
+
+`tests/fakes.py` holds the in-memory stand-ins for storage, and
+`tests/helpers.py` the tools the journey tests share.
 
 ## How the tests are written
 
@@ -57,12 +112,17 @@ All test data is synthetic. No real financial data is used anywhere.
   formula protection). They do not open the file in Excel or LibreOffice, so
   spreadsheet compatibility needs an occasional manual check.
 - Behaviour that depends on operating-system file permissions can differ
-  between Windows, macOS and Linux. CI runs on Linux only.
+  between Windows, macOS and Linux. CI runs on Linux only; the suite is also
+  run on macOS before each change is committed. Windows is not tested.
+- A few tests check a read-only database. They are skipped when the tests run
+  as the root user, because root can write to any file.
 - There are no performance tests. The design assumes thousands of records at
   most.
 - There is no browser automation (ADR 0020). How pages look in each browser,
   keyboard and screen reader use, and the small JavaScript extras in `app.js`
-  are checked by hand.
+  are checked by hand with the manual UI checklist,
+  `docs/manual-ui-checklist.md`. Its first full run, on 2026-12-19 in Safari
+  26.3.1 and Chrome 159, is recorded at the end of that file.
 
 ## Hardening tests
 
@@ -105,24 +165,7 @@ with "today" fixed at 2026-12-17. They check the HTML the browser receives:
 status codes, headings, form values kept after an error, the tables under each
 chart, escaping of user text, and that a GET request never changes data.
 
-| Test file | Covers |
-|---|---|
-| `tests/test_web_layout.py` | The shared layout, navigation, home link, banners and components |
-| `tests/test_design_tokens.py` | Colour contrast in both themes, no raw colours in stylesheets, and no inline styles, inline scripts or outside addresses in any template |
-| `tests/test_web_pages_expenses.py` | The expense list, search, filters, sorting, paging, add, edit and delete |
-| `tests/test_web_pages_budgets.py` | The Budgets page, setting and stopping budgets, and the history table |
-| `tests/test_web_dashboard.py` | The dashboard: figures, alerts, the four charts and their tables, and the month choices |
-| `tests/test_web_pages_reports.py` | The Reports page: date ranges, the quick range links, the figures and tables, and the CSV download link |
-| `tests/test_web_pages_import_export.py` | The Import / Export page: export with dates, the preview's counts and tables, errors that block an import, the duplicate choices, importing once, and previews that expired or no longer match |
-| `tests/test_import_view.py` | The preview's counts, captions and button labels, and the message after an import |
-| `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 and safe codes |
-| `tests/test_web_pages_categories.py` | The Categories page: each category's kind and expense count, the links to those expenses, and adding a custom category |
-| `tests/test_category_usage.py` | Where each category comes from and how many expenses use it, matched ignoring case |
-| `tests/test_web_pages_settings.py` | The Settings page, `GET` and `PATCH /api/settings`, and the currency symbol on every page, in banners and in the import preview |
-| `tests/test_settings.py` | Which currency symbols are accepted, storing them in SQLite, and how amounts and chart sentences are written with a symbol |
-| `tests/test_budget_bar.py` | The budget bar measurements |
-| `tests/test_budget_month.py` | Moving between months with `Month.plus` |
-| `tests/test_charts.py` | Chart measurements, the "other categories" rule, filled-in months and the one-sentence findings |
+The page test files are listed under [Test layout](#test-layout).
 
 What a test cannot see, such as how a page looks or how a screen reader reads
 it, goes on the manual UI checklist, `docs/manual-ui-checklist.md`
@@ -181,3 +224,60 @@ python scripts/make_demo_database.py /tmp/other-demo.db --today 2026-12-17
 
 The first command writes `/tmp/pennytrack-demo.db`. The second writes
 another file, dated as if today were 17 December 2026.
+
+## Retaking the screenshots
+
+The screenshots in `docs/images/` are used by the README and the user guide.
+They are made from the demo database, dated as if today were 17 December 2026,
+with Google Chrome running headless (without a window) on a Mac. Retake them
+after a change to how the pages look, then look at every image before you
+commit it: a picture of the right size can still show a page that does not
+fit.
+
+Make a fresh demo database and start the web app on port 8799 in a second
+Terminal tab. The script refuses to overwrite an existing file, so the first
+command removes the old demo copy:
+
+```bash
+rm -f /tmp/pennytrack-shots.db
+python scripts/make_demo_database.py /tmp/pennytrack-shots.db --today 2026-12-17
+pennytrack serve --db-file /tmp/pennytrack-shots.db --port 8799
+```
+
+Then, in the first tab, from the project folder:
+
+```bash
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+BASE="http://127.0.0.1:8799"
+"$CHROME" --headless --hide-scrollbars --user-data-dir=/tmp/pennytrack-shots-chrome \
+  --blink-settings=preferredColorScheme=1 --window-size=1280,1500 \
+  --screenshot="$PWD/docs/images/dashboard.png" \
+  "$BASE/?month=2026-12&compare=2026-11&from=2026-06&to=2026-12"
+"$CHROME" --headless --hide-scrollbars --user-data-dir=/tmp/pennytrack-shots-chrome \
+  --blink-settings=preferredColorScheme=0 --window-size=1280,1500 \
+  --screenshot="$PWD/docs/images/dashboard-dark.png" \
+  "$BASE/?month=2026-12&compare=2026-11&from=2026-06&to=2026-12"
+"$CHROME" --headless --hide-scrollbars --user-data-dir=/tmp/pennytrack-shots-chrome \
+  --blink-settings=preferredColorScheme=1 --window-size=1280,1100 \
+  --screenshot="$PWD/docs/images/expenses.png" "$BASE/expenses"
+"$CHROME" --headless --hide-scrollbars --user-data-dir=/tmp/pennytrack-shots-chrome \
+  --blink-settings=preferredColorScheme=1 --window-size=1280,1300 \
+  --screenshot="$PWD/docs/images/budgets.png" "$BASE/budgets?month=2026-12"
+"$CHROME" --headless --hide-scrollbars --user-data-dir=/tmp/pennytrack-shots-chrome \
+  --blink-settings=preferredColorScheme=1 --window-size=500,900 \
+  --screenshot="$PWD/docs/images/add-expense-narrow.png" "$BASE/expenses/new"
+```
+
+Stop the web app with Ctrl+C when you are done.
+
+- **Ask for light or dark.** Headless Chrome on a Mac follows the Mac's
+  appearance, so each command says which to use:
+  `preferredColorScheme=1` is light and `0` is dark.
+- **Narrow pages are 500 pixels wide.** Below 640 pixels the pages use one
+  column, and below 1024 pixels the links are behind the Menu button.
+  Headless Chrome on a Mac drew a 390-pixel window wider than 390 pixels and
+  cut it off; 500 pixels shows the whole page.
+- **The Add expense form shows today's real date**, in your Mac's date format,
+  because the form fills in today. The demo data is dated by `--today`.
+- `--user-data-dir` keeps the screenshot runs away from your own Chrome
+  profile. It can be deleted afterwards.

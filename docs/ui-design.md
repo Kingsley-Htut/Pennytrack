@@ -426,6 +426,9 @@ another site.
 - Amounts are right-aligned with tabular digits. The row actions "Edit" and
   "Delete" are text links that include the expense in their accessible name,
   for example "Edit EXP-0007".
+- IDs, dates and amounts never break across two lines, so "EXP-0092" and
+  "2026-12-17" stay whole (Step 29). On a narrow screen the table scrolls
+  inside its own box instead.
 
 ### 6.4 Paging and filters (decided here)
 

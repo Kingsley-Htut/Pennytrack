@@ -2,31 +2,45 @@
 
 ## Scope
 
-PennyTrack is a local, single-user expense tracker: a command-line menu, and a
-web app that runs on your own computer. It never connects to the internet and
-has no accounts or authentication. Its security properties are about
-protecting your local data, and about keeping other websites open in your
-browser away from the web app.
+PennyTrack is a local, single-user expense tracker: a terminal menu and a web
+app that both run on your own computer. It never connects to the internet and
+has no accounts or login. Its security is about two things: protecting the
+data files on your computer, and keeping other websites open in your browser
+away from the web app.
 
-## What PennyTrack does and does not do
+## Your data
 
-- **Unencrypted storage.** Expenses are stored as plain JSON, by default in
-  `~/.pennytrack/expenses.json`. Anyone who can read that file can read your
-  expenses. PennyTrack does not encrypt data and does not set special file
-  permissions.
-- **No backups.** Copy the data file yourself if you want a backup.
-- **Safe writes.** Data is written to a temporary file and swapped in only after
-  the write succeeds, so a failed write leaves the existing file intact.
-- **Corrupt data is never overwritten.** If the data file cannot be read, nothing
-  is saved over it.
-- **No file locking.** Do not run two copies against the same data file.
-- **Unencrypted exports.** CSV exports are plain text. Treat them like your data
-  file.
+- **One unencrypted database.** Expenses, categories, budgets and settings are
+  stored in a SQLite database, by default `~/.pennytrack/pennytrack.db`.
+  Anyone who can read that file can read your expenses. PennyTrack does not
+  encrypt data and does not set special file permissions.
+- **Safety copies, not regular backups.** Before PennyTrack upgrades the
+  database's format, and before each CSV import, it copies the database next
+  to itself. `pennytrack migrate-json` copies the 1.0 JSON file before reading
+  it and never changes the original. These copies are as readable as the
+  database. The user guide lists their names. To back up your data, stop
+  PennyTrack and copy the database yourself.
+- **Changes are all or nothing.** Every change that touches several rows is
+  one SQLite transaction, so a failure leaves the database as it was. A CSV
+  import with any invalid row imports nothing.
+- **Safe queries.** Every value you enter reaches the database as a query
+  parameter. No text you type is ever pasted into SQL.
+- **Problems are reported, not hidden.** PennyTrack checks the database for
+  damage when it starts. A damaged, read-only, busy or missing database gives
+  a plain message and is never overwritten or replaced by an empty one
+  (ADR 0023).
+- **Unencrypted exports.** CSV exports are plain text. Treat them like the
+  database.
 - **Spreadsheet formula protection.** In CSV exports, text starting with `=`,
-  `+`, `-`, `@`, tab or carriage return gets a leading apostrophe so spreadsheets
-  treat it as text.
-- **Export cannot overwrite your data.** Only files ending in `.csv` are written,
-  and an existing file is replaced only after confirmation.
+  `+`, `-`, `@`, tab or carriage return gets a leading apostrophe so
+  spreadsheets treat it as text.
+- **Exports cannot overwrite your data.** The menu writes only files ending in
+  `.csv`, and replaces an existing file only after you confirm. The web app
+  sends exports to your browser as downloads and never writes to a path the
+  browser chooses.
+- **Imports stay in memory.** A CSV file uploaded to the web app is at most
+  5 MiB and is never written to disk. Its preview is forgotten after one hour
+  or when PennyTrack stops (ADR 0017).
 
 ## The web app
 
@@ -34,28 +48,35 @@ browser away from the web app.
   connect. There is no login: anyone using your computer account can open it
   while it runs.
 - Forms and the JSON API need a CSRF token, so other websites cannot make
-  changes.
+  changes through your browser.
 - The web app only answers requests sent to 127.0.0.1 or localhost. A request
-  with any other name is refused, which stops other websites from reading
-  your data through DNS rebinding (ADR 0021).
+  with any other name is refused before it reaches any page or the database,
+  which stops other websites from reading your data through DNS rebinding
+  (ADR 0021).
 - Every response carries a strict Content Security Policy and other security
   headers (ADR 0022). The browser loads scripts, styles and images only from
   PennyTrack, sends forms only to PennyTrack, and never shows PennyTrack
-  inside another website's page.
+  inside another website's page. The pages load nothing from other websites.
+- Everything you type is escaped before it is shown on a page, so text such
+  as `<script>` is displayed, never run.
 - Each port has its own session cookie, named `pennytrack_<port>`. It holds
   only the CSRF token and any message for the next page, and it is signed with
   a key that changes every time the web app starts.
+- An unexpected error shows only a general message in the browser. Its
+  details are written to the Terminal window that runs `pennytrack serve`.
 
 ## Repository hygiene
 
-Never commit live expense data, exports, credentials, `.env` files or tokens.
-`.gitignore` excludes `.pennytrack/`, `exports/`, `*.csv` and `.env`. The only
-data shipped in the repository is synthetic sample data in `examples/`.
+Never commit live expense data, databases, backups, exports, credentials,
+`.env` files or tokens. `.gitignore` excludes `*.db`, `*.bak*`, `*.csv`,
+`.pennytrack/`, `exports/` and `.env`. The only data in the repository is
+synthetic: the sample file in `examples/`, the demo database script in
+`scripts/` and the screenshots in `docs/images/`.
 
 ## Supported versions
 
-PennyTrack has not had a stable release yet. Only the latest commit on `main` is
-supported.
+Only the latest commit on `main` receives fixes. Version 1.0.0 is not
+updated.
 
 ## Reporting a vulnerability
 

@@ -123,7 +123,7 @@ def test_the_link_opens_the_expenses_in_that_category(
     body = text(client.get("/categories"))
     assert '<a href="/expenses?category=Food">Show Food expenses</a>' in body
     listed = text(client.get("/expenses?category=Food"))
-    assert re.findall(r'<th scope="row">(EXP-[0-9]+)</th>', listed) == [
+    assert re.findall(r'<th scope="row" class="nowrap">(EXP-[0-9]+)</th>', listed) == [
         "EXP-0001",
         "EXP-0002",
     ]

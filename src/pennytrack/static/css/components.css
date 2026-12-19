@@ -249,6 +249,13 @@
 
 .table .amount {
   text-align: right;
+  white-space: nowrap;
+}
+
+/* IDs and dates read as one word: "EXP-0092", never "EXP-" then "0092". A
+   table that becomes too wide scrolls inside its own box instead. */
+.table .nowrap {
+  white-space: nowrap;
 }
 
 /* Cards: dashboard summary figures. */

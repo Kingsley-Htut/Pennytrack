@@ -34,7 +34,44 @@ a new, empty one in its place.
 
 If you have data from 1.0, PennyTrack asks you to run `pennytrack migrate-json`
 first. This copies your expenses into the database and does not change your
-JSON file.
+JSON file. See [Moving from 1.0](#moving-from-10).
+
+## Moving from 1.0
+
+PennyTrack 1.0 kept expenses in `~/.pennytrack/expenses.json`. 2.0 uses a
+SQLite database instead. Copy your 1.0 data into it once:
+
+```bash
+pennytrack migrate-json
+```
+
+Without options it reads `~/.pennytrack/expenses.json` and creates
+`~/.pennytrack/pennytrack.db`. `--json-file` and `--db-file` choose other
+files. To try it first on the synthetic sample file:
+
+```bash
+cp examples/sample_expenses.json /tmp/sample_expenses.json
+pennytrack migrate-json --json-file /tmp/sample_expenses.json --db-file /tmp/pennytrack-sample.db
+```
+
+```text
+Migration complete. Your 1.0 JSON file was not changed.
+
+  JSON file:    /tmp/sample_expenses.json
+  JSON backup:  /tmp/sample_expenses.json.pre-sqlite.bak
+  Database:     /tmp/pennytrack-sample.db
+  Expenses:     13
+  Total:        4020.04
+  IDs:          EXP-0001 to EXP-0013
+
+Verified: every expense was read back from the database and matched
+the JSON file (ID, date, amount, category and description) before
+the copy was committed.
+```
+
+Check that the number of expenses and the total match what you expect. The
+migration only runs into a new or empty database, so running it a second time
+changes nothing and says so. New expenses get IDs after the highest 1.0 ID.
 
 ## Using the web app
 
@@ -78,6 +115,62 @@ used side by side.
 
 If you restart PennyTrack while a page is open, the next form you send asks
 you to reload the page. Reload it and try again.
+
+## A tour of the pages
+
+Every page has the same header: the PennyTrack name (a link to the
+dashboard), an **Add expense** button and links to the seven pages. On a
+narrow screen the links are behind a **Menu** button. Every page works with
+the keyboard alone, and light or dark follows your computer's setting.
+
+![The dashboard with synthetic data](images/dashboard.png)
+
+- **Dashboard** (`/`) shows one month: what was spent, how many expenses,
+  the average, the overall budget, and the budgets that need attention. Its
+  charts show spending by category, budget progress, spending over time (up to
+  24 months) and one month compared with another. Choose the months at the
+  top and press **Show**. Each chart has a sentence that sums it up and a
+  table with every figure.
+- **Expenses** (`/expenses`) lists every expense, newest first, 25 to a page.
+  Search, filter by dates, category and amount, and sort by date or amount,
+  then press **Apply**. **Clear** resets the list. Each row has links to edit
+  and delete that expense; deleting shows the expense and asks you to confirm.
+
+  ![The expenses list](images/expenses.png)
+
+- **Add expense** opens a form for the date, amount, category and
+  description. If something is wrong, the form keeps what you typed and says
+  what to fix next to each field.
+
+  ![The Add expense form on a narrow screen](images/add-expense-narrow.png)
+
+- **Budgets** (`/budgets`) shows each budget for a month with a bar, the
+  amount spent and left, and its status: **OK** below 80%, **Approaching** from
+  80% to 100%, and **Exceeded** above 100%. **Add budget** sets a monthly
+  budget for a category or an overall one, starting from a month you choose.
+  Each budget can be changed or stopped from a month you choose onward;
+  earlier months keep their amounts, and nothing rolls over. **Budget changes** lists every change.
+
+  ![Budgets for December 2026](images/budgets.png)
+
+- **Reports** (`/reports`) gives the count, total, average, smallest and
+  largest amount, totals by category and totals by month for any date range,
+  with a link to download the same expenses as CSV.
+- **Categories** (`/categories`) lists every category, whether it is a
+  default, one you added, or one that only comes from your expenses, and how
+  many expenses use it, with a link to those expenses. **Add category** adds
+  a custom one.
+- **Import / Export** (`/import-export`) downloads expenses as CSV, for all
+  dates or a range. To import, choose a CSV file and press **Preview import**:
+  PennyTrack lists every row with an error, the duplicates and the new
+  expenses, and saves nothing until you press one of the import buttons. The
+  file format is in [csv-import.md](csv-import.md).
+- **Settings** (`/settings`) sets the currency symbol shown on the pages (for
+  display only; amounts are never converted) and shows the data folder, the
+  database file and the PennyTrack version.
+
+The JSON API under `/api/` offers the same features to scripts. See
+[api.md](api.md).
 
 ## The menu
 
@@ -187,9 +280,29 @@ Exports are plain, unencrypted text. Do not commit them.
 ## Backing up your data
 
 Quit the menu and stop the web app with Ctrl+C, then copy `pennytrack.db`
-(the path is printed when it starts). PennyTrack saves a copy next to the
-database before each import and each upgrade, with `.bak` at the end of the
-name, but it does not make regular backups for you.
+(the path is printed when PennyTrack starts, and shown on the Settings page)
+to somewhere safe. PennyTrack makes the safety copies listed below, but it
+does not make regular backups for you.
+
+To restore a copy, stop PennyTrack, move the damaged or unwanted database
+aside, and put the copy in its place with the name `pennytrack.db`.
+
+## Backup and migration files
+
+PennyTrack writes these safety copies next to the file they copy. The only
+ones it ever removes are old import copies:
+
+| File | Made when | Kept |
+|---|---|---|
+| `pennytrack.db.pre-import-0001.bak`, `-0002` and so on | Before every CSV import is saved, by the Import / Export page, the API or `pennytrack import-csv --apply`. Not made when the database does not exist yet | The newest 5. The number only goes up, so the highest number is the newest |
+| `pennytrack.db.v1.bak` | Before a newer PennyTrack upgrades the database's format. The number is the format version before the upgrade | Always. If the name is taken, `.v1.bak2`, `.v1.bak3` and so on are used |
+| `expenses.json.pre-sqlite.bak` | Before `pennytrack migrate-json` reads your 1.0 file | Always. If the name is taken, `.pre-sqlite.bak2` and so on are used |
+
+The names start with the name of your database or JSON file, so with
+`--data-file demo.db` the import copies are `demo.db.pre-import-0001.bak` and
+so on. Each copy is a complete, readable database (or JSON file) that you can
+put back as described above. The copies are as unencrypted as the original,
+and `.gitignore` keeps them out of git.
 
 ## Troubleshooting
 
@@ -199,7 +312,7 @@ name, but it does not make regular backups for you.
 | `Error: ... is not a SQLite database` | `--data-file` must name a database. To copy a 1.0 JSON file into one, run the command shown in the message. |
 | `Cannot export to ...` | Another program such as Excel probably has the file open. Close it and try again. |
 | `Folder does not exist` | Create the folder first, or choose a file name in an existing folder. |
-| `The file name must end in .csv` | Exports only write `.csv` files, so they can never overwrite your JSON data. |
+| `The file name must end in .csv` | Exports only write `.csv` files, so they can never overwrite your database. |
 | `Amount cannot have more than 2 decimal places` | Amounts are never rounded for you. Enter two decimal places at most. |
 | `Date must be in YYYY-MM-DD format` | Use four-digit year, two-digit month and day, for example `2026-12-10`. |
 | Odd `?` characters on screen | Your console cannot show some characters. They are shown as `?` on screen only; stored data is not changed. |
