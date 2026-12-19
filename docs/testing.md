@@ -17,6 +17,11 @@ automatically, run `ruff format .`.
 request. It installs `requirements-dev.txt` on Ubuntu with Python 3.11 and
 3.13, then runs `ruff check .`, `ruff format --check .` and `pytest`.
 
+`requirements-dev.txt` pins Ruff to one version, so CI checks formatting with
+exactly the Ruff used locally. A newer Ruff can change how code is formatted,
+so moving to one is a change of its own: raise the pin, run `ruff format .`,
+and commit both together.
+
 ## Test layout
 
 Every test file, grouped by the part of PennyTrack it covers. The journey

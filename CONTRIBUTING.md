@@ -39,6 +39,9 @@ ruff format --check .
 ```
 
 GitHub Actions runs the same checks. Use `ruff format .` to fix formatting.
+`requirements-dev.txt` pins Ruff, so everyone formats code the same way. To
+move to a newer Ruff, raise the pin and reformat in one pull request of its
+own.
 
 ## Style
 
