@@ -32,12 +32,16 @@ Every record listed here has the status Accepted.
 | [0021](0021-host-check-and-session-cookie.md) | Refuse other websites' addresses, and name the cookie after the port | |
 | [0022](0022-security-headers-and-content-security-policy.md) | Security headers and a strict Content Security Policy | |
 | [0023](0023-database-problems.md) | Damaged, busy, read-only and missing databases | |
+| [0024](0024-native-window-toolkit.md) | pywebview for the native window | 3.0 |
+| [0025](0025-packaging-and-signing.md) | Briefcase builds PennyTrack.app, signed ad hoc | 3.0 |
+| [0026](0026-communication-and-lifecycle.md) | A protected local server, one lock per database, one process | 3.0 |
+| [0027](0027-desktop-testing-and-ci.md) | Desktop tests with a fake window, CI on Linux only | 3.0 |
 
 ## Writing a new record
 
-Use the next number (0024) and the same layout as records 0005 onwards:
+Use the next number (0028) and the same layout as records 0005 onwards:
 
-- a title line, `# 0024: Title`
+- a title line, `# 0028: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

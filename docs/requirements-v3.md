@@ -300,15 +300,15 @@ changing the backup rules from the app, deleting backups from the app (they can
 be deleted in Finder), keeping the app running with its window closed, and
 warning about unsaved forms when quitting.
 
-## 8. Decisions still to be made
+## 8. Design decisions
 
-| Decision | Where it is recorded |
-|----------|----------------------|
-| Native window toolkit | ADR 0024 (Step 4) |
-| Packaging, the Python inside the app, ad-hoc signing, where the built app goes and how it is updated | ADR 0025 (Step 4) |
-| How the window talks to the app, the port, protection of the local server, the lock method, shutdown | ADR 0026 (Step 5) |
-| Testing and CI for desktop code | ADR 0027 (Step 5) |
-| Architecture diagram, menu bar map, screens and the app icon | docs/architecture.md and docs/ui-design.md (Step 6) |
+| Decision | Where it is recorded | Status |
+|----------|----------------------|--------|
+| Native window toolkit | ADR 0024 | Decided (2026-12-20): pywebview |
+| Packaging, the Python inside the app, ad-hoc signing, where the built app goes and how it is updated | ADR 0025 | Decided (2026-12-20): Briefcase, signed ad hoc |
+| How the window talks to the app, the port, protection of the local server, the lock method, shutdown | ADR 0026 | Decided (2026-12-20): free port, launch secret, `flock` lock, one process |
+| Testing and CI for desktop code | ADR 0027 | Decided (2026-12-20): fake window, Linux CI only, manual app checklist |
+| Architecture diagram, menu bar map, screens and the app icon | docs/architecture.md and docs/ui-design.md | To be written (Step 6) |
 
 ## 9. Rules confirmed with the project owner (2026-12-19)
 
