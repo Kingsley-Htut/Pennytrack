@@ -1,8 +1,8 @@
 """The versioned SQLite schema and the migration runner.
 
-Where this fits: the SQLite repository (a later step) calls open_database()
-and gets back a connection whose schema is already up to date. Nothing above
-this module knows how the schema is built or upgraded.
+Where this fits: the SQLite repository calls open_database() and gets back a
+connection whose schema is already up to date. Nothing above this module
+knows how the schema is built or upgraded.
 
 Rules (ADR 0006): each migration runs in one explicit transaction that also
 raises PRAGMA user_version, so a failed migration changes nothing. An existing

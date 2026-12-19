@@ -1,6 +1,6 @@
 """Budget use cases: set, stop, list and report budgets (FR-14 to FR-17).
 
-Where this fits: the web layer (later steps) calls this service. Every
+Where this fits: the web pages and the JSON API call this service. Every
 calculation lives in budgets.py and all storage goes through the repository
 interfaces, so there is no SQL and no budget arithmetic here.
 """

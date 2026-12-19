@@ -1,7 +1,7 @@
 """The site navigation shared by every page (docs/ui-design.md, section 3).
 
-Pages are added one step at a time (Steps 22 to 25), so the navigation only
-lists pages whose routes exist. A link never leads to a missing page.
+The navigation only lists pages whose routes exist, so a link never leads to
+a missing page, even in an app built without some pages.
 """
 
 from dataclasses import dataclass
