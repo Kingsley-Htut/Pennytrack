@@ -239,11 +239,13 @@ remember to make one.
   `pennytrack import-csv` stay, run from `.venv`, for development and as a
   fallback. They behave as in 2.0, except for the lock below.
 - The app does not contain these commands.
-- The menu and `serve` take the same lock as the app (FR-26). While one of the
-  three is using a database, the others refuse to open it and say why. This
-  changes 2.0, where the menu and `serve` could run at the same time on one
-  database. It prevents a restore from replacing a database that another
-  PennyTrack has open.
+- The menu and `serve` take the same lock as the app (FR-26), and so do
+  `migrate-json` and `import-csv --apply`, because they change the database
+  too (added in Step 10). An import preview only reads and takes no lock.
+  While one of them is using a database, the others refuse to open it and
+  say why. This changes 2.0, where the menu and `serve` could run at the
+  same time on one database. It prevents a restore from replacing a database
+  that another PennyTrack has open.
 
 ## 5. Backup and restore rules
 
@@ -321,4 +323,4 @@ warning about unsaved forms when quitting.
 | Automatic backups | At launch, at most once a day, newest 10 kept. Manual backups never deleted automatically. Safety backups newest 10. Import backups unchanged (newest 5). |
 | Restore | From the list or a chosen file; integrity, schema version and table checks; confirmation with date, count and total; safety backup first; no half-written database. |
 | Logs | `~/Library/Logs/PennyTrack/pennytrack.log`, 1 MB, 5 files, no expense data. |
-| 1.0 menu and `pennytrack serve` | Kept as terminal commands from `.venv`, not in the app. They share the app's lock, so only one PennyTrack uses a database at a time. |
+| 1.0 menu and `pennytrack serve` | Kept as terminal commands from `.venv`, not in the app. They share the app's lock with `migrate-json` and `import-csv --apply`, so only one PennyTrack uses a database at a time. |

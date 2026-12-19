@@ -39,4 +39,5 @@ Thumbs.db
 *.db-journal
 *.db-wal
 *.db-shm
+*.db.lock
 *.bak*

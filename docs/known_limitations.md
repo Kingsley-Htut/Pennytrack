@@ -25,10 +25,18 @@ are explained in an architecture decision record (ADR, see
   copies are kept), but it never makes regular backups. Copy
   `pennytrack.db` yourself while PennyTrack is stopped. The user guide lists
   every backup file.
-- **Waiting for the database.** The menu, the web app and the commands can
-  use one database at the same time. If another program is writing to it,
-  PennyTrack waits up to 5 seconds, then says the database is busy and
-  changes nothing (ADR 0023).
+- **One PennyTrack per database.** The menu, `pennytrack serve`,
+  `migrate-json` and `import-csv --apply` take a lock on the database, so
+  only one of them uses it at a time; a second one stops and says which one
+  is running (ADR 0026). Two databases can still be used side by side. The
+  lock needs macOS or Linux: on Windows the commands run without it, as in
+  2.0, and can use one database at the same time.
+- **Waiting for the database.** If another program, such as a database
+  browser, is writing to the database, PennyTrack waits up to 5 seconds,
+  then says the database is busy and changes nothing (ADR 0023).
+- **The lock file stays.** `pennytrack.db.lock` stays next to the database
+  after PennyTrack stops. It is empty then, and it is reused next time.
+  Deleting it while no PennyTrack runs is harmless.
 - **A damaged database is not repaired.** PennyTrack checks the database
   when it starts and stops with a plain message if it is damaged. It never
   overwrites it. Put a backup copy in its place.

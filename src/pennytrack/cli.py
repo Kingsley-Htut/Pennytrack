@@ -31,6 +31,15 @@ from pennytrack.export import (
 )
 from pennytrack.import_service import run_import
 from pennytrack.json_migration import format_report, migrate_json_to_sqlite
+from pennytrack.lock import (
+    HOLDER_IMPORT_CSV,
+    HOLDER_MENU,
+    HOLDER_MIGRATE_JSON,
+    HOLDER_SERVE,
+    DatabaseLock,
+    LockError,
+    acquire_lock,
+)
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -577,13 +586,30 @@ def run_migration(json_file: Path | None, db_file: Path | None) -> int:
     if problem is not None:
         print(f"Error: {problem}", file=sys.stderr)
         return 1
-    try:
-        report = migrate_json_to_sqlite(json_path, db_path)
-    except StorageError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+    lock = take_lock(db_path, HOLDER_MIGRATE_JSON)
+    if lock is None:
         return 1
+    with lock:
+        try:
+            report = migrate_json_to_sqlite(json_path, db_path)
+        except StorageError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
     print(format_report(report))
     return 0
+
+
+def take_lock(db_path: Path, holder: str) -> DatabaseLock | None:
+    """Take the database's lock for a command, or print why not and return None.
+
+    The app, the menu, serve, migrate-json and import-csv --apply share one
+    lock, so only one of them changes a database at a time (ADR 0026).
+    """
+    try:
+        return acquire_lock(db_path, holder)
+    except LockError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return None
 
 
 def run_import_csv(
@@ -593,12 +619,30 @@ def run_import_csv(
     apply: bool,
     include_duplicates: bool,
 ) -> int:
-    """Preview a CSV import, and save it only when apply is True."""
+    """Preview a CSV import, and save it only when apply is True.
+
+    A preview only reads, so only --apply takes the database's lock.
+    """
     problem = database_problem(db_file)
     if problem is not None:
         print(f"Error: {problem}", file=sys.stderr)
         return 1
     db_path = default_database_path() if db_file is None else db_file
+    if not apply:
+        return import_csv(csv_file, db_path, apply=False, include_duplicates=False)
+    lock = take_lock(db_path, HOLDER_IMPORT_CSV)
+    if lock is None:
+        return 1
+    with lock:
+        return import_csv(
+            csv_file, db_path, apply=True, include_duplicates=include_duplicates
+        )
+
+
+def import_csv(
+    csv_file: Path, db_path: Path, *, apply: bool, include_duplicates: bool
+) -> int:
+    """Preview or apply a CSV import on ``db_path`` and print the result."""
     try:
         text = read_import_file(csv_file)
         repository = SqliteExpenseRepository(db_path)
@@ -693,6 +737,15 @@ def run_menu(data_file: Path | None) -> int:
         print(f"Error: {problem}", file=sys.stderr)
         return 1
     db_path = default_database_path() if data_file is None else data_file
+    lock = take_lock(db_path, HOLDER_MENU)
+    if lock is None:
+        return 1
+    with lock:
+        return open_menu(db_path)
+
+
+def open_menu(db_path: Path) -> int:
+    """Check the database at ``db_path`` and run the menu on it."""
     # The first open may create the database. After that, a database that
     # disappears is reported, never replaced by an empty one (ADR 0023).
     repository = SqliteExpenseRepository(db_path, create=False)
@@ -715,19 +768,29 @@ def run_serve(db_file: Path | None, port: int) -> int:
 
     The database gets the same checks as in the menu and is opened once before
     the server starts, so a problem is reported here and not in the browser.
-    After that the web app never creates it again (ADR 0023).
+    After that the web app never creates it again (ADR 0023). The database's
+    lock is held until the server stops (ADR 0026).
     """
+    problem = database_problem(db_file)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
+    db_path = (default_database_path() if db_file is None else db_file).absolute()
+    lock = take_lock(db_path, HOLDER_SERVE)
+    if lock is None:
+        return 1
+    with lock:
+        return serve(db_path, port)
+
+
+def serve(db_path: Path, port: int) -> int:
+    """Check the database at ``db_path``, then run the web app on ``port``."""
     # Imported here so that the menu and the other commands start without
     # loading Flask and Waitress.
     from pennytrack.web import create_app
     from pennytrack.web.security import session_cookie_name
     from pennytrack.web.server import HOST, LocalServer, PortInUseError
 
-    problem = database_problem(db_file)
-    if problem is not None:
-        print(f"Error: {problem}", file=sys.stderr)
-        return 1
-    db_path = (default_database_path() if db_file is None else db_file).absolute()
     try:
         startup = SqliteExpenseRepository(db_path)
         startup.check()

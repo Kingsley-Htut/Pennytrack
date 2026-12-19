@@ -66,6 +66,9 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Menu and commands | `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
 | | `tests/test_cli_database.py` | Which database the menu opens, and the 1.0 data check (ADR 0012) |
 | | `tests/test_serve.py` | `pennytrack serve`: options, database checks, a busy port and the messages it prints |
+| | `tests/test_lock.py` | The database lock (ADR 0026): holder line, refusal message, release, a holder in another process, a killed holder (stale), odd lock files and folders, no `fcntl`, and the menu, `serve`, `migrate-json` and `import-csv --apply` sharing it while a preview does not |
+| | `tests/test_data_folder.py` | Creating `~/.pennytrack/` on first run and reporting the database, 1.0 data and backups folder without opening them (FR-31) |
+| | `tests/test_app_log.py` | The app's rotating log file: format, no Terminal output, rotation to five files, starting twice, stopping, errors, and no web or window code loaded by the startup services (FR-36) |
 | | `tests/test_local_server.py` | The local server on a background thread, as the Mac app uses it, with real HTTP: a free or given port, waiting for the health check (with headers, and timing out), stopping while a connection is idle or a request is running, a request cut off at the timeout, and starting or stopping twice |
 | | `tests/test_integration.py` | Whole flows across modules, Ctrl+C during saves and exports, and corrupt data |
 | | `tests/test_regression.py` | Edge cases found during hardening: limits, exact sums, dates, case and formula protection |

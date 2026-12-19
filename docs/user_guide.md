@@ -104,14 +104,16 @@ and press Ctrl+C in it when you are done. PennyTrack then prints
   from 1024 to 65535 is allowed.
 
 The web app and the menu use the same database, so you see the same expenses
-in both. The web app listens only on 127.0.0.1, which means other computers
+in both, but only one PennyTrack can use a database at a time. While the web
+app runs, the menu, `migrate-json` and `import-csv --apply` on the same
+database stop with a message saying it is in use; stop the web app first. The web app listens only on 127.0.0.1, which means other computers
 cannot reach it. It has no login: anyone using your computer account can open
 it while it runs.
 
 The web app only answers addresses that start with `http://127.0.0.1:` or
 `http://localhost:`. This stops other websites you have open from reading your
-data. Each port has its own session, so two web apps on different ports can be
-used side by side.
+data. Each port has its own session, so two web apps on different ports and
+different databases can be used side by side.
 
 If you restart PennyTrack while a page is open, the next form you send asks
 you to reload the page. Reload it and try again.
@@ -319,6 +321,7 @@ and `.gitignore` keeps them out of git.
 | `Amount cannot have more than 2 decimal places` | Amounts are never rounded for you. Enter two decimal places at most. |
 | `Date must be in YYYY-MM-DD format` | Use four-digit year, two-digit month and day, for example `2026-12-10`. |
 | Odd `?` characters on screen | Your console cannot show some characters. They are shown as `?` on screen only; stored data is not changed. |
+| `Error: PennyTrack is already using ...` | Another PennyTrack, named in brackets, has this database open: quit it first (press Ctrl+C in its Terminal window, or quit the app), then try again. A PennyTrack that crashed does not block it. |
 | `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
 | `Error: --data-file only applies to the menu` | With `serve`, `import-csv` or `migrate-json`, name the database with `--db-file` after the command, as the message shows. |
 | `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
