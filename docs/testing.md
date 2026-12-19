@@ -37,7 +37,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_services.py` | Add, get, list, update, delete and categories, including failing saves |
 | | `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
 | | `tests/test_add_many.py` | Adding many expenses at once: ID assignment and failure handling |
-| | `tests/test_package.py` | The package exposes a version |
+| | `tests/test_package.py` | The package version, and that the CHANGELOG, SECURITY.md and the example output in the docs show the same version |
 | Storage | `tests/test_repository_contract.py` | The behaviour every repository must share, run against the in-memory fake, JSON and SQLite |
 | | `tests/test_sqlite_repository.py` | The SQLite expense repository |
 | | `tests/test_migrations.py` | The versioned schema, the migration runner and the backup before an upgrade |

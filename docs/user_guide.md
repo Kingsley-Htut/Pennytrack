@@ -86,7 +86,7 @@ pennytrack serve
 then prints:
 
 ```text
-PennyTrack 1.0.0 web app
+PennyTrack 2.0.0 web app
 Database: /Users/you/.pennytrack/pennytrack.db
 Open http://127.0.0.1:8765/ in your browser.
 Only this computer can reach it, and there is no login.

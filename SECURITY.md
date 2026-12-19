@@ -75,8 +75,8 @@ synthetic: the sample file in `examples/`, the demo database script in
 
 ## Supported versions
 
-Only the latest commit on `main` receives fixes. Version 1.0.0 is not
-updated.
+Only the latest release, 2.0.0, is supported. Fixes are made on `main` and
+go into the next release. Version 1.0.0 is not updated.
 
 ## Reporting a vulnerability
 

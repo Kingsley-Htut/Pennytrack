@@ -14,10 +14,10 @@ online service: there are no accounts, nothing is synced, and PennyTrack never
 connects to the internet. It is also a learning project that aims to show
 clean, tested and documented Python, built in small reviewed steps.
 
-> **Status:** version 1.0.0 (a terminal menu with JSON storage) is released.
-> PennyTrack 2.0 is built on `main` and is in final review before the v2.0.0
-> release. Until then the version number still reads 1.0.0. See the
-> [changelog](CHANGELOG.md).
+> **Status:** version 2.0.0 is released. It adds the web app, SQLite storage,
+> budgets with alerts, charts and CSV import to the 1.0 terminal menu. If you
+> used 1.0, see [Moving from 1.0](docs/user_guide.md#moving-from-10). The
+> [changelog](CHANGELOG.md) lists every change.
 
 ## Features
 
@@ -93,7 +93,7 @@ pennytrack serve
 ```
 
 ```text
-PennyTrack 1.0.0 web app
+PennyTrack 2.0.0 web app
 Database: /Users/you/.pennytrack/pennytrack.db
 Open http://127.0.0.1:8765/ in your browser.
 Only this computer can reach it, and there is no login.
