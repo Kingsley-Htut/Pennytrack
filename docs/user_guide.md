@@ -206,7 +206,9 @@ until all four answers are accepted, and PennyTrack then prints the new ID
 such as `Added EXP-0001.`
 
 The default categories are Food, Transport, Housing, Utilities, Health,
-Entertainment, Shopping and Other. A custom category appears in the list only
+Entertainment, Shopping and Other. The list also shows the custom categories
+added on the web app's Categories page, and any other category your expenses
+use. A new name typed here is saved with the expense; it appears in the list
 while at least one expense uses it.
 
 ## Viewing expenses

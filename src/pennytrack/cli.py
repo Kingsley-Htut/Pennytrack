@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from pennytrack import __version__
+from pennytrack.category_service import CategoryService
 from pennytrack.csv_import import (
     CsvImportError,
     format_plan,
@@ -204,7 +205,10 @@ class Cli:
     """An interactive menu that drives an ExpenseService.
 
     Input, output and "today" are passed in so tests can script a whole
-    session without a keyboard, a terminal or the real clock.
+    session without a keyboard, a terminal or the real clock. ``categories``
+    lists the categories to offer. It defaults to the expense service's list
+    (defaults and categories in use); the real menu passes the category
+    service's list, which also has the custom categories (FR-13).
     """
 
     def __init__(
@@ -213,8 +217,10 @@ class Cli:
         input_fn: Callable[[str], str] = input,
         output_fn: Callable[[str], None] = print,
         today: Callable[[], datetime.date] = datetime.date.today,
+        categories: Callable[[], list[str]] | None = None,
     ) -> None:
         self._service = service
+        self._categories = service.list_categories if categories is None else categories
         self._input = input_fn
         self._output = output_fn
         self._today = today
@@ -296,7 +302,7 @@ class Cli:
     def _add(self) -> None:
         # Load categories first: if storage is unreadable we fail before the
         # user has typed anything.
-        categories = self._service.list_categories()
+        categories = self._categories()
         self._output("Add a new expense")
         expense_date = self._ask(
             "Date (YYYY-MM-DD, Enter for today): ", self._parse_date_or_today
@@ -376,7 +382,7 @@ class Cli:
             f"Date [{current.date.isoformat()}]: ", _optional(parse_date)
         )
         new_amount = self._ask(f"Amount [{current.amount}]: ", _optional(parse_amount))
-        categories = self._service.list_categories()
+        categories = self._categories()
         self._show_categories(categories)
         new_category = self._ask(
             f"Category [{current.category}] (number or new name): ",
@@ -697,7 +703,9 @@ def run_menu(data_file: Path | None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     print(f"Database: {repository.path}")
-    Cli(service).run()
+    # The same list as the web app, so custom categories appear in both.
+    categories = CategoryService(repository, repository)
+    Cli(service, categories=categories.list_categories).run()
     return 0
 
 

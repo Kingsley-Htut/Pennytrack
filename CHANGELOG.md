@@ -39,6 +39,8 @@ follow [Semantic Versioning](https://semver.org/).
 - The menu now stores data in a SQLite database
   (`~/.pennytrack/pennytrack.db`). `--data-file` names a database, not a JSON
   file. If you have 1.0 data, run `pennytrack migrate-json` once.
+- The menu's category list also shows the custom categories added on the web
+  app's Categories page, the same list the web app uses.
 
 ## [1.0.0] - 2026-12-14
 

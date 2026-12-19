@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from pennytrack.category_service import CategoryService
 from pennytrack.cli import database_problem, main
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 
@@ -249,3 +250,49 @@ def test_migrate_json_still_runs_when_only_1_0_data_exists(
     assert main(["migrate-json"]) == 0
     assert "Migration complete" in capsys.readouterr().out
     assert database.exists()
+
+
+def database_with_custom_category(path: Path, name: str) -> SqliteExpenseRepository:
+    repository = SqliteExpenseRepository(path)
+    CategoryService(repository, repository).add_category(name)
+    return repository
+
+
+def test_the_menu_lists_custom_categories_added_in_the_web_app(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "menu.db"
+    repository = database_with_custom_category(path, "Pets")
+    # Defaults and Pets, sorted: Pets is number 6.
+    type_answers(monkeypatch, "1\n2026-12-10\n80\n6\nVet visit\n9\n")
+    assert main(["--data-file", str(path)]) == 0
+    assert "  6. Pets" in capsys.readouterr().out
+    assert [item.category for item in repository.list_all()] == ["Pets"]
+
+
+def test_a_typed_custom_category_keeps_its_stored_spelling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "menu.db"
+    repository = database_with_custom_category(path, "Pets")
+    type_answers(monkeypatch, "1\n2026-12-10\n80\npets\nVet visit\n9\n")
+    assert main(["--data-file", str(path)]) == 0
+    assert [item.category for item in repository.list_all()] == ["Pets"]
+
+
+def test_editing_in_the_menu_offers_custom_categories(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "menu.db"
+    type_answers(monkeypatch, "1\n2026-12-10\n80\nOther\nVet visit\n9\n")
+    assert main(["--data-file", str(path)]) == 0
+    repository = database_with_custom_category(path, "Pets")
+    capsys.readouterr()
+    type_answers(monkeypatch, "5\nEXP-0001\n\n\n6\n\n9\n")
+    assert main(["--data-file", str(path)]) == 0
+    assert "  6. Pets" in capsys.readouterr().out
+    assert [item.category for item in repository.list_all()] == ["Pets"]

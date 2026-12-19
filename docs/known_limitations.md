@@ -64,11 +64,8 @@ are explained in an architecture decision record (ADR, see
   so deleting the most recent expense frees its ID. Deleting an older one does
   not.
 - **Custom categories cannot be renamed or removed.** Add them on the
-  Categories page, or in the menu by typing a new name when you add an
-  expense. The web app's expense form offers only existing categories.
-- **The menu lists only categories that are in use.** A custom category added
-  on the Categories page appears in the menu's list once an expense uses it.
-  You can still type its name in the menu.
+  Categories page. A new name typed in the menu is saved only with that
+  expense, and the web app's expense form offers only listed categories.
 - **Categories match ignoring capital letters.** "food" and "Food" are
   counted together in reports and budgets, but data written by other tools
   can store both spellings.
