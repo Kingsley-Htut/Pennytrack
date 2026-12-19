@@ -8,12 +8,11 @@ folder as it was (issue #46). Only files with exactly this name pattern are
 ever pruned; migration backups (.v1.bak, .pre-sqlite.bak) are never touched.
 """
 
-import contextlib
 import re
-import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
+from pennytrack.database_copy import copy_database, remove_quietly
 from pennytrack.repository import StorageError
 
 KEEP_BACKUPS = 5
@@ -40,10 +39,10 @@ def backup_before_import(db_path: Path | str) -> Path | None:
     if not database.exists():
         return None
     try:
-        existing = _numbered_backups(database)
+        existing = numbered_import_backups(database)
         number = existing[-1][0] + 1 if existing else 1
         destination = database.with_name(f"{database.name}{_MARKER}{number:04d}.bak")
-        _copy_database(database, destination)
+        copy_database(database, destination)
     except OSError as exc:
         raise StorageError(f"Cannot back up {database}: {exc}") from exc
     return destination
@@ -62,7 +61,7 @@ def prune_import_backups(
         raise ValueError("keep must be at least 1.")
     database = Path(db_path)
     removed = []
-    for _, path in _numbered_backups(database)[:-keep]:
+    for _, path in numbered_import_backups(database)[:-keep]:
         try:
             path.unlink()
         except OSError:
@@ -73,11 +72,14 @@ def prune_import_backups(
 
 def discard_import_backup(backup: Path) -> None:
     """Remove a backup made for an import that was not saved."""
-    _remove(backup)
+    remove_quietly(backup)
 
 
-def _numbered_backups(database: Path) -> list[tuple[int, Path]]:
-    """Return (number, path) for every import backup of this database."""
+def numbered_import_backups(database: Path) -> list[tuple[int, Path]]:
+    """Return (number, path) for every import backup of this database, oldest first.
+
+    The backup service lists them too (backup_service.py).
+    """
     pattern = re.compile(re.escape(f"{database.name}{_MARKER}") + r"([0-9]+)\.bak")
     found = []
     for entry in database.parent.iterdir():
@@ -85,30 +87,3 @@ def _numbered_backups(database: Path) -> list[tuple[int, Path]]:
         if match is not None and entry.is_file():
             found.append((int(match.group(1)), entry))
     return sorted(found)
-
-
-def _copy_database(source_path: Path, destination: Path) -> None:
-    # sqlite3's own backup copies a consistent snapshot, unlike a plain file copy.
-    try:
-        with (
-            contextlib.closing(sqlite3.connect(source_path)) as source,
-            contextlib.closing(sqlite3.connect(destination)) as target,
-        ):
-            source.backup(target)
-            original = _user_version(source)
-            copied = _user_version(target)
-    except sqlite3.Error as exc:
-        _remove(destination)
-        raise StorageError(f"Cannot back up {source_path}: {exc}") from exc
-    if original != copied:
-        _remove(destination)
-        raise StorageError(f"The backup of {source_path} does not match the original.")
-
-
-def _user_version(connection: sqlite3.Connection) -> int:
-    return connection.execute("PRAGMA user_version").fetchone()[0]
-
-
-def _remove(path: Path) -> None:
-    with contextlib.suppress(OSError):
-        path.unlink(missing_ok=True)
