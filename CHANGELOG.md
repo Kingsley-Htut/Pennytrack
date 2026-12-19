@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Only one PennyTrack can use a database at a time. The menu,
+  `pennytrack serve`, `pennytrack migrate-json` and
+  `pennytrack import-csv --apply` take a lock on the database
+  (`pennytrack.db.lock` beside it); a second one stops with "PennyTrack is
+  already using ... Quit it first, then try again." and changes nothing. In
+  2.0 the menu and the web app could run on one database at the same time.
+  An import preview takes no lock. On Windows there is no lock (ADR 0026).
+
 ### Security
 
 - The web app can require a secret made at each launch, so that only the

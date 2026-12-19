@@ -183,6 +183,9 @@ Check at least Expenses and Budgets, and every page if there is time:
       "This form has expired or could not be checked." Reload the page, and
       the form then works.
 - [ ] While the app runs, run the same `pennytrack serve` command in another
+      tab. It stops with "Error: PennyTrack is already using ... (pennytrack
+      serve, process ...). Quit it first, then try again."
+- [ ] While the app runs, run `pennytrack serve --db-file demo.db` in another
       tab. It stops with "Error: port 8765 is already in use" and suggests
       `--port 8766`.
 - [ ] Opening a Delete expense page or the Stop budget form and then leaving

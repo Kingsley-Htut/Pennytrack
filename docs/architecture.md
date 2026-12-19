@@ -93,6 +93,17 @@ The rules that keep the layers apart:
 | `json_migration.py` | `pennytrack migrate-json`: the one-time copy of 1.0 JSON data into SQLite, with a JSON backup, an all-or-nothing write and a read-back check (ADR 0009). |
 | `storage.py` | The 1.0 `JsonExpenseRepository`, now only read by the migration. |
 
+### Startup services
+
+Built in Step 10 for the Mac app; the lock is also used by the commands.
+None of them imports Flask, Waitress or pywebview.
+
+| File | Responsibility |
+|---|---|
+| `lock.py` | `acquire_lock(database, holder)`: the `flock` lock in `pennytrack.db.lock` next to the database (ADR 0026). The file holds one line naming the holder, such as `pennytrack serve, process 1234`, which a refused start shows (`AlreadyRunningError`). A clean release empties it, so a line found by the next start means the last run crashed or was force-quit (`stale`). The system frees the flock with the process, so a lock is never stuck. Without `fcntl` (Windows) nothing is locked. |
+| `data_folder.py` | `prepare_data_folder()`: creates `~/.pennytrack/` if it is missing and reports, by name only, whether it holds a database, 1.0 data and a `backups/` folder (`first_run`, `needs_1_0_import`). It never opens the data (FR-31). |
+| `app_log.py` | `start_app_log()`: the app's log, `~/Library/Logs/PennyTrack/pennytrack.log`, rotating at 1 MB and keeping five files, written only to the file (FR-36). Only the app starts it; the menu and `serve` print to their Terminal as in 2.0. |
+
 ### Commands and the menu
 
 | File | Responsibility |
@@ -255,12 +266,17 @@ checking each answer in `cli.py`.
 ### Starting the web app
 
 `pennytrack serve` checks the database path (a folder, a non-SQLite file, or
-1.0 data waiting to be migrated), opens the database once (creating or
-upgrading it), runs the integrity check, builds the app with `create_app()`,
+1.0 data waiting to be migrated), takes the database's lock (`lock.py`),
+opens the database once (creating or upgrading it), runs the integrity
+check, builds the app with `create_app()`,
 takes the port on 127.0.0.1, prints the address, and serves with Waitress
 until Ctrl+C. A step that fails stops with a message and exit code 1 before
-anything is served. The menu makes the same checks, and `import-csv` the
-same path checks.
+anything is served. The lock is held until the server stops. The menu makes
+the same checks and takes the same lock, and `import-csv` the same path
+checks. `migrate-json` and `import-csv --apply` take the lock too, so only
+one PennyTrack changes a database at a time; a second one stops with
+"PennyTrack is already using ... (who). Quit it first, then try again."
+
 
 ## Errors
 
@@ -378,9 +394,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 |---|---|---|
 | `web/server.py` | Built in Step 8: see [Web app](#web-app-web) and [Stopping the local server](#stopping-the-local-server). | 8 |
 | `web/security.py` | Built in Step 9: see [Web app](#web-app-web) and [The launch secret](#the-launch-secret). | 9 |
-| `lock.py` | The `flock` lock next to the database, shared by the app, the menu and `serve`. | 10 |
-| `data_folder.py` | Creates `~/.pennytrack/` if needed and reports what is in it (database, 1.0 data, backups), for first run and the data page. | 10 |
-| `app_log.py` | The rotating log in `~/Library/Logs/PennyTrack/` (1 MB, 5 files, no expense data). | 10 |
+| `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
 | `backup_service.py` | Back up now, automatic backups, list, prune and restore, with SQLite's backup API and the checks of FR-35. | 11 |
 | `desktop/shell.py`, `desktop/window.py` | The app: startup, window, menus, shutdown, error windows. | 12, 13 |
 | `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
@@ -427,11 +441,15 @@ address-safe characters from Python's `secrets` module), kept in memory only:
 
 1. macOS starts PennyTrack.app. If it is already running, macOS brings it to
    the front instead (checked in Step 12).
-2. The shell sets up the log, so every later problem is recorded.
-3. It takes the lock. If the lock is taken, it shows "PennyTrack is already
-   running" and quits, having changed nothing.
-4. It checks the data folder and creates `~/.pennytrack/` if it is missing,
-   noting a first run or 1.0 data waiting to be imported.
+2. The shell sets up the log, so every later problem is recorded. If the
+   log cannot be written, the app still opens and shows a warning.
+3. It checks the data folder and creates `~/.pennytrack/` if it is missing,
+   noting a first run or 1.0 data waiting to be imported. This comes before
+   the lock because the lock file lives in that folder (a change from the
+   order in ADR 0026, made in Step 10).
+4. It takes the lock. If the lock is taken, it shows "PennyTrack is already
+   running" and quits, having changed nothing. A stale lock from a crash is
+   taken over and logged.
 5. It checks the database as `serve` does (path, integrity check, schema
    version). 1.0 data with no database is not an error in the app: the
    welcome page offers the in-app import (FR-31).
