@@ -1,0 +1,17 @@
+# Desktop development on the owner's Mac: the app's window and the tool that
+# builds PennyTrack.app (ADR 0024, ADR 0025). CI does not use this file; it
+# installs requirements-dev.txt only (ADR 0027).
+-r requirements-dev.txt
+-e .[desktop]
+
+# Exact versions of what touches the window. Raise them on purpose.
+pywebview==6.2.1; sys_platform == 'darwin'
+pyobjc-core==13.1; sys_platform == 'darwin'
+pyobjc-framework-Cocoa==13.1; sys_platform == 'darwin'
+pyobjc-framework-Quartz==13.1; sys_platform == 'darwin'
+pyobjc-framework-WebKit==13.1; sys_platform == 'darwin'
+pyobjc-framework-Security==13.1; sys_platform == 'darwin'
+pyobjc-framework-UniformTypeIdentifiers==13.1; sys_platform == 'darwin'
+
+# Builds PennyTrack.app. A development tool: never part of the app itself.
+briefcase==0.4.8

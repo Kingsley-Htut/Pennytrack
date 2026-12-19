@@ -304,7 +304,12 @@ describes this for users.
   `sqlite3`.
 - Development: pytest, and Ruff pinned to one version
   (`requirements-dev.txt`).
-- No Node.js, no build step and no files from other websites.
+- Desktop (3.0, on a Mac only): pywebview, with PyObjC, for the app's window
+  (ADR 0024), as the `desktop` extra in `pyproject.toml`; and Briefcase to
+  build the app (ADR 0025), a development tool that is never part of the app.
+  `requirements-desktop.txt` installs both on top of `requirements-dev.txt`,
+  with exact versions. CI does not install it (ADR 0027).
+- No Node.js, no build step for the web app and no files from other websites.
 
 ## Known follow-up work
 
@@ -422,7 +427,4 @@ order and quits (FR-25).
 
 ### New dependencies
 
-- pywebview, with PyObjC on macOS, for the window (ADR 0024).
-- Briefcase, a development tool for building the app (ADR 0025).
-
-How they are installed, and their exact versions, are set in Step 7.
+Added in Step 7; see [Dependencies](#dependencies).

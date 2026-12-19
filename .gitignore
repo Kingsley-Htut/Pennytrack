@@ -5,6 +5,10 @@ __pycache__/
 build/
 dist/
 
+# Briefcase (ADR 0025): it builds the app in build/ and packages in dist/
+# (both above), and saves a log of a failed command in logs/.
+/logs/
+
 # Virtual environments
 .venv/
 venv/

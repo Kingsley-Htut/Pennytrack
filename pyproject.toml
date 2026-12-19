@@ -14,6 +14,14 @@ dependencies = [
     "waitress>=3.0,<4",  # pure-Python server for pennytrack serve
 ]
 
+[project.optional-dependencies]
+# The Mac app (ADR 0024). Only on macOS: elsewhere pywebview would need GTK or
+# Qt, and the app is built for the owner's Mac only. requirements-desktop.txt
+# pins the exact versions used.
+desktop = [
+    "pywebview>=6.2.1,<7; sys_platform == 'darwin'",  # native window (WKWebView)
+]
+
 [project.scripts]
 pennytrack = "pennytrack.cli:main"
 

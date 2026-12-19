@@ -17,6 +17,11 @@ automatically, run `ruff format .`.
 request. It installs `requirements-dev.txt` on Ubuntu with Python 3.11 and
 3.13, then runs `ruff check .`, `ruff format --check .` and `pytest`.
 
+CI does not install the desktop dependencies (`requirements-desktop.txt`:
+pywebview, PyObjC and Briefcase), so the tests that need them are skipped
+there and run on the owner's Mac (ADR 0027). pytest lists every skipped test
+with its reason.
+
 `requirements-dev.txt` pins Ruff to one version, so CI checks formatting with
 exactly the Ruff used locally. A newer Ruff can change how code is formatted,
 so moving to one is a change of its own: raise the pin, run `ruff format .`,
@@ -38,6 +43,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
 | | `tests/test_add_many.py` | Adding many expenses at once: ID assignment and failure handling |
 | | `tests/test_package.py` | The package version, and that the CHANGELOG, SECURITY.md and the example output in the docs show the same version |
+| | `tests/test_desktop_dependencies.py` | The desktop extra is macOS only and holds pywebview; Briefcase and the desktop packages stay out of the core dependencies and CI; `requirements-desktop.txt` pins exact versions. Where the desktop dependencies are installed, also that the installed versions match the pins and the window toolkit imports |
 | Storage | `tests/test_repository_contract.py` | The behaviour every repository must share, run against the in-memory fake, JSON and SQLite |
 | | `tests/test_sqlite_repository.py` | The SQLite expense repository |
 | | `tests/test_migrations.py` | The versioned schema, the migration runner and the backup before an upgrade |
