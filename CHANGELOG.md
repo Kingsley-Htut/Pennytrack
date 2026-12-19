@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
 ### Added
 
 - `pennytrack migrate-json` copies 1.0 JSON data into the SQLite database,
@@ -14,11 +16,13 @@ follow [Semantic Versioning](https://semver.org/).
   http://127.0.0.1:8765/. Only your computer can reach it, and there is no
   login. It only answers requests sent to 127.0.0.1 or localhost, so other
   websites cannot read it through DNS rebinding, and its pages carry a strict
-  Content Security Policy. `--db-file` chooses the database and `--port` the
-  port. Two web apps can run side by side on different ports. The pages are a
-  dashboard with charts, expenses (search, filter, sort, add, edit and
-  delete), budgets with alerts, reports, CSV import with a preview, CSV
-  export, categories, and settings with a currency symbol for display.
+  Content Security Policy. Forms and the API need a CSRF token, so other
+  websites cannot make changes through your browser. `--db-file` chooses the
+  database and `--port` the port. Two web apps can run side by side on
+  different ports. The pages are a dashboard with charts, expenses (search,
+  filter, sort, add, edit and delete), budgets with alerts, reports, CSV
+  import with a preview, CSV export, categories, and settings with a currency
+  symbol for display.
 - Plain messages when the database is damaged, busy, read-only or missing.
   The menu and `pennytrack serve` check the database for damage when they
   start, and a database that disappears while PennyTrack runs is reported,
@@ -45,6 +49,13 @@ follow [Semantic Versioning](https://semver.org/).
 - Categories and descriptions that you type or import can no longer contain
   control characters such as tabs, line breaks or NUL. Existing data and 1.0
   data being migrated are read as before.
+
+### Known limitations
+
+See [docs/known_limitations.md](docs/known_limitations.md). In particular, the
+web app has no login, so anyone using your computer account can open it while
+it runs; the database, its backup copies and CSV exports are not encrypted;
+and PennyTrack makes no scheduled backups.
 
 ## [1.0.0] - 2026-12-14
 
@@ -76,5 +87,6 @@ See [docs/known_limitations.md](docs/known_limitations.md). In particular,
 data and exports are unencrypted, there is no file locking, and the interface
 cannot be scripted.
 
-[Unreleased]: https://github.com/Kingsley-Htut/Pennytrack/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Kingsley-Htut/Pennytrack/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Kingsley-Htut/Pennytrack/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Kingsley-Htut/Pennytrack/releases/tag/v1.0.0
