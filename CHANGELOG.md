@@ -26,10 +26,13 @@ follow [Semantic Versioning](https://semver.org/).
 - A JSON API under `/api/` that offers what the pages do. See
   [docs/api.md](docs/api.md).
 - `pennytrack import-csv FILE` previews a CSV import. `--apply` saves it,
-  making a backup of the database first if it already exists.
+  making a backup of the database first if it already exists. Like the menu,
+  it stops if 1.0 data has not been migrated yet.
 - The `pennytrack` command. After `python -m pip install -e .`, `pennytrack`,
   `pennytrack serve`, `pennytrack migrate-json` and `pennytrack import-csv`
-  all work. `python -m pennytrack` still works too.
+  all work. `python -m pennytrack` still works too. The commands name their
+  database with `--db-file`, and they refuse `--data-file`, which is for the
+  menu only, instead of using the default database.
 
 ### Changed
 

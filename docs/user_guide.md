@@ -308,8 +308,8 @@ and `.gitignore` keeps them out of git.
 
 | Problem | What to do |
 |---|---|
-| `Error: Found 1.0 data in ...` at startup | Run `pennytrack migrate-json` once, then start PennyTrack again. |
-| `Error: ... is not a SQLite database` | `--data-file` must name a database. To copy a 1.0 JSON file into one, run the command shown in the message. |
+| `Error: Found 1.0 data in ...` | Shown by the menu, `serve` and `import-csv`. Run `pennytrack migrate-json` once, then run the command again. |
+| `Error: ... is not a SQLite database` | `--data-file` and `--db-file` must name a database, never a JSON file. To copy a 1.0 JSON file into a database, run the command shown in the message. |
 | `Cannot export to ...` | Another program such as Excel probably has the file open. Close it and try again. |
 | `Folder does not exist` | Create the folder first, or choose a file name in an existing folder. |
 | `The file name must end in .csv` | Exports only write `.csv` files, so they can never overwrite your database. |
@@ -317,7 +317,7 @@ and `.gitignore` keeps them out of git.
 | `Date must be in YYYY-MM-DD format` | Use four-digit year, two-digit month and day, for example `2026-12-10`. |
 | Odd `?` characters on screen | Your console cannot show some characters. They are shown as `?` on screen only; stored data is not changed. |
 | `Error: port 8765 is already in use` | PennyTrack may still be running in another Terminal window: press Ctrl+C there. Or start it on another port, such as `pennytrack serve --port 8766`. |
-| `Error: --data-file only applies to the menu` | With `serve`, name the database with `--db-file`, as the message shows. |
+| `Error: --data-file only applies to the menu` | With `serve`, `import-csv` or `migrate-json`, name the database with `--db-file` after the command, as the message shows. |
 | `This form has expired` in the browser | PennyTrack was restarted after the page was opened. Reload the page and try again. |
 | `The database ... is damaged and cannot be used` | The file is no longer a readable database. PennyTrack has not changed it. Put a backup copy in its place. Before each import and each upgrade, PennyTrack saves a copy next to it, with `.bak` at the end of the name. |
 | `The database ... is busy` | Another program, such as a database browser or a second PennyTrack command, is using the file. Close it, wait a moment and try again. |

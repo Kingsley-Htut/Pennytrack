@@ -566,6 +566,10 @@ def run_migration(json_file: Path | None, db_file: Path | None) -> int:
     """Run the one-time 1.0 JSON to SQLite migration and print its report."""
     json_path = default_data_path() if json_file is None else json_file
     db_path = default_database_path() if db_file is None else db_file
+    problem = database_file_problem(db_path)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
     try:
         report = migrate_json_to_sqlite(json_path, db_path)
     except StorageError as exc:
@@ -583,6 +587,10 @@ def run_import_csv(
     include_duplicates: bool,
 ) -> int:
     """Preview a CSV import, and save it only when apply is True."""
+    problem = database_problem(db_file)
+    if problem is not None:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
     db_path = default_database_path() if db_file is None else db_file
     try:
         text = read_import_file(csv_file)
@@ -627,10 +635,11 @@ _SQLITE_HEADER = b"SQLite format 3\x00"
 
 
 def database_problem(data_file: Path | None) -> str | None:
-    """Say why the menu cannot use the database, or None when it can.
+    """Say why the menu, serve or import-csv cannot use the database, or None.
 
-    This only looks. It never creates, changes or opens a file as a database.
-    A missing database is fine: it is created on first use (ADR 0012).
+    With no file named, 1.0 data that has not been migrated yet stops the
+    command, so a new, empty database never hides it. Then the database file
+    itself is checked, as in database_file_problem().
     """
     if data_file is None:
         db_path = default_database_path()
@@ -643,6 +652,15 @@ def database_problem(data_file: Path | None) -> str | None:
             )
     else:
         db_path = data_file
+    return database_file_problem(db_path)
+
+
+def database_file_problem(db_path: Path) -> str | None:
+    """Say why ``db_path`` cannot be used as a database, or None when it can.
+
+    This only looks. It never creates, changes or opens a file as a database.
+    A missing database is fine: it is created on first use (ADR 0012).
+    """
     if db_path.is_dir():
         return f"{db_path} is a folder, not a database file."
     try:
@@ -652,7 +670,7 @@ def database_problem(data_file: Path | None) -> str | None:
         return None
     except OSError as exc:
         return f"{db_path} cannot be read: {exc.strerror or exc}"
-    if header and header != _SQLITE_HEADER:
+    if header and not header == _SQLITE_HEADER:
         return (
             f"{db_path} is not a SQLite database. If it is a 1.0 JSON data "
             "file, copy it into a database with: pennytrack migrate-json "
@@ -746,10 +764,36 @@ def run_serve(db_file: Path | None, port: int) -> int:
     return 0
 
 
+def data_file_refused(command: str, purpose: str, data_file: Path) -> str:
+    """Explain that --data-file is for the menu, and show the command to use.
+
+    --data-file goes before a command, so without this check it would be
+    ignored and the command would use the default database instead.
+    ``command`` is the start of the command to suggest, such as "serve".
+    """
+    target = shlex.quote(str(data_file))
+    return (
+        f"Error: --data-file only applies to the menu. To {purpose} that "
+        f"database, run: pennytrack {command} --db-file {target}"
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run PennyTrack and return a process exit code."""
     make_output_safe()
     args = build_parser().parse_args(argv)
+    if args.command is not None and args.data_file is not None:
+        suggestions = {
+            "serve": ("serve", "serve"),
+            "import-csv": (
+                f"import-csv {shlex.quote(str(getattr(args, 'csv_file', '')))}",
+                "import into",
+            ),
+            "migrate-json": ("migrate-json", "migrate into"),
+        }
+        command, purpose = suggestions[args.command]
+        print(data_file_refused(command, purpose, args.data_file), file=sys.stderr)
+        return 1
     if args.command == "migrate-json":
         return run_migration(args.json_file, args.db_file)
     if args.command == "import-csv":
@@ -760,13 +804,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             include_duplicates=args.include_duplicates,
         )
     if args.command == "serve":
-        if args.data_file is not None:
-            print(
-                "Error: --data-file only applies to the menu. To serve that "
-                "database, run: pennytrack serve --db-file "
-                f"{shlex.quote(str(args.data_file))}",
-                file=sys.stderr,
-            )
-            return 1
         return run_serve(args.db_file, args.port)
     return run_menu(args.data_file)

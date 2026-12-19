@@ -23,7 +23,10 @@ Also import rows that are duplicates:
     python3 -m pennytrack import-csv my-expenses.csv --apply --include-duplicates
 
 By default the database is `~/.pennytrack/pennytrack.db`. Use `--db-file PATH`
-to choose another one.
+after `import-csv` to choose another one. (`--data-file` is for the menu only;
+the command refuses it.) If you still have 1.0 data and no database yet, the
+command asks you to run `pennytrack migrate-json` first, so a new database
+never hides your 1.0 expenses.
 
 ## File format
 
