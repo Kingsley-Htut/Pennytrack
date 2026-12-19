@@ -221,7 +221,8 @@ screen reader reads it, is on the
   [importing CSV files](docs/csv-import.md)
 - [JSON API](docs/api.md)
 - [Known limitations](docs/known_limitations.md)
-- Requirements: [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
+- Requirements: [3.0 (in progress)](docs/requirements-v3.md),
+  [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
 - [Architecture](docs/architecture.md) and the
   [architecture decision records](docs/decisions/README.md) (0001 to 0023)
 - [UI design](docs/ui-design.md)
