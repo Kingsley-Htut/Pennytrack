@@ -68,9 +68,11 @@ file. Duplicates are listed in the preview and skipped unless you add
 
 Before a saved import, an existing database is copied to
 `pennytrack.db.pre-import-0001.bak` (the number goes up each time). The newest
-5 import backups are kept and older ones are removed. If the database does not
-exist yet, there is nothing to back up. Backup files are never committed to
-git.
+5 import backups are kept: older ones are removed only after the import has
+been saved. If the import fails, for example because the database is locked,
+its copy is removed again and the older backups stay as they were. If the
+database does not exist yet, there is nothing to back up. Backup files are
+never committed to git.
 
 ## Known limitations
 

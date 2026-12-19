@@ -231,7 +231,9 @@ checking each answer in `cli.py`.
    web page keeps the previewed file in memory and saves only when a button is
    pressed, after checking that the file still gives the same result.
 4. `run_import()` backs up the database, then saves every row in one
-   transaction with new IDs.
+   transaction with new IDs. Only after the save does it remove backups older
+   than the newest 5. If the save fails, it removes the copy it just made, so
+   the backups are as they were.
 
 ### Migrating 1.0 data
 

@@ -297,7 +297,7 @@ ones it ever removes are old import copies:
 
 | File | Made when | Kept |
 |---|---|---|
-| `pennytrack.db.pre-import-0001.bak`, `-0002` and so on | Before every CSV import is saved, by the Import / Export page, the API or `pennytrack import-csv --apply`. Not made when the database does not exist yet | The newest 5. The number only goes up, so the highest number is the newest |
+| `pennytrack.db.pre-import-0001.bak`, `-0002` and so on | Before every CSV import is saved, by the Import / Export page, the API or `pennytrack import-csv --apply`. Not made when the database does not exist yet. If the import then fails, this copy is removed again | The newest 5, counted after each import that was saved. The highest number is the newest |
 | `pennytrack.db.v1.bak` | Before a newer PennyTrack upgrades the database's format. The number is the format version before the upgrade | Always. If the name is taken, `.v1.bak2`, `.v1.bak3` and so on are used |
 | `expenses.json.pre-sqlite.bak` | Before `pennytrack migrate-json` reads your 1.0 file | Always. If the name is taken, `.pre-sqlite.bak2` and so on are used |
 
