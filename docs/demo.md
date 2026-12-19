@@ -1,19 +1,49 @@
 # PennyTrack demo
 
-This transcript was produced by running PennyTrack's own `Cli` class with
-scripted answers against a temporary copy of
-[examples/sample_expenses.json](../examples/sample_expenses.json), so it shows
-real program output and the sample file is unchanged. All data is synthetic.
+This is a real session of PennyTrack 2.0's terminal menu, using the synthetic
+sample file [examples/sample_expenses.json](../examples/sample_expenses.json).
+All data is made up. It first moves the 1.0 sample file into a new database
+with `pennytrack migrate-json`, then opens the menu on that database. The
+menu session views all expenses, searches for "groceries" sorted by largest
+amount, filters November, shows a report, adds an expense (with one invalid
+amount to show the question being asked again) and looks it up with a
+lower-case ID.
 
-The text after each prompt is what was typed. The menu is shown in full once
-and abbreviated as `[menu]` afterwards. The session views all expenses,
-searches for "groceries" sorted by largest amount, filters November, shows a
-report, adds an expense (with one invalid amount to show re-prompting) and
-looks it up with a lower-case ID.
+To run it yourself, start in the project folder with the virtual environment
+active. Everything happens in a folder in `/tmp`, so the sample file in the
+repository and your own data are not touched:
 
-To regenerate this file, run the documentation script again.
+```bash
+mkdir -p /tmp/pennytrack-demo-run
+cp examples/sample_expenses.json /tmp/pennytrack-demo-run/expenses.json
+cd /tmp/pennytrack-demo-run
+pennytrack migrate-json --json-file expenses.json --db-file demo.db
+pennytrack --data-file demo.db
+```
+
+The migration prints:
 
 ```text
+Migration complete. Your 1.0 JSON file was not changed.
+
+  JSON file:    expenses.json
+  JSON backup:  expenses.json.pre-sqlite.bak
+  Database:     demo.db
+  Expenses:     13
+  Total:        4020.04
+  IDs:          EXP-0001 to EXP-0013
+
+Verified: every expense was read back from the database and matched
+the JSON file (ID, date, amount, category and description) before
+the copy was committed.
+```
+
+The menu session follows. The text after each prompt is what was typed. The
+menu is shown in full once and as `[menu]` afterwards. The figures in the
+report are checked by `tests/test_journey_upgrade.py`.
+
+```text
+Database: demo.db
 PennyTrack - personal expense tracker
 
 Menu
@@ -43,6 +73,7 @@ EXP-0011  2026-12-01  1200.00  Housing        December rent
 EXP-0012  2026-12-06    37.20  Transport      Train fare to airport
 EXP-0013  2026-12-10    61.35  Food           Weekly groceries
 13 expenses.
+
 [menu]
 Choose an option: 4
 Search, filter and sort (press Enter to skip a question)
@@ -60,6 +91,7 @@ EXP-0013  2026-12-10   61.35  Food      Weekly groceries
 EXP-0006  2026-11-02   52.15  Food      Weekly groceries
 EXP-0001  2026-10-03   45.90  Food      Weekly groceries
 3 matching expenses.
+
 [menu]
 Choose an option: 4
 Search, filter and sort (press Enter to skip a question)
@@ -79,6 +111,7 @@ EXP-0008  2026-11-14    18.75  Health    Pharmacy
 EXP-0009  2026-11-21    89.99  Shopping  Running shoes
 EXP-0010  2026-11-28     9.80  Food      Cafe lunch
 5 matching expenses.
+
 [menu]
 Choose an option: 7
 Report (press Enter to skip a question)
@@ -107,6 +140,7 @@ Month    Count    Total
 2026-10      5  1350.80
 2026-11      5  1370.69
 2026-12      3  1298.55
+
 [menu]
 Choose an option: 1
 Add a new expense
@@ -126,6 +160,7 @@ Categories:
 Category (number or new name): 2
 Description: Coffee beans
 Added EXP-0014.
+
 [menu]
 Choose an option: 3
 Expense ID: exp-0014
@@ -134,7 +169,13 @@ Date:        2026-12-12
 Amount:      15.50
 Category:    Food
 Description: Coffee beans
+
 [menu]
 Choose an option: q
 Goodbye.
 ```
+
+The same expenses can be seen in the web app with
+`pennytrack serve --db-file demo.db`. To try again from the start, delete the
+`/tmp/pennytrack-demo-run` folder; `migrate-json` only copies into a new or
+empty database.

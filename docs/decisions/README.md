@@ -1,0 +1,45 @@
+# Architecture decision records
+
+Each record explains one significant design choice: the problem, the options
+considered, what was decided and what follows from it. Accepted records are
+left as written: when a later decision changes an earlier one, the note
+column below points to the later record.
+
+Every record listed here has the status Accepted.
+
+| No. | Decision | Note |
+|---|---|---|
+| [0001](0001-cli-interface.md) | Use a command-line interface for v1.0 | 1.0. The menu is kept in 2.0 (0005) |
+| [0002](0002-json-storage.md) | Use a local JSON file for storage | 1.0. Replaced by SQLite in 2.0 (0006, 0012); JSON is now read only by `migrate-json` (0009) |
+| [0003](0003-decimal-for-money.md) | Use Decimal for money | 1.0, still in force |
+| [0004](0004-csv-export.md) | CSV export format and overwrite policy | 1.0, still in force |
+| [0005](0005-flask-server-rendered-web-app.md) | Flask with server-rendered templates, and the CLI in 2.0 | |
+| [0006](0006-money-storage-and-sqlite-schema.md) | Money storage, schema approach and migration strategy for SQLite | Money as whole cents |
+| [0007](0007-charts-and-offline-assets.md) | Hand-built SVG charts and locally served assets | |
+| [0008](0008-sqlite-schema-layout.md) | SQLite schema layout for expenses, categories and settings | |
+| [0009](0009-json-to-sqlite-migration.md) | Migrating 1.0 JSON data to SQLite | |
+| [0010](0010-csv-import.md) | CSV import: limits, backups and preview by default | |
+| [0011](0011-budget-storage.md) | Budget storage and services | |
+| [0012](0012-cli-uses-sqlite.md) | The 1.0 menu uses SQLite | |
+| [0013](0013-web-app-skeleton.md) | Web app skeleton, sessions and errors | |
+| [0014](0014-json-api-conventions.md) | JSON API conventions and CSRF tokens for the API | |
+| [0015](0015-budgets-reports-and-files-api.md) | Budgets, reports, import and export in the JSON API | |
+| [0016](0016-chart-geometry-and-drawing.md) | Chart measurements in Python, bars drawn by templates | |
+| [0017](0017-import-preview-kept-in-memory.md) | The import page keeps the previewed file in memory | |
+| [0018](0018-currency-symbol-display.md) | How the currency symbol is shown | |
+| [0019](0019-serve-command.md) | The `pennytrack serve` command | |
+| [0020](0020-end-to-end-testing.md) | End-to-end tests without a browser driver | |
+| [0021](0021-host-check-and-session-cookie.md) | Refuse other websites' addresses, and name the cookie after the port | |
+| [0022](0022-security-headers-and-content-security-policy.md) | Security headers and a strict Content Security Policy | |
+| [0023](0023-database-problems.md) | Damaged, busy, read-only and missing databases | |
+
+## Writing a new record
+
+Use the next number (0024) and the same layout as records 0005 onwards:
+
+- a title line, `# 0024: Title`
+- `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
+- an optional `Related:` line naming other records
+- `## Context`, `## Options considered`, `## Decision` and `## Consequences`
+
+Add a line for it to the table above in the same commit.

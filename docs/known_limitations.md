@@ -1,70 +1,129 @@
-# Known limitations (v1.0)
+# Known limitations
 
-These are deliberate trade-offs or gaps in PennyTrack v1.0. Each is either
-documented in an architecture decision record (ADR) or covered by a test.
+These are the deliberate trade-offs and known gaps in PennyTrack 2.0. Most
+are explained in an architecture decision record (ADR, see
+[decisions/README.md](decisions/README.md)) or pinned down by a test.
+
+## Scope
+
+- **One person on one computer.** There are no accounts, no login, no sync
+  between computers and no mobile app (requirements-v2, section 2).
+- **The web app has no login.** It listens only on 127.0.0.1, so other
+  computers cannot reach it, but anyone using your computer account can open
+  it while it runs (ADR 0019).
+- **Alerts appear only on PennyTrack's pages.** There are no emails or
+  notifications.
+- **No recurring expenses, bank imports, receipt scanning or predictions.**
 
 ## Data and storage
 
-- **Unencrypted.** Expenses are stored as readable JSON in
-  `~/.pennytrack/expenses.json`. Anyone with access to your account can read
-  them. There is no encryption and no automatic backup; copy the file yourself.
-- **No file locking.** Running two PennyTrack processes on the same file at
-  once can lose updates (see ADR 0002).
-- **Whole-file rewrite.** Every change rewrites the entire file. This is fine
-  for thousands of records but not for very large data sets.
-- **Strict loading.** One bad record makes the whole file unreadable until it
-  is repaired by hand. PennyTrack refuses to start rather than risk
-  overwriting data it could not read.
-- **Interruptions are safe, not resumable.** Ctrl+C during a save or export
-  leaves the previous file intact. Ctrl+C in the middle of a form discards
-  that form.
+- **Not encrypted.** The database, its backup copies and CSV exports are
+  ordinary files. Anyone who can read your user folder can read them.
+  PennyTrack does not set special file permissions.
+- **No scheduled backups.** PennyTrack copies the database before it upgrades
+  the database's format and before each CSV import (the newest 5 import
+  copies are kept), but it never makes regular backups. Copy
+  `pennytrack.db` yourself while PennyTrack is stopped. The user guide lists
+  every backup file.
+- **Waiting for the database.** The menu, the web app and the commands can
+  use one database at the same time. If another program is writing to it,
+  PennyTrack waits up to 5 seconds, then says the database is busy and
+  changes nothing (ADR 0023).
+- **A damaged database is not repaired.** PennyTrack checks the database
+  when it starts and stops with a plain message if it is damaged. It never
+  overwrites it. Put a backup copy in its place.
+- **A database from a newer PennyTrack is refused** and left unchanged.
+- **Designed for thousands of expenses, not millions.** There are no
+  performance tests.
 
 ## Money and dates
 
-- **One currency, two decimal places.** No conversion, and no currencies with
-  other minor units (see ADR 0003). The 2.0 web pages show one currency symbol
-  for display only (ADR 0018).
+- **One currency, two decimal places.** No currency conversion, and no
+  currencies with a different number of decimal places (ADR 0003). The
+  currency symbol, at most 5 characters, is for display on the pages only;
+  CSV files, the JSON API and the menu show plain numbers (ADR 0018).
 - **Amounts range from 0.01 to 999,999,999.99.** Averages are rounded half-up
   to two decimal places; totals are exact.
-- **No future-date or past-date limit** beyond being a valid calendar date.
+- **No limit on dates** beyond being a real calendar date. "Today" and "this
+  month" come from your computer's clock.
+
+## Budgets
+
+- **Monthly only.** There are no weekly or yearly budgets.
+- **No rollover.** Money left in one month is not added to the next, and
+  overspending is not carried over either.
+- **A change applies from its month onward.** Earlier months keep the amount
+  they had. The overall budget is separate from the category budgets: it is
+  not their sum.
+- **Fixed alert levels.** Approaching starts at 80% and Exceeded is above
+  100%. The levels cannot be changed.
 
 ## Identifiers and categories
 
-- **The newest ID can be reused.** IDs are "highest existing number + 1", so
-  deleting the most recent expense frees its ID. Deleting an older one does
+- **The newest ID can be reused.** A new ID is "highest existing number + 1",
+  so deleting the most recent expense frees its ID. Deleting an older one does
   not.
-- **Categories are free text.** A category exists while an expense uses it.
-  The CLI maps typed names to an existing spelling ignoring case, but data
-  written by other tools can hold "food" and "Food" separately. Reports group
-  them together.
+- **Custom categories cannot be renamed or removed.** Add them on the
+  Categories page, or in the menu by typing a new name when you add an
+  expense. The web app's expense form offers only existing categories.
+- **The menu lists only categories that are in use.** A custom category added
+  on the Categories page appears in the menu's list once an expense uses it.
+  You can still type its name in the menu.
+- **Categories match ignoring capital letters.** "food" and "Food" are
+  counted together in reports and budgets, but data written by other tools
+  can store both spellings.
 - **Searching and filtering differ on purpose.** Search matches part of the ID,
   description or category. The category filter needs the whole name, ignoring
   case.
 
-## Interface
+## The web app
 
-- **The menu is interactive only.** There are no command-line flags for
-  adding, listing or exporting expenses. Scripts can use the web app's JSON
-  API instead (see `docs/api.md`). Besides the menu, the commands are
-  `migrate-json`, `import-csv` and `serve`.
-- **The web app has no login.** It listens only on 127.0.0.1, so other
-  computers cannot reach it, but anyone using your computer account can open
-  it while it runs (ADR 0019).
+- **Tested by hand in Safari 26.3 and Chrome 159 on macOS** (the manual UI
+  checklist, run on 2026-12-19). Other browsers and Windows are not tested.
+  The automated tests do not drive a browser (ADR 0020).
+- **Light and dark follow your computer's setting.** There is no switch on
+  the pages.
+- **Restarting PennyTrack expires open forms.** A form opened before a
+  restart asks you to reload the page. Previews of CSV imports are forgotten
+  too (ADR 0013, ADR 0017).
+- **Limits on import previews.** An uploaded file may be at most 5 MiB. A
+  preview is kept for one hour, and only the newest 5 are kept. Previews are
+  kept in memory, never on disk (ADR 0017).
+- **Charts show a limited amount.** Spending over time covers at most 24
+  months. The category chart shows the largest categories and adds the rest
+  together as "other categories". The table under each chart has every
+  figure.
 - **No undo.** Deleting asks for confirmation, but a confirmed delete cannot
   be reversed.
-- **Plain text output.** The console is not assumed to display non-ASCII text;
-  characters it cannot show are replaced rather than crashing the program.
 
-## CSV export
+## The terminal menu
 
+- **Interactive only.** There are no command-line options for adding, listing
+  or exporting expenses. Scripts can use the JSON API instead
+  ([api.md](api.md)). Besides the menu, the commands are `migrate-json`,
+  `import-csv` and `serve`.
+- **No cancel inside a form.** Ctrl+C in the middle of a form discards it and
+  quits, because nothing is saved until the form is complete.
+- **Plain text output.** Characters the console cannot show are printed as
+  `?` on screen only; stored data is not changed.
+
+## CSV import and export
+
+- **All or nothing.** If any row of an import is invalid, nothing is
+  imported. Fix the file and try again ([csv-import.md](csv-import.md)).
 - **Text can change on export.** Category or description text starting with
   `=`, `+`, `-` or `@` gets a leading apostrophe so spreadsheets do not run it
-  as a formula. Such files do not round-trip exactly (see ADR 0004).
-- **No CSV import.**
-- **Open files on Windows.** If Excel has the target file open, the export
+  as a formula. On import, such an apostrophe is removed again, so text that
+  really started with an apostrophe followed by one of those characters loses
+  it (ADR 0004).
+- **Open files on Windows.** If Excel has the target file open, a menu export
   fails with an error and the old file is kept.
-- **Small race.** Another process could create the target file between the
+- **Small race.** Another program could create the export file between the
   "already exists?" check and the final swap. This is acceptable for a
   single-user tool.
-- **Exports are unencrypted** and contain your real data. `.gitignore`
-  excludes `*.csv`, but looking after the files is up to you.
+
+## Moving from 1.0
+
+- **`migrate-json` runs once, into a new or empty database.** It copies the
+  JSON file first and never changes it. Expenses added to the JSON file
+  afterwards are not copied (ADR 0009).

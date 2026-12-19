@@ -4,6 +4,10 @@ PennyTrack can add many expenses at once from a CSV file. The import checks
 the whole file first and shows you what it would do. It saves nothing unless
 you add `--apply`.
 
+The web app's Import / Export page does the same with the same rules: choose
+the file, press **Preview import**, then press the button for the import you
+want. This page describes the command and the file format.
+
 ## Commands
 
 Preview (changes nothing, creates no files):
@@ -69,5 +73,5 @@ git.
 - Only 2-decimal amounts are supported.
 - Text that starts with an apostrophe followed by `=`, `+`, `-` or `@` loses
   that apostrophe on import, because the export adds one in front of such text.
-- The normal menu still uses the JSON data file. Imported expenses go into the
-  SQLite database.
+- An uploaded file is kept in memory for the preview, for at most one hour,
+  and is forgotten when the web app stops (ADR 0017).

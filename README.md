@@ -2,33 +2,58 @@
 
 [![CI](https://github.com/Kingsley-Htut/Pennytrack/actions/workflows/ci.yml/badge.svg)](https://github.com/Kingsley-Htut/Pennytrack/actions/workflows/ci.yml)
 
-A local-first personal expense tracker for the command line, written in Python.
+A local-first personal expense tracker. Record, search and report on your own
+spending in a web app that runs in your browser, or in a menu in the
+terminal. Both run on your own computer and keep your data in one SQLite file.
 
-PennyTrack lets you record, search, filter and summarise your own spending.
-Your data stays in a JSON file on your computer: there are no accounts, no
-network access and no third-party runtime dependencies. It is also a learning
-project that aims to show clean, tested and documented Python.
+![The PennyTrack dashboard with synthetic data: spending figures for December
+2026, budget alerts and charts](docs/images/dashboard.png)
 
-> **Status:** version 1.0.0 is released. See the [changelog](CHANGELOG.md) and
-> the [roadmap](#roadmap).
+PennyTrack exists to keep track of personal spending without handing it to an
+online service: there are no accounts, nothing is synced, and PennyTrack never
+connects to the internet. It is also a learning project that aims to show
+clean, tested and documented Python, built in small reviewed steps.
+
+> **Status:** version 1.0.0 (a terminal menu with JSON storage) is released.
+> PennyTrack 2.0 is built on `main` and is in final review before the v2.0.0
+> release. Until then the version number still reads 1.0.0. See the
+> [changelog](CHANGELOG.md).
 
 ## Features
 
-- Add, view, edit and delete expenses (delete asks for confirmation)
-- Default categories plus your own custom categories
-- Search by ID, description or category
-- Filter by date range, category and minimum / maximum amount
-- Sort by date or amount, ascending or descending
-- Reports: count, total, average, smallest and largest amount, totals by
-  category and totals by month
-- Local JSON storage that survives restarts, with safe writes
-- CSV export of all expenses or a date range, ready for spreadsheets
-- Exact money handling with `Decimal` (never `float`)
+- **Expenses:** add, view, edit and delete (delete asks first). Search by ID,
+  description or category; filter by date range, category and amount; sort by
+  date or amount.
+- **Categories:** eight defaults plus your own.
+- **Budgets with alerts:** a monthly budget per category and an optional
+  overall budget. Each budget shows **OK**, **Approaching** (80% to 100%) or
+  **Exceeded** (over 100%), always as a word and a shape, never by colour
+  alone.
+- **Dashboard:** a month's figures, budgets that need attention, and charts of
+  spending by category, budget progress, spending over time and one month
+  against another. Every chart has a table with the same figures.
+- **Reports:** count, total, average, smallest and largest amount, totals by
+  category and by month, for any date range.
+- **CSV import** with a preview first: every bad row is listed, and nothing is
+  saved unless the whole file is valid. Duplicates are found and skipped
+  unless you choose to import them.
+- **CSV export** of all expenses or a date range, ready for spreadsheets.
+- **Moving from 1.0:** `pennytrack migrate-json` copies your 1.0 JSON data into
+  the database once, checks the copy and leaves the JSON file unchanged.
+- **Safe storage:** exact money (`Decimal` amounts stored as whole cents,
+  never `float`), versioned database upgrades, and a copy of the database
+  before every upgrade and every import.
+- **Accessible pages** in light and dark (following your computer's setting),
+  usable by keyboard and screen reader, and working offline. A JSON API offers
+  what the pages do ([docs/api.md](docs/api.md)).
 
 ## Requirements
 
 - Python 3.11 or newer
-- Flask, Flask-WTF and Waitress for the web app. `pip install` adds them.
+- Flask, Flask-WTF and Waitress for the web app. Installing PennyTrack adds
+  them.
+- A current web browser. The pages were checked by hand in Safari 26.3 and
+  Chrome 159 on macOS.
 
 ## Installation
 
@@ -46,41 +71,22 @@ To work on the code, install the development tools instead:
 python -m pip install -r requirements-dev.txt
 ```
 
-## Usage
+## Quick start
 
-Start the interactive menu:
+### Try it with sample data first
 
-```bash
-python -m pennytrack
-```
-
-```text
-Menu
-  1. Add expense
-  2. View all expenses
-  3. View expense by ID
-  4. Search, filter and sort
-  5. Edit expense
-  6. Delete expense
-  7. Reports
-  8. Export to CSV
-  9. Quit (or q)
-```
-
-Press Enter to skip any optional question. Other options:
+Make a throwaway database of synthetic expenses and open it in the web app:
 
 ```bash
-python -m pennytrack --data-file demo.db     # use a different database file
-python -m pennytrack --version
+python scripts/make_demo_database.py
+pennytrack serve --db-file /tmp/pennytrack-demo.db
 ```
 
-Using `--data-file` is a good way to try the program without touching your
-real data. A worked example is in [docs/demo.md](docs/demo.md), and every menu
-option is explained in the [user guide](docs/user_guide.md).
+The demo database has 98 made-up expenses over several months, with budgets
+in every state. The script refuses to overwrite an existing file or to write
+inside `~/.pennytrack`.
 
 ### The web app
-
-Start the local web app and open the address it prints:
 
 ```bash
 pennytrack serve
@@ -94,55 +100,105 @@ Only this computer can reach it, and there is no login.
 Press Ctrl+C to stop.
 ```
 
-It offers a dashboard with charts, expenses, budgets with alerts, reports, CSV
-import and export, categories and settings, and a JSON API
-([docs/api.md](docs/api.md)). `--db-file demo.db` and `--port 8766` change the
-database and the port. The menu and the web app share one database. See
-[Using the web app](docs/user_guide.md#using-the-web-app) in the user guide.
+Open the address it prints. Leave the Terminal window open while you use the
+web app, and press Ctrl+C in it to stop. `--db-file FILE` chooses another
+database and `--port 8766` another port. See
+[Using the web app](docs/user_guide.md#using-the-web-app).
+
+### The terminal menu
+
+```bash
+pennytrack
+```
+
+```text
+Database: /Users/you/.pennytrack/pennytrack.db
+PennyTrack - personal expense tracker
+
+Menu
+  1. Add expense
+  2. View all expenses
+  3. View expense by ID
+  4. Search, filter and sort
+  5. Edit expense
+  6. Delete expense
+  7. Reports
+  8. Export to CSV
+  9. Quit (or q)
+Choose an option:
+```
+
+`--data-file FILE` opens another database. The menu and the web app use the
+same database, so they show the same expenses. A full session is in
+[docs/demo.md](docs/demo.md).
+
+### Other commands
+
+```bash
+pennytrack migrate-json                      # copy your 1.0 data into the database, once
+pennytrack import-csv expenses.csv           # preview a CSV import; saves nothing
+pennytrack import-csv expenses.csv --apply   # save the import
+pennytrack --help                            # every command and option
+```
+
+`python -m pennytrack` works in place of `pennytrack` everywhere.
+
+## Screenshots
+
+All screenshots use the synthetic demo database, dated as if today were
+17 December 2026. [docs/testing.md](docs/testing.md#retaking-the-screenshots)
+explains how to retake them.
+
+| | |
+|---|---|
+| ![The dashboard in dark mode](docs/images/dashboard-dark.png) | ![The expenses list with search, filters and sorting](docs/images/expenses.png) |
+| The dashboard in dark mode | The expenses list |
+| ![Budgets for December 2026 showing OK, Approaching and Exceeded](docs/images/budgets.png) | ![The Add expense form on a narrow screen](docs/images/add-expense-narrow.png) |
+| Budgets with alerts | Adding an expense on a narrow screen |
 
 ## Where your data lives
 
-By default expenses are stored in a SQLite database,
-`~/.pennytrack/pennytrack.db` (on Windows,
+Everything PennyTrack stores is in one SQLite database,
+`~/.pennytrack/pennytrack.db` by default (on Windows,
 `C:\Users\<you>\.pennytrack\pennytrack.db`). It is created the first time
-PennyTrack starts. If you have data from 1.0, run `pennytrack migrate-json`
-once to copy it into the database.
+PennyTrack starts. The Settings page shows which file is in use.
 
-**The file is not encrypted and PennyTrack makes no backups.** Anyone who can
-read your user folder can read your expenses. Copy the file to back it up. If
-the database is damaged, PennyTrack stops with an error.
-
-CSV exports are also unencrypted plain text. `.gitignore` excludes `*.csv`,
-`.pennytrack/` and `exports/` so personal data is not committed by accident.
+- **Safety copies.** PennyTrack copies the database next to itself before it
+  upgrades the database's format and before every CSV import, and
+  `migrate-json` copies your 1.0 JSON file before reading it. The names are
+  listed in
+  [Backup and migration files](docs/user_guide.md#backup-and-migration-files).
+  These are not regular backups: to back up your data, stop PennyTrack and
+  copy `pennytrack.db` somewhere safe.
+- **Not encrypted.** Anyone who can read your user folder can read your
+  expenses. CSV exports are plain text too.
+- **Kept out of git.** `.gitignore` excludes databases, backups, `*.csv`,
+  `.pennytrack/` and `exports/`, so personal data is not committed by
+  accident.
 
 ## Architecture overview
 
-PennyTrack is a small layered application: the CLI talks to the user, services
-implement the use cases, a repository handles persistence, and reporting and
-export are separate modules.
+PennyTrack is a layered application in which each layer only calls the layers
+below it:
 
-| Module | Responsibility |
-|---|---|
-| `cli.py` | Menus, prompts and printed output |
-| `web/` | The local web app and JSON API, started by `pennytrack serve` |
-| `services.py` | Add, get, update, delete, search, filter and sort |
-| `repository.py` | The repository interface and storage errors |
-| `storage.py` | JSON repository behind that interface: safe writes |
-| `sqlite_repository.py` | SQLite repository behind that interface, used by the menu and the web app |
-| `migrations.py` | Versioned SQLite schema and migration runner |
-| `money.py` | Exact conversion between `Decimal` amounts and cents |
-| `json_migration.py` | One-time copy of 1.0 JSON data into SQLite (`pennytrack migrate-json`) |
-| `import_backup.py` | Database backup made before a CSV import, keeping the newest 5 |
-| `csv_import.py` | CSV import: read, validate and plan an import, then save it |
-| `budgets.py` | Budget models and alert calculations |
-| `budget_service.py` | Budget use cases: set, stop, list and report budgets |
-| `category_service.py` | Category use cases: list and add custom categories |
-| `reporting.py` | Pure report calculations |
-| `export.py` | CSV export |
-| `models.py` | The `Expense` model and ID generation |
-| `validation.py` | Parsing and validation helpers |
+```text
+browser pages and JSON API       terminal menu (cli.py)
+            |                              |
+web/ (routes, forms, errors)               |
+            |                              |
+services (expenses, budgets, categories, imports)
+            |
+repository interface (repository.py)
+            |
+SQLite repository and migrations
+```
 
-See [docs/architecture.md](docs/architecture.md) for details.
+Pure modules (`models.py`, `validation.py`, `money.py`, `reporting.py`,
+`budgets.py`) do the calculations and touch no files, HTTP or SQL. The web
+app uses Flask with pages rendered on the server and charts drawn as SVG by
+its templates, so it needs no JavaScript framework and works offline. See
+[docs/architecture.md](docs/architecture.md) and the
+[architecture decisions](docs/decisions/README.md).
 
 ## Testing
 
@@ -153,50 +209,41 @@ ruff format --check .
 ```
 
 GitHub Actions runs the same three checks on Python 3.11 and 3.13 for every
-push to `main` and every pull request. See [docs/testing.md](docs/testing.md).
+pull request and every push to `main`. The tests use temporary databases and
+synthetic data only. What a test cannot see, such as how a page looks or how a
+screen reader reads it, is on the
+[manual UI checklist](docs/manual-ui-checklist.md). See
+[docs/testing.md](docs/testing.md).
 
 ## Documentation
 
-- [User guide](docs/user_guide.md) and [demo](docs/demo.md)
-- [Requirements](docs/requirements.md)
-- [Architecture](docs/architecture.md)
-- [Testing](docs/testing.md)
+- [User guide](docs/user_guide.md), [demo session](docs/demo.md) and
+  [importing CSV files](docs/csv-import.md)
+- [JSON API](docs/api.md)
+- [Known limitations](docs/known_limitations.md)
+- Requirements: [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
+- [Architecture](docs/architecture.md) and the
+  [architecture decision records](docs/decisions/README.md) (0001 to 0023)
+- [UI design](docs/ui-design.md)
+- [Testing](docs/testing.md) and the
+  [manual UI checklist](docs/manual-ui-checklist.md)
 - [AI-assisted workflow](docs/ai_workflow.md)
-- Architecture decisions: [0001 CLI](docs/decisions/0001-cli-interface.md),
-  [0002 JSON storage](docs/decisions/0002-json-storage.md),
-  [0003 Decimal for money](docs/decisions/0003-decimal-for-money.md),
-  [0004 CSV export](docs/decisions/0004-csv-export.md)
-- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
-- [Changelog](CHANGELOG.md)
-- Sample data: [examples/sample_expenses.json](examples/sample_expenses.json)
+- [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and the
+  [changelog](CHANGELOG.md)
+- Sample data: [examples/](examples/README.md)
 
 ## Known limitations
 
 The full list is in [docs/known_limitations.md](docs/known_limitations.md).
 
-- Interactive only: there are no command-line flags for adding or listing
-  expenses, so it cannot be scripted in v1.0.
-- One currency, two decimal places, amounts up to 999,999,999.99. No currency
-  conversion. The 2.0 web pages show one currency symbol, for display only.
-- Data and exports are unencrypted, and there are no automatic backups.
-- There is no file locking. Do not run two copies against the same data file.
-- A custom category exists only while at least one expense uses it.
-- IDs are one higher than the largest existing number, so deleting the newest
-  expense frees its ID for the next one.
-- There is no way to cancel a form part-way. Quitting during a form discards
-  it, because nothing is saved until the form is complete.
-
-## Roadmap
-
-| Step | Status |
-|---|---|
-| 1-10: foundation, model, storage, services, CLI, transaction tools, reports, CSV export, hardening | Done |
-| 11: documentation | Done |
-| 12: release v1.0.0 | Done |
-
-Ideas for a possible version 2.0, not part of v1.0: budget limits and alerts,
-SQLite storage, chart-based analytics, and a web interface that reuses the
-service layer.
+- One person on one computer. The web app has no login: only your computer
+  can reach it, but anyone using your computer account can open it while it
+  runs.
+- One currency with two decimal places, amounts up to 999,999,999.99, and no
+  currency conversion. The currency symbol is for display only.
+- Budgets are monthly, and unspent money does not roll over.
+- The data is not encrypted, and there are no scheduled backups.
+- The pages were checked by hand in Safari and Chrome on macOS only.
 
 ## Contributing and security
 
