@@ -105,7 +105,7 @@ The rules that keep the layers apart:
 | File | Responsibility |
 |---|---|
 | `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). |
-| `web/server.py` | Takes the port on 127.0.0.1 and runs Waitress until Ctrl+C (ADR 0019). |
+| `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress, either on the calling thread until Ctrl+C (`pennytrack serve`, ADR 0019) or on a background thread that waits until `/api/health` answers and stops cleanly (the Mac app, ADR 0026). |
 | `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022). |
 | `web/context.py` | One repository per request, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
 | `web/errors.py` | Turns errors into a JSON error under `/api/` or a small HTML page elsewhere. |
@@ -372,7 +372,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 
 | Where | Responsibility | Step |
 |---|---|---|
-| `web/server.py` | Start on a given or free port, wait until the server answers, stop cleanly. Used by `serve` and the app. | 8 |
+| `web/server.py` | Built in Step 8: see [Web app](#web-app-web) and [Stopping the local server](#stopping-the-local-server). | 8 |
 | `web/security.py` | The launch-secret check, after the Host check, when the app gives a secret (ADR 0026). | 9 |
 | `lock.py` | The `flock` lock next to the database, shared by the app, the menu and `serve`. | 10 |
 | `data_folder.py` | Creates `~/.pennytrack/` if needed and reports what is in it (database, 1.0 data, backups), for first run and the data page. | 10 |
@@ -380,6 +380,18 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `backup_service.py` | Back up now, automatic backups, list, prune and restore, with SQLite's backup API and the checks of FR-35. | 11 |
 | `desktop/shell.py`, `desktop/window.py` | The app: startup, window, menus, shutdown, error windows. | 12, 13 |
 | `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
+
+### Stopping the local server
+
+Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Waitress runs one
+loop that watches its sockets until none are left, and its sockets may only
+be closed inside that loop. `stop()` therefore asks the loop, through
+Waitress's trigger, to stop accepting connections and close idle ones, and
+asks again every 0.05 seconds until every running request has sent its
+answer. Then the loop closes the server and ends. Idle connections, which
+browsers keep open, are closed at once instead of after Waitress's two-minute
+timeout. A request still running after the timeout (10 seconds by default) is
+cut off. `stop()` is safe to call twice and on a server that never started.
 
 ### Launch
 

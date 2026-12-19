@@ -66,6 +66,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Menu and commands | `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
 | | `tests/test_cli_database.py` | Which database the menu opens, and the 1.0 data check (ADR 0012) |
 | | `tests/test_serve.py` | `pennytrack serve`: options, database checks, a busy port and the messages it prints |
+| | `tests/test_local_server.py` | The local server on a background thread, as the Mac app uses it, with real HTTP: a free or given port, waiting for the health check (with headers, and timing out), stopping while a connection is idle or a request is running, a request cut off at the timeout, and starting or stopping twice |
 | | `tests/test_integration.py` | Whole flows across modules, Ctrl+C during saves and exports, and corrupt data |
 | | `tests/test_regression.py` | Edge cases found during hardening: limits, exact sums, dates, case and formula protection |
 | Web app and API | `tests/test_web_app.py` | The app factory, configuration, error pages and the health check |
@@ -195,6 +196,12 @@ stand-in for Waitress, so no port is opened. One test runs the real command
 in its own process on a free port, requests `/api/health` and the dashboard,
 then stops it with SIGINT, as Ctrl+C does. That test runs on macOS and Linux
 only.
+
+`tests/test_local_server.py` covers the same server as the Mac app runs it:
+started on a background thread on a free port, waited for, used over real
+HTTP and stopped. It checks that stopping frees the port, does not wait for
+idle connections, lets a running request finish and send its answer, and cuts
+off a request that runs past the timeout.
 
 ## Journey tests
 

@@ -721,12 +721,7 @@ def run_serve(db_file: Path | None, port: int) -> int:
     # loading Flask and Waitress.
     from pennytrack.web import create_app
     from pennytrack.web.security import session_cookie_name
-    from pennytrack.web.server import (
-        HOST,
-        PortInUseError,
-        open_server,
-        serve_until_stopped,
-    )
+    from pennytrack.web.server import HOST, LocalServer, PortInUseError
 
     problem = database_problem(db_file)
     if problem is not None:
@@ -748,7 +743,7 @@ def run_serve(db_file: Path | None, port: int) -> int:
     }
     app = create_app(db_path, settings)
     try:
-        server = open_server(app, port)
+        server = LocalServer.open(app, port)
     except PortInUseError:
         other = port - 1 if port == _PORTS.stop - 1 else port + 1
         print(
@@ -764,11 +759,11 @@ def run_serve(db_file: Path | None, port: int) -> int:
         return 1
     print(f"PennyTrack {__version__} web app")
     print(f"Database: {db_path}")
-    print(f"Open http://{HOST}:{server.effective_port}/ in your browser.")
+    print(f"Open {server.address} in your browser.")
     print("Only this computer can reach it, and there is no login.")
     # flush, so the address shows at once even when the output goes to a pipe.
     print("Press Ctrl+C to stop.", flush=True)
-    serve_until_stopped(server)
+    server.serve_until_stopped()
     print("PennyTrack stopped.")
     return 0
 
