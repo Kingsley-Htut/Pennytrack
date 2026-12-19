@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- The web app can require a secret made at each launch, so that only the
+  Mac app's own window can use its server. Other programs on the Mac and
+  web pages get "Not this window". `pennytrack serve` is unchanged
+  (ADR 0026).
+
 ## [2.0.0] - 2026-12-19
 
 ### Added

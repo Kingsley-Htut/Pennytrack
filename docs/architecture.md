@@ -22,7 +22,7 @@ core: a web app in the browser (`pennytrack serve`) and the terminal menu
 Browser                 HTML pages, CSS, a little plain JavaScript (optional)
    |  HTTP on 127.0.0.1 only
    v
-web/  (Flask)           security.py   Host check, security headers   (runs first)
+web/  (Flask)           security.py   Host check, launch secret, headers (runs first)
                         pages.py      page routes -> Jinja2 templates
                         api.py        JSON API routes under /api/
                         schemas.py    JSON <-> PennyTrack types
@@ -104,9 +104,9 @@ The rules that keep the layers apart:
 
 | File | Responsibility |
 |---|---|
-| `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). |
+| `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). `LAUNCH_SECRET` in `config` turns on the launch-secret check; without it the app works as in 2.0. |
 | `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress, either on the calling thread until Ctrl+C (`pennytrack serve`, ADR 0019) or on a background thread that waits until `/api/health` answers and stops cleanly (the Mac app, ADR 0026). |
-| `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022). |
+| `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022), and the launch-secret check for the Mac app: the start address, the launch cookie and `LaunchGate` (ADR 0026). |
 | `web/context.py` | One repository per request, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
 | `web/errors.py` | Turns errors into a JSON error under `/api/` or a small HTML page elsewhere. |
 | `web/pages.py` | Every page route: dashboard, expenses, categories, budgets, reports, Import / Export and settings. |
@@ -201,7 +201,8 @@ writes to it.
 ### Adding an expense in the browser
 
 1. The browser sends the form to `POST /expenses/new`.
-2. `web/security.py` refuses any Host other than 127.0.0.1 or localhost, then
+2. `web/security.py` refuses any Host other than 127.0.0.1 or localhost. In
+   the Mac app it then refuses a request without the launch cookie. Then
    Flask-WTF checks the CSRF token.
 3. `pages.new_expense` checks each field with the helpers in `validation.py`
    and the category against the category service's list. If anything is
@@ -272,6 +273,7 @@ same path checks.
 | `ExportError` | `export.py` | `Error: ...`, back to the menu | not used: downloads write no file |
 | Missing or expired CSRF token | Flask-WTF | | 400, asking to reload the page |
 | Request to another host name | `web/security.py` | | 400 "Wrong address" |
+| Request without the launch cookie (Mac app only) | `web/security.py` | | 403 "Not this window" |
 | Anything unexpected | | Python's traceback | 500 with a general message; details in the Terminal |
 
 Under `/api/`, errors are JSON:
@@ -283,7 +285,9 @@ The web app listens on 127.0.0.1 only and has no login (ADR 0019). Its
 protection against other websites in the same browser is CSRF tokens
 (ADR 0013, ADR 0014), the Host check against DNS rebinding and a cookie name
 per port (ADR 0021), and a strict Content Security Policy with other security
-headers (ADR 0022). Jinja2 escapes all user text. [SECURITY.md](../SECURITY.md)
+headers (ADR 0022). Jinja2 escapes all user text. In the Mac app, a secret
+made at each launch also keeps out other programs on the Mac (ADR 0026, see
+[The launch secret](#the-launch-secret)). [SECURITY.md](../SECURITY.md)
 describes this for users.
 
 ## Testability
@@ -373,7 +377,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | Where | Responsibility | Step |
 |---|---|---|
 | `web/server.py` | Built in Step 8: see [Web app](#web-app-web) and [Stopping the local server](#stopping-the-local-server). | 8 |
-| `web/security.py` | The launch-secret check, after the Host check, when the app gives a secret (ADR 0026). | 9 |
+| `web/security.py` | Built in Step 9: see [Web app](#web-app-web) and [The launch secret](#the-launch-secret). | 9 |
 | `lock.py` | The `flock` lock next to the database, shared by the app, the menu and `serve`. | 10 |
 | `data_folder.py` | Creates `~/.pennytrack/` if needed and reports what is in it (database, 1.0 data, backups), for first run and the data page. | 10 |
 | `app_log.py` | The rotating log in `~/Library/Logs/PennyTrack/` (1 MB, 5 files, no expense data). | 10 |
@@ -392,6 +396,32 @@ answer. Then the loop closes the server and ends. Idle connections, which
 browsers keep open, are closed at once instead of after Waitress's two-minute
 timeout. A request still running after the timeout (10 seconds by default) is
 cut off. `stop()` is safe to call twice and on a server that never started.
+
+### The launch secret
+
+Built in Step 9 (`web/security.py`, ADR 0026). The Host check, CSRF tokens
+and the security headers keep web pages out, but another program on the Mac
+can send the right Host header and read every page. So the app gives
+`create_app()` a new secret at each launch (`new_launch_secret()`, 43
+address-safe characters from Python's `secrets` module), kept in memory only:
+
+- Every request without the launch cookie gets 403 "Not this window", right
+  after the Host check and before the CSRF check, a page, a static file or
+  the database. `/api/health` included.
+- The window first opens the start address, `/launch/<secret>`. The first
+  `GET` with the right secret sets the cookie `pennytrack_launch_<port>`
+  (`HttpOnly`, `SameSite=Strict`, `Path=/`, no expiry) and redirects to `/`
+  with 303 and `Cache-Control: no-store`. After that the start address is
+  refused, except from the window that already holds the cookie, which is
+  sent on to `/`. A wrong secret does not use up the start address.
+- Secrets are compared in constant time. `LaunchGate` uses a lock, so of
+  several requests racing to the start address only one gets the cookie.
+- The cookie name comes from the port Waitress holds (`SERVER_PORT`), not
+  from anything the client sends.
+- The shell's own health check sends the cookie with
+  `wait_until_ready(headers=launch_cookie_header(port, secret))`.
+- `pennytrack serve` passes no secret. Then nothing is registered, and
+  `/launch/...` is an unknown address (404), as in 2.0.
 
 ### Launch
 

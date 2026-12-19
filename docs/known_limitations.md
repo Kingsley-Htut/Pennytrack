@@ -92,6 +92,10 @@ are explained in an architecture decision record (ADR, see
   figure.
 - **No undo.** Deleting asks for confirmation, but a confirmed delete cannot
   be reversed.
+- **Browser mode keeps the 2.0 protection only.** `pennytrack serve` refuses
+  other websites, but another program on your Mac can still read and change
+  your data through it while it runs. Only the Mac app adds the launch
+  secret that refuses other programs (ADR 0026).
 
 ## The terminal menu
 

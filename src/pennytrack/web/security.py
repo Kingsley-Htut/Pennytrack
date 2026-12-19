@@ -18,11 +18,21 @@ another website cannot read (ADR 0013, ADR 0014). This module adds two checks:
 It also adds security headers to every response (ADR 0022). They tell the
 browser to load and send nothing outside PennyTrack, and never to show
 PennyTrack inside another website's page.
+
+The Mac app adds one more check, the launch secret (ADR 0026). None of the
+checks above stops another program on this Mac: it can send the right Host
+header and read every page. So the app makes a new secret at each launch and
+keeps it in memory only. Its window opens the start address, /launch/ and the
+secret, once; that sets a cookie holding the secret and goes to the
+Dashboard. From then on, every request without that cookie is refused, right
+after the Host check. "pennytrack serve" has no secret and works as in 2.0.
 """
 
 import re
+import secrets
+import threading
 
-from flask import Flask, Response, request
+from flask import Flask, Response, current_app, redirect, request
 from flask.typing import ResponseReturnValue
 
 from pennytrack.web.errors import error_response
@@ -107,3 +117,138 @@ def register_security_headers(app: Flask) -> None:
 def session_cookie_name(port: int) -> str:
     """Return the session cookie's name for a server on ``port``."""
     return f"pennytrack_{port}"
+
+
+# --- The launch secret (ADR 0026) ---
+
+LAUNCH_PATH_PREFIX = "/launch/"
+# Where the app keeps its LaunchGate in ``app.extensions``.
+LAUNCH_EXTENSION_KEY = "pennytrack_launch_gate"
+NOT_THIS_WINDOW_TITLE = "Not this window"
+NOT_THIS_WINDOW_MESSAGE = (
+    "This PennyTrack only answers its own app window. Open PennyTrack from the "
+    "Dock or the Applications folder."
+)
+# Letters, digits, "-" and "_" can go in an address and a cookie unchanged.
+# 32 or more of them are far too many to guess.
+_USABLE_SECRET = re.compile(r"[A-Za-z0-9_-]{32,}", re.ASCII)
+
+
+def new_launch_secret() -> str:
+    """Return a new random secret for one launch of the app."""
+    # 32 random bytes, written as 43 address-safe characters.
+    return secrets.token_urlsafe(32)
+
+
+def launch_path(secret: str) -> str:
+    """Return the start address that the app's window opens first."""
+    return f"{LAUNCH_PATH_PREFIX}{secret}"
+
+
+def launch_cookie_name(port: int) -> str:
+    """Return the name of the launch cookie for a server on ``port``.
+
+    One name per port, like the session cookie (ADR 0021), so a browser that
+    also has "pennytrack serve" open never mixes the two up.
+    """
+    return f"pennytrack_launch_{port}"
+
+
+def launch_cookie_header(port: int, secret: str) -> dict[str, str]:
+    """Return the header that carries the launch cookie, for the app's own checks.
+
+    The app passes it to ``LocalServer.wait_until_ready()``, because the
+    health check is refused without it too.
+    """
+    return {"Cookie": f"{launch_cookie_name(port)}={secret}"}
+
+
+def _same(given: str | None, secret: str) -> bool:
+    """Compare ``given`` with ``secret`` in constant time."""
+    if given is None:
+        return False
+    # compare_digest only takes ASCII text, so compare the bytes instead.
+    return secrets.compare_digest(given.encode("utf-8"), secret.encode("utf-8"))
+
+
+class LaunchGate:
+    """Holds one launch's secret and whether its start address has been used."""
+
+    def __init__(self, secret: str) -> None:
+        self._secret = secret
+        self._used = False
+        # Waitress answers requests on several threads at once.
+        self._lock = threading.Lock()
+
+    def accepts(self, cookie: str | None) -> bool:
+        """Return True when a request's launch cookie holds the secret."""
+        return _same(cookie, self._secret)
+
+    def redeem(self, given: str) -> bool:
+        """Return True the first time the right secret is given, then never again.
+
+        A wrong secret does not use up the start address.
+        """
+        with self._lock:
+            if self._used or not _same(given, self._secret):
+                return False
+            self._used = True
+            return True
+
+
+def refuse_other_windows() -> ResponseReturnValue | None:
+    """Refuse every request that does not come from the app's own window."""
+    gate: LaunchGate = current_app.extensions[LAUNCH_EXTENSION_KEY]
+    # Waitress sets SERVER_PORT to the port it holds, not to what the client
+    # says, so this is the cookie name the start address set.
+    name = launch_cookie_name(int(request.environ["SERVER_PORT"]))
+    has_cookie = gate.accepts(request.cookies.get(name))
+    if request.path.startswith(LAUNCH_PATH_PREFIX):
+        if has_cookie:
+            # The window opened the start address again, perhaps on Reload.
+            return _to_dashboard()
+        given = request.path.removeprefix(LAUNCH_PATH_PREFIX)
+        if request.method == "GET" and gate.redeem(given):
+            response = _to_dashboard()
+            # No expiry date, so the cookie ends when the app quits.
+            # HttpOnly: page scripts cannot read it. SameSite=Strict: only
+            # PennyTrack's own pages send it.
+            response.set_cookie(
+                name,
+                given,
+                path="/",
+                httponly=True,
+                samesite="Strict",
+            )
+            return response
+    elif has_cookie:
+        return None
+    return error_response(403, NOT_THIS_WINDOW_TITLE, NOT_THIS_WINDOW_MESSAGE)
+
+
+def _to_dashboard() -> Response:
+    """Send the window on to the Dashboard, without caching the start address."""
+    response = redirect("/", code=303)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def register_launch_check(app: Flask) -> None:
+    """Turn on the launch secret check when ``LAUNCH_SECRET`` is set.
+
+    Call it right after ``register_host_check()`` and before anything else
+    registers a before-request function, so a refused request never reaches
+    the CSRF check, a page or the database. Without a secret, as in
+    "pennytrack serve", nothing is registered and the app works as in 2.0.
+    Raises ValueError for a secret that is too short or not address-safe.
+    """
+    secret = app.config.get("LAUNCH_SECRET")
+    if secret is None:
+        return
+    if not isinstance(secret, str) or _USABLE_SECRET.fullmatch(secret) is None:
+        raise ValueError(
+            "LAUNCH_SECRET must be at least 32 letters, digits, '-' or '_'. "
+            "Use new_launch_secret()."
+        )
+    app.extensions[LAUNCH_EXTENSION_KEY] = LaunchGate(secret)
+    app.before_request(refuse_other_windows)

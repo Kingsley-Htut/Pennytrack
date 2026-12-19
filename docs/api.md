@@ -27,6 +27,9 @@ ADR 0018.
   request with any other name in its `Host` header gets a 400 error titled
   "Wrong address". This stops other websites from reading the API through
   DNS rebinding (ADR 0021).
+- In the Mac app, every request also needs the launch cookie that its window
+  gets at start. Without it the API answers 403 "Not this window"
+  (ADR 0026). `pennytrack serve` has no launch cookie.
 
 ## The CSRF token
 
