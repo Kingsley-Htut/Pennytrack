@@ -72,6 +72,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Web app and API | `tests/test_web_app.py` | The app factory, configuration, error pages and the health check |
 | | `tests/test_web_dependencies.py` | The web dependencies are installed and importable |
 | | `tests/test_web_security.py` | The address check, cookie names per port and the security headers (ADR 0021, ADR 0022) |
+| | `tests/test_launch_secret.py` | The launch secret (ADR 0026): every kind of address refused without the cookie, the one-time start address and its cookie, forms, API, static files and downloads working from the window, racing start requests, browser mode unchanged, and a real server on a free port |
 | | `tests/test_web_api.py` | The expenses and categories API, CSRF tokens, paging, search, filters and sorting |
 | | `tests/test_web_api_budgets_and_files.py` | The budgets, reports, export and import API |
 | | `tests/test_web_paging.py` | Splitting results into pages |

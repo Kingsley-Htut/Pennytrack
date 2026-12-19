@@ -64,6 +64,16 @@ away from the web app.
   a key that changes every time the web app starts.
 - An unexpected error shows only a general message in the browser. Its
   details are written to the Terminal window that runs `pennytrack serve`.
+- Other programs on your Mac can reach the port too, and send the right
+  address. In browser mode (`pennytrack serve`) nothing stops them from
+  reading or changing your data, as in 2.0.
+- The 3.0 Mac app adds a secret made at each launch and kept only in memory
+  (ADR 0026). Its window opens a one-time start address with the secret and
+  gets a cookie that page scripts cannot read and other websites cannot
+  send. Every request without that cookie, from another program or a web
+  page, is refused with "Not this window" before it reaches any page or the
+  database. A program that can read the app's memory, or that runs with your
+  full rights, can still do anything you can.
 
 ## Repository hygiene
 
