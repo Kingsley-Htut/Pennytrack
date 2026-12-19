@@ -261,6 +261,9 @@ remember to make one.
 - A backup that cannot be written or checked is removed and reported. It never
   counts towards the number kept.
 - A restore never starts without a checked safety backup.
+- File names (set in Step 11): `pennytrack-<kind>-<YYYYMMDD-HHMMSS±HHMM>.db`,
+  in local time with its offset from UTC, for example
+  `pennytrack-automatic-20261220-093000+1100.db`.
 
 ## 6. Non-functional requirements
 

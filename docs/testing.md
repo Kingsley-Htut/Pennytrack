@@ -66,6 +66,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Menu and commands | `tests/test_cli.py` | Menu flows with scripted input, error handling and an end-to-end run |
 | | `tests/test_cli_database.py` | Which database the menu opens, and the 1.0 data check (ADR 0012) |
 | | `tests/test_serve.py` | `pennytrack serve`: options, database checks, a busy port and the messages it prints |
+| | `tests/test_backup_service.py` | Backups and restore (FR-34, FR-35): names, checks, pruning by kind, automatic once a day, listing all kinds across daylight saving time, refused backups that change nothing, safety backups, older schemas, damaged databases and a restore cut off halfway |
+| | `tests/test_database_copy.py` | The shared SQLite copy helpers: the header check, read-only opening and failed copies |
 | | `tests/test_lock.py` | The database lock (ADR 0026): holder line, refusal message, release, a holder in another process, a killed holder (stale), odd lock files and folders, no `fcntl`, and the menu, `serve`, `migrate-json` and `import-csv --apply` sharing it while a preview does not |
 | | `tests/test_data_folder.py` | Creating `~/.pennytrack/` on first run and reporting the database, 1.0 data and backups folder without opening them (FR-31) |
 | | `tests/test_app_log.py` | The app's rotating log file: format, no Terminal output, rotation to five files, starting twice, stopping, errors, and no web or window code loaded by the startup services (FR-36) |

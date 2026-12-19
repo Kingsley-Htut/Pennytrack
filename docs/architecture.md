@@ -54,8 +54,8 @@ The rules that keep the layers apart:
 - Services receive their repository as a parameter, so tests use in-memory
   fakes or a temporary database and never touch real data.
 - All SQL lives in `sqlite_repository.py`, `migrations.py`,
-  `json_migration.py` and `import_backup.py`. Every value is passed as a query
-  parameter.
+  `json_migration.py`, `database_copy.py` and `backup_service.py`. Every value
+  is passed as a query parameter.
 
 ## Modules
 
@@ -90,6 +90,8 @@ The rules that keep the layers apart:
 | `migrations.py` | The versioned schema and `open_database()`, which upgrades an older database after backing it up and refuses a newer one (ADR 0006). |
 | `database_errors.py` | Turns SQLite's errors into plain messages: busy, damaged, read-only, missing, disk full (ADR 0023). |
 | `import_backup.py` | The database copy made before an import; keeps the newest 5. |
+| `database_copy.py` | The shared SQLite copy helpers: `copy_database()` (SQLite's backup API, then a schema version check), `open_read_only()` for files that must never change, and `is_sqlite_file()`. Used by `import_backup.py` and `backup_service.py`. |
+| `backup_service.py` | `BackupService` (Step 11, FR-34, FR-35): automatic, manual and safety backups in `~/.pennytrack/backups/`, listing all four kinds newest first, pruning, and restore. See [Backups and restore](#backups-and-restore). |
 | `json_migration.py` | `pennytrack migrate-json`: the one-time copy of 1.0 JSON data into SQLite, with a JSON backup, an all-or-nothing write and a read-back check (ADR 0009). |
 | `storage.py` | The 1.0 `JsonExpenseRepository`, now only read by the migration. |
 
@@ -395,7 +397,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `web/server.py` | Built in Step 8: see [Web app](#web-app-web) and [Stopping the local server](#stopping-the-local-server). | 8 |
 | `web/security.py` | Built in Step 9: see [Web app](#web-app-web) and [The launch secret](#the-launch-secret). | 9 |
 | `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
-| `backup_service.py` | Back up now, automatic backups, list, prune and restore, with SQLite's backup API and the checks of FR-35. | 11 |
+| `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
 | `desktop/shell.py`, `desktop/window.py` | The app: startup, window, menus, shutdown, error windows. | 12, 13 |
 | `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
 
@@ -436,6 +438,35 @@ address-safe characters from Python's `secrets` module), kept in memory only:
   `wait_until_ready(headers=launch_cookie_header(port, secret))`.
 - `pennytrack serve` passes no secret. Then nothing is registered, and
   `/launch/...` is an unknown address (404), as in 2.0.
+
+### Backups and restore
+
+Built in Step 11 (`backup_service.py`). The caller holds the database's lock
+throughout (ADR 0026), so no other PennyTrack has the database open.
+
+- Names: `pennytrack-<kind>-<YYYYMMDD-HHMMSS±HHMM>.db` in local time with
+  its UTC offset, so the order is right when daylight saving time ends. Two
+  in one second get `-2`, `-3`. Import backups keep their 2.0 names next to
+  the database and are listed by the file's modified time.
+- Making one: SQLite's backup API writes `<name>.partial`, which is checked
+  (integrity check, same schema version, same number of expenses) and only
+  then renamed. A failure removes it. Then older backups of the same kind
+  are pruned: automatic and safety keep 10, manual are never pruned.
+- Automatic: due when a database exists and no automatic backup has today's
+  local date (from the clock passed in).
+- Checking a backup (`check_backup()`): opened read-only, never changed. It
+  must be SQLite, pass `PRAGMA integrity_check`, have a schema version from
+  1 to the newest known, and the tables of that version
+  (`TABLES_BY_VERSION`, which a test ties to every migration). It reports
+  the number of expenses and the exact total.
+- Restore: check the backup, make a checked safety backup, then copy the
+  backup into the database with SQLite's backup API in one transaction, so
+  SQLite's journal rolls back a copy that is cut off. Opening it afterwards
+  upgrades an older schema, with the migration's usual backup. The result is
+  checked against the backup. A database SQLite cannot read is kept as an
+  exact copy (checked by SHA-256); a checked copy of the backup is then
+  renamed over it, and any journal left by a crash moves next to that copy.
+  Every error message says where the data from before the restore is.
 
 ### Launch
 
