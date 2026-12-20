@@ -1055,10 +1055,9 @@ stack of coins, a light tile). It matches the tab icon (section 5.6).
   `iconutil`, which comes with macOS, makes it into
   `packaging/icons/PennyTrack.icns` (Step 18). The 1024 by 1024 master is
   `packaging/icons/PennyTrack.png`. No Homebrew, and no drawing program.
-- **Open question for Step 19:** macOS 26 can place icons that are not made
-  with Apple's newest icon tools on a plain background tile. How this icon
-  looks in the Dock can only be seen on the built app, so Step 19 checks it
-  on the owner's Mac and adjusts the shape if needed.
+- **macOS 26 Dock (checked in Step 19):** macOS 26 can place icons that are
+  not made with Apple's newest icon tools on a plain background tile. On the
+  built app the icon looks right in the Dock and needed no change.
 
 ### 13.10 Accessibility of the new screens
 
@@ -1090,5 +1089,5 @@ Decided in Step 18: the icon's exact numbers (13.9).
 Decided in Step 17: the backups pages' addresses, `/backups` and
 `/backups/restore` (13.4).
 
-Still open, decided in the step named: how macOS 26 shows the icon in the
-Dock (19).
+Checked in Step 19: how macOS 26 shows the icon in the Dock (13.9). Nothing
+in this section is still open.

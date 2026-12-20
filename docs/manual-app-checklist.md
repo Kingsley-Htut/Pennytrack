@@ -8,8 +8,9 @@ v3.0.0 release.
 
 Sections 1 to 10 use throwaway data folders in `/tmp` and never touch
 `~/.pennytrack`. Section 11 checks the built app, first on a throwaway
-folder too; only its last part opens the app on `~/.pennytrack`. Record each
-run in the log at the end.
+folder too; only its last part opens the app on `~/.pennytrack`. Section 12
+installs the app in `/Applications` and opens it on `~/.pennytrack`. Record
+each run in the log at the end.
 
 ## 1. Set up
 
@@ -202,9 +203,18 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-damaged
 
 ## 11. The built app
 
-Build the app first (Step 19). Briefcase puts it in
-`build/pennytrack/macos/app/PennyTrack.app` and signs it ad hoc. Quit any
-copy started from `.venv`. In Terminal, from the project folder:
+Quit any copy started from `.venv`, then build the app (docs/installing.md):
+
+```bash
+cd "$HOME/Developer/Pennytrack"
+zsh scripts/build_app.zsh
+```
+
+- [ ] The last line starts with `DONE: built` and names the app, the
+      version and the commit.
+
+Briefcase puts the app in `build/pennytrack/macos/app/PennyTrack.app` and
+signs it ad hoc. In Terminal, from the project folder:
 
 ```bash
 open build/pennytrack/macos/app/PennyTrack.app --args --data-folder /tmp/pennytrack-built
@@ -235,6 +245,35 @@ does not hold data you would not want PennyTrack to use.
       shows the data folder `~/.pennytrack`.
 - [ ] Add an expense, quit, and open it again from Finder: the expense is
       still there. Quit.
+
+## 12. Installing, updating and removing
+
+This uses the real `/Applications` folder, and the installed app opens on
+`~/.pennytrack`. Build the app first (section 11).
+
+- [ ] Open the built app (section 11's `open` command). While it runs,
+      `zsh scripts/install_app.zsh` ends with "STOP: PennyTrack is running.
+      Quit it first (Cmd+Q), then run this again. Nothing was changed."
+      Quit it.
+- [ ] Run `zsh scripts/install_app.zsh` with no PennyTrack in Applications.
+      It shows the new version and "Installed: none", ends with
+      `DONE: installed PennyTrack ... in /Applications.`, and PennyTrack
+      opens. Applications in Finder shows PennyTrack with its icon.
+- [ ] Control-click its Dock icon and choose Options > Keep in Dock. Quit,
+      then open it from the Dock: it opens on the same data.
+- [ ] Quit, and run the install script again. It shows the installed
+      version and asks "Replace it?". Answer `n`: it ends with "STOP: You
+      did not answer y. Nothing was changed." and the app still opens from
+      the Dock.
+- [ ] Quit, run it again and answer `y`: it ends with "the replaced copy is
+      in build/installed-previous.", that folder holds `PennyTrack.app`, and
+      the Dock icon opens the new copy with the same data.
+- [ ] After a new commit (for example after `git pull`), without building
+      again, the install script stops with "The built app is from ..., but
+      the project is at ...".
+- [ ] `docs/installing.md` describes removing the app in Finder and lists
+      what stays behind (the data folder, the log, the window position and
+      `build/`).
 
 ## Run log
 
