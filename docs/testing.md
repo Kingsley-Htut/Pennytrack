@@ -77,7 +77,10 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | Web app and API | `tests/test_web_app.py` | The app factory, configuration, error pages and the health check |
 | | `tests/test_web_dependencies.py` | The web dependencies are installed and importable |
 | | `tests/test_web_security.py` | The address check, cookie names per port and the security headers (ADR 0021, ADR 0022) |
+| | `tests/test_desktop_window.py` | The real window's own logic, without pywebview: the menu bar's menus, items, shortcuts and actions (docs/ui-design.md 13.3), the AppKit menu items built from them, the Settings and Show Log File actions, a failing action, and when a saved window position counts as off-screen. Where AppKit is installed, also the real menu items |
+| | `tests/test_outside_links.py` | Every link to another website in the templates opens in the default browser (`target="_blank" rel="noopener noreferrer"`, FR-30), and the check itself |
 | | `tests/test_launch_secret.py` | The launch secret (ADR 0026): every kind of address refused without the cookie, the one-time start address and its cookie, forms, API, static files and downloads working from the window, racing start requests, browser mode unchanged, and a real server on a free port |
+| | `tests/test_desktop_shell.py` | The Mac app's shell with a fake window and a real local server (ADR 0027): the start address and the dashboard through it, other programs refused, the order of startup, the first run, one automatic backup a day and a failed one, a log that cannot be written, a second launch, another PennyTrack holding the lock, a stale lock, 1.0 data, a data folder that is a file, a damaged database, a server that never answers or cannot open a port, an error in the window, `python -m pennytrack.desktop`, that only `desktop/window.py` imports pywebview, and the real window's own logic with stand-ins. Where pywebview and PyObjC are installed, also that they have what the window uses |
 | | `tests/test_web_api.py` | The expenses and categories API, CSRF tokens, paging, search, filters and sorting |
 | | `tests/test_web_api_budgets_and_files.py` | The budgets, reports, export and import API |
 | | `tests/test_web_paging.py` | Splitting results into pages |
@@ -208,6 +211,21 @@ started on a background thread on a free port, waited for, used over real
 HTTP and stopped. It checks that stopping frees the port, does not wait for
 idle connections, lets a running request finish and send its answer, and cuts
 off a request that runs past the timeout.
+
+## Desktop shell tests
+
+`tests/test_desktop_shell.py` runs the Mac app's shell (`desktop/shell.py`)
+with a fake window, as ADR 0027 decided. Everything else is real: the data
+folder, the lock, the database, the automatic backup, the app log, and the
+local server on a free port, used over HTTP the way the window uses it. HOME
+points at a temporary folder, so a mistake cannot reach `~/.pennytrack` or
+`~/Library/Logs`. `tests/test_desktop_window.py` checks the window module's
+own logic, such as the menu bar, with stand-ins. The four tests that need the
+real pywebview and PyObjC are skipped where they are not installed, so they
+run on the owner's Mac and are skipped in CI.
+
+What only a person can check, such as the real window, its buttons and the
+alerts, is in the manual app checklist, `docs/manual-app-checklist.md`.
 
 ## Journey tests
 

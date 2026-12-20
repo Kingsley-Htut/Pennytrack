@@ -106,6 +106,17 @@ None of them imports Flask, Waitress or pywebview.
 | `data_folder.py` | `prepare_data_folder()`: creates `~/.pennytrack/` if it is missing and reports, by name only, whether it holds a database, 1.0 data and a `backups/` folder (`first_run`, `needs_1_0_import`). It never opens the data (FR-31). |
 | `app_log.py` | `start_app_log()`: the app's log, `~/Library/Logs/PennyTrack/pennytrack.log`, rotating at 1 MB and keeping five files, written only to the file (FR-36). Only the app starts it; the menu and `serve` print to their Terminal as in 2.0. |
 
+### The Mac app (`desktop/`)
+
+Built in Step 12 (ADR 0024, ADR 0026, ADR 0027). The rest of PennyTrack never
+imports this package.
+
+| File | Responsibility |
+|---|---|
+| `desktop/shell.py` | `run_app(window, ...)`: starts everything in the order under [Launch](#launch), hands the window the start address, and stops the server and releases the lock in a `finally` block, also after an error. It holds no business rules. It is given its window, data and log folders and clock, so tests run it with a fake window. It never imports pywebview. |
+| `desktop/window.py` | `PyWebviewWindow`: the real window (pywebview, WKWebView), the menu bar and the native alerts (PyObjC's AppKit). The only module that imports them, and only inside its functions. The menu bar is described as plain data (`menu_bar()`) and built with AppKit once the window exists, replacing pywebview's own menus, which cannot have shortcuts. Standard items (Quit, Close, Undo, Copy, Reload and the like) send macOS's own actions to whatever has the focus; PennyTrack's own (About, Settings, Reporting a Problem, Show Log File in Finder) go to `MenuActions`. macOS saves the window's size and position in the app's preferences (`FRAME_NAME`), and a saved position that is no longer on a screen is replaced by a centred window (`visible_enough()`). |
+| `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. |
+
 ### Commands and the menu
 
 | File | Responsibility |
@@ -316,6 +327,8 @@ describes this for users.
   mode and fix "today" (`TODAY`).
 - The repository contract tests run one suite against the in-memory fake, the
   JSON repository and the SQLite repository.
+- The Mac app's shell is given its window, folders and clock, so tests run it
+  with a fake window and a real local server (ADR 0027).
 - Every test uses pytest's temporary folders. See [testing.md](testing.md).
 
 ## Dependencies
@@ -343,9 +356,11 @@ describes this for users.
 ## The 3.0 desktop app (design)
 
 Status: designed on 2026-12-20 (Step 6, issue #71), from the
-[3.0 requirements](requirements-v3.md) and ADRs 0024 to 0027. Nothing in this
-section exists yet. The module names are the plan; a step that builds one
-under another name updates this section in the same commit.
+[3.0 requirements](requirements-v3.md) and ADRs 0024 to 0027. Steps 8 to 12
+have built parts of it; each built part is described in the main sections
+above, and "Planned modules" says which. The names of the modules still to
+come are the plan; a step that builds one under another name updates this
+section in the same commit.
 
 3.0 wraps the 2.0 web app in a Mac app, PennyTrack.app. The web layer,
 services, repository and database stay as they are, and the 1.0 menu and
@@ -398,7 +413,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `web/security.py` | Built in Step 9: see [Web app](#web-app-web) and [The launch secret](#the-launch-secret). | 9 |
 | `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
 | `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
-| `desktop/shell.py`, `desktop/window.py` | The app: startup, window, menus, shutdown, error windows. | 12, 13 |
+| `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
 | `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
 
 ### Stopping the local server
@@ -471,7 +486,9 @@ throughout (ADR 0026), so no other PennyTrack has the database open.
 ### Launch
 
 1. macOS starts PennyTrack.app. If it is already running, macOS brings it to
-   the front instead (checked in Step 12).
+   the front instead (checked once the app is built, Step 19). In
+   development (`python -m pennytrack.desktop`) each start is a new process,
+   so a second one gets step 4's "already running" alert.
 2. The shell sets up the log, so every later problem is recorded. If the
    log cannot be written, the app still opens and shows a warning.
 3. It checks the data folder and creates `~/.pennytrack/` if it is missing,
@@ -481,20 +498,27 @@ throughout (ADR 0026), so no other PennyTrack has the database open.
 4. It takes the lock. If the lock is taken, it shows "PennyTrack is already
    running" and quits, having changed nothing. A stale lock from a crash is
    taken over and logged.
-5. It checks the database as `serve` does (path, integrity check, schema
-   version). 1.0 data with no database is not an error in the app: the
-   welcome page offers the in-app import (FR-31).
-6. It makes the automatic backup if one is due. If that fails, the app still
-   opens and shows a warning (FR-34).
+5. It checks the database as `serve` does (it opens it, creating it on the
+   first run and upgrading an older schema, runs the integrity check and
+   reads every expense). Once the welcome page and the in-app import exist
+   (Steps 15 and 16), 1.0 data with no database will not be an error: the
+   welcome page will offer the import (FR-31). Until then the app stops
+   before step 4 with "PennyTrack could not start." and creates no database,
+   so the 1.0 data is never hidden behind an empty one.
+6. It makes the automatic backup if one is due. A database made by this
+   launch (the first run) is not backed up. If the backup fails, the app
+   still opens after a warning alert (FR-34).
 7. It makes the launch secret, builds the app with `create_app()`, starts the
    server on a free port and waits until it answers.
-8. It opens the window with a local loading page, then goes to the start
-   address, which swaps the secret for a cookie and redirects to the
-   dashboard, or to the welcome page on first run.
+8. It opens the window on the start address, which swaps the secret for a
+   cookie and redirects to the dashboard (to the welcome page on first run,
+   once Step 15 adds it). The window stays hidden until that first page has
+   loaded, so it never shows an empty or half-drawn page; after 5 seconds it
+   is shown anyway.
 
-If any step fails, the shell shows an error window that says what went wrong
-and what to do, logs the details, undoes the steps already done in reverse
-order and quits (FR-25).
+If any step fails, the shell logs the details, undoes the steps already done
+in reverse order, then shows an error alert that says what went wrong and
+what to do, with "Show Log File" when there is a log, and quits (FR-25).
 
 ### During use
 
@@ -504,15 +528,29 @@ order and quits (FR-25).
 - File pickers and save dialogs are the window's own (WKWebView through
   pywebview, ADR 0024). The server sees an ordinary upload or download, as in
   the browser.
-- Links to other websites open in the default browser (FR-30).
+- Links to other websites open in the default browser (FR-30). pywebview
+  does that only for links with `target="_blank"`, so every such link in the
+  templates has `target="_blank" rel="noopener noreferrer"`, which
+  `tests/test_outside_links.py` checks.
+- The menu bar's About, Settings, Reporting a Problem and Show Log File in
+  Finder are run by the window module. Settings loads the Settings page in
+  the window; Reporting a Problem does the same until Step 15 adds its own
+  section.
+- macOS saves the window's size and position whenever they change. In
+  development (`python -m pennytrack.desktop`) they are saved in Python's
+  preferences, so the built app starts centred once.
 - "Show in Finder" calls the desktop-actions object given by the shell.
 
 ### Quit
 
 1. Closing the window, Cmd+W, Cmd+Q and "Quit PennyTrack" all end
-   pywebview's main loop (FR-28).
-2. In a `finally` block, so also after an error, the shell stops the server,
-   closes the database, releases the lock and logs that PennyTrack stopped.
+   pywebview's main loop (FR-28). The Quit menu item would otherwise end the
+   process from inside macOS, skipping step 2, so the window cancels that
+   and closes itself instead, which ends the loop normally.
+2. In a `finally` block, so also after an error, the shell stops the server
+   and releases the lock, then logs that PennyTrack stopped. The repository
+   closes its database connection after every operation, so none is left
+   open.
 3. After a crash or a force quit, macOS frees the lock and the port with the
    process, so the next launch works (ADR 0026).
 
