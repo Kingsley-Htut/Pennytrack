@@ -68,7 +68,12 @@ from pennytrack.web.context import (
     settings_service,
     today,
 )
-from pennytrack.web.desktop import DesktopActions, desktop_actions
+from pennytrack.web.desktop import (
+    DesktopActions,
+    desktop_actions,
+    found_json_data,
+    in_app,
+)
 from pennytrack.web.desktop_pages import app_settings, welcome_due
 from pennytrack.web.downloads import csv_download
 from pennytrack.web.formatting import date_label, format_amount, month_label
@@ -962,6 +967,8 @@ def render_import_export(**context: Any) -> str:
         "notice": None,
         "preview": None,
         "expense_count": len(expense_service().list_expenses()),
+        "in_app": in_app(),
+        "found_1_0": found_json_data(),
     }
     values.update(context)
     return render_template("import_export.html", **values)

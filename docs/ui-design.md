@@ -892,7 +892,8 @@ and Settings were built in Step 15):
 | Your data | `/data` | Where are my files? | The data folder, the database and the log file, each with its path, then a "Show the ... in Finder" button for each (FR-31). The log file is left out when it could not be written. | 15 |
 | Backups | `/backups` | Is my data backed up, and can I go back? | See 13.7 | 17 |
 | Restore | `/backups/restore` | Am I sure? | See 13.7 | 17 |
-| Import / Export | `/import-export` | (2.0, plus) | A third part, "Import from PennyTrack 1.0" (13.6) | 16 |
+| Import / Export | `/import-export` | (2.0, plus) | In the app, a third part, "Import from PennyTrack 1.0" (13.6) | 16 |
+| Import from PennyTrack 1.0 | `/import-1.0` | What is in this file, and did it all arrive? | The preview, then the report (13.6) | 16 |
 | Settings | `/settings` | (2.0, plus) | In the app: Your data (data folder, database, log file, and a link to Your data), Backups (the rules and the backups folder), About PennyTrack (the version) and Report a problem (`#report-a-problem`: what to write down, where the log file is, and a link to the GitHub Issues page that opens in the browser) (FR-37). Browser mode keeps the 2.0 page. | 15 |
 
 Navigation order: Dashboard, Expenses, Budgets, Reports, Categories,
@@ -917,8 +918,9 @@ a download, as in 2.0.
 Shown instead of the dashboard in the app (never in browser mode) until
 "Start using PennyTrack" is pressed or an expense exists. Pressing it is
 remembered in the database (setting `welcome_finished`), so a restart opens
-the dashboard. The 1.0 notice below comes with the in-app 1.0 import
-(Step 16); until then the app does not open when 1.0 data waits (13.8).
+the dashboard. The 1.0 notice is shown when the data folder holds
+`expenses.json` (Step 16); "Import it now" then becomes the main button and
+"Start using PennyTrack" a secondary one.
 
 ```text
 +--------------------------------------------------------------+
@@ -944,24 +946,32 @@ the dashboard. The 1.0 notice below comes with the in-app 1.0 import
 
 ### 13.6 Importing 1.0 data
 
-On the Import / Export page, "Import from PennyTrack 1.0" follows the CSV
-import pattern (section 8.5) so it feels the same:
+In the app only (browser mode keeps `pennytrack migrate-json`). As built in
+Step 16, it follows the CSV import pattern (section 8.5) on a page of its
+own, `/import-1.0`, so it feels the same:
 
-1. **Choose:** a file field for `expenses.json`, with the button "Preview".
-   If the database already has expenses, the part explains that a 1.0 import
-   needs an empty database, as `pennytrack migrate-json` does, and offers no
-   button.
-2. **Preview:** the number of expenses, the total, the date range and the ID
-   range. Nothing is saved yet. Buttons "Import N expenses" and "Cancel".
-3. **Import:** a backup is made, then the existing migration service copies
-   the data (FR-12). The button changes to "Importing..." (section 6.9).
-4. **Report:** a success banner and a verification table: expenses in the
-   file and in the database, total in the file and in the database, ID range,
-   each with "Matches" and a tick shape, and where the backup was saved. The
-   JSON file is never changed.
+1. **Choose:** the Import / Export page's part "Import from PennyTrack 1.0"
+   has "Choose expenses.json", which opens the Mac's open dialog for JSON
+   files, and, when the data folder holds `expenses.json`, "Preview the data
+   found" (the welcome page's "Import it now" does the same). If the
+   database already has expenses, the part explains that a 1.0 import only
+   goes into a database with no expenses and offers no button.
+2. **Preview:** the file, the number of expenses, the total, the date range
+   and the ID range, and "Nothing has been imported yet." Buttons
+   "Import N expenses" and "Cancel". A file with no expenses says there is
+   nothing to import.
+3. **Import:** the database is backed up as for a CSV import
+   (`pennytrack.db.pre-import-N`), then the existing migration service copies
+   the data (FR-12), keeping a copy of the JSON file beside it. The button
+   changes to "Importing..." (section 6.9). If the file changed after the
+   preview, nothing is imported and a new preview is shown.
+4. **Report:** a success banner and a check table: expenses, total and IDs
+   in the file and in the database, each with "Matches" and a tick shape (or
+   "Does not match" and a cross), then where the JSON file, its copy, the
+   database and the database backup are. The JSON file is never changed.
 
 A file that cannot be read gets an error banner that names the problem and
-says that nothing was changed.
+says that nothing was changed, with "Choose another file".
 
 ### 13.7 Backups and restore
 
@@ -1060,6 +1070,7 @@ and the About panel (13.3).
 
 Decided in Step 15: the addresses `/welcome` and `/data` (13.4).
 
-Still open, decided in the step named: the exact addresses of the 1.0 import
-and backups pages (16 and 17), the icon's exact numbers and how macOS 26 shows
-it (18).
+Decided in Step 16: the 1.0 import's own page, `/import-1.0` (13.6).
+
+Still open, decided in the step named: the exact addresses of the backups
+pages (17), the icon's exact numbers and how macOS 26 shows it (18).

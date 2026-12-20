@@ -250,6 +250,21 @@ class NativeFiles:
         )
         return chosen_path(chosen)
 
+    def choose_open_path(self, file_types: tuple[str, ...]) -> Path | None:
+        """Ask for one file to open, from the home folder; None if cancelled."""
+        if self.window is None:
+            logger.error("The open dialog was asked for before the window existed.")
+            return None
+        import webview
+
+        chosen = self.window.create_file_dialog(
+            webview.FileDialog.OPEN,
+            directory=str(Path.home()),
+            allow_multiple=False,
+            file_types=file_types,
+        )
+        return chosen_path(chosen)
+
     def show_in_finder(self, path: Path) -> None:
         """Open Finder on ``path``; safe from any thread (it runs on the main one)."""
         from PyObjCTools import AppHelper

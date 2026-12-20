@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, scroll_table, status_badge %}
+{% block title %}Imported from PennyTrack 1.0{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Import from PennyTrack 1.0</h1>
+</div>
+{{ banner("success", "Imported " ~ report.expense_count ~ (" expense" if report.expense_count == 1 else " expenses") ~ " from PennyTrack 1.0. The JSON file was not changed.") }}
+<section class="page-section" aria-labelledby="check-heading">
+  <h2 id="check-heading">Check</h2>
+  <p>Every expense was read back from the database and compared with the file before it was kept.</p>
+  {% call scroll_table("Check of the import") %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">What</th>
+        <th scope="col">In the file</th>
+        <th scope="col">In the database</th>
+        <th scope="col">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row">{{ row.label }}</th>
+        <td>{{ row.in_file }}</td>
+        <td>{{ row.in_database }}</td>
+        <td>{% if row.matches %}{{ status_badge("Matches", "tick", "ok") }}{% else %}{{ status_badge("Does not match", "cross", "exceeded") }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endcall %}
+</section>
+<section class="page-section" aria-labelledby="files-heading">
+  <h2 id="files-heading">Files</h2>
+  <dl class="details">
+    <dt>JSON file</dt>
+    <dd>{{ report.json_path }}</dd>
+    <dt>Copy of the JSON file</dt>
+    <dd>{{ report.json_backup_path }}</dd>
+    <dt>Database</dt>
+    <dd>{{ report.db_path }}</dd>
+    <dt>Database backup</dt>
+    <dd>{{ backup if backup else "none: there was no database to back up" }}</dd>
+  </dl>
+</section>
+<div class="form-actions">
+  <a class="button button-primary" href="{{ url_for('pages.expenses') }}">See your expenses</a>
+</div>
+{% endblock %}

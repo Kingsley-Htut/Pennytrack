@@ -440,22 +440,26 @@ def test_a_stale_lock_after_a_crash_is_taken_over(data: Path, logs: Path) -> Non
 # --- Startup failures ---
 
 
-def test_1_0_data_without_a_database_stops_before_making_one(
+def test_1_0_data_without_a_database_opens_on_the_welcome_page(
     data: Path, logs: Path
 ) -> None:
     data.mkdir()
     json_data = data / "expenses.json"
-    json_data.write_text("[]", encoding="utf-8")
-    window = FakeWindow()
-    assert run(window, data, logs) == 1
-    assert window.opened == []
-    ((title, message, log_file),) = window.errors
-    assert title == CANNOT_START
-    assert "1.0" in message and str(json_data) in message
-    assert DATA_NOT_CHANGED in message
-    assert log_file == logs / LOG_FILE_NAME
-    assert not (data / "pennytrack.db").exists()
-    assert json_data.read_text(encoding="utf-8") == "[]"
+    json_data.write_text('{"version": 1, "expenses": []}', encoding="utf-8")
+    pages: list[str] = []
+
+    def look(start_url: str) -> None:
+        pages.append(visit(start_url)[2])
+
+    window = FakeWindow(look)
+    assert run(window, data, logs) == 0
+    assert window.errors == []
+    assert "Data from PennyTrack 1.0 was found" in pages[0]
+    assert "Import it now" in pages[0]
+    # The empty database a 1.0 import goes into; the JSON file is untouched.
+    assert (data / "pennytrack.db").is_file()
+    assert json_data.read_text(encoding="utf-8") == '{"version": 1, "expenses": []}'
+    assert "Found PennyTrack 1.0 data" in log_text(logs)
 
 
 def test_a_data_folder_that_is_a_file_stops_the_app(data: Path, logs: Path) -> None:
