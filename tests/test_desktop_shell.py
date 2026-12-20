@@ -27,6 +27,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+from markupsafe import escape
 
 from pennytrack.app_log import LOG_FILE_NAME
 from pennytrack.backup_service import BackupKind, BackupService
@@ -39,7 +40,6 @@ from pennytrack.desktop.shell import (
     NO_AUTOMATIC_BACKUP,
     NO_LOG,
     STOPPED_AFTER_ERROR,
-    check_database,
     run_app,
 )
 from pennytrack.lock import (
@@ -357,19 +357,33 @@ def test_one_automatic_backup_a_day(data: Path, logs: Path) -> None:
     assert "Made the automatic backup" in log_text(logs)
 
 
-def test_a_failed_automatic_backup_is_a_warning_and_the_app_opens(
+def test_a_failed_automatic_backup_is_a_dashboard_warning(
     data: Path, logs: Path
 ) -> None:
     data.mkdir()
-    check_database(data / "pennytrack.db")
+    SqliteExpenseRepository(data / "pennytrack.db").add_many(
+        [
+            NewExpense(
+                date=datetime.date(2026, 12, 1),
+                amount=Decimal("4.50"),
+                category="Food",
+                description="Tea",
+            )
+        ]
+    )
     # A file where the backups folder should be, so no backup can be made.
     (data / "backups").write_text("not a folder", encoding="utf-8")
-    window = FakeWindow()
+    pages: list[str] = []
+
+    def look(start_url: str) -> None:
+        pages.append(visit(start_url)[2])
+
+    window = FakeWindow(look)
     assert run(window, data, logs) == 0
-    ((title, message),) = window.warnings
-    assert title == NO_AUTOMATIC_BACKUP
-    assert "still opens" in message
-    assert len(window.opened) == 1
+    assert window.warnings == []
+    assert "banner-warning" in pages[0]
+    assert str(escape(NO_AUTOMATIC_BACKUP)) in pages[0]
+    assert "Go to Backups" in pages[0]
     assert "The automatic backup failed" in log_text(logs)
 
 

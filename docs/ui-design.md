@@ -1006,8 +1006,16 @@ The Backups page:
 - After a restore, a success banner gives the new number of expenses and
   total, and the name of the safety backup, which can be restored to undo it.
 - If the automatic backup at launch failed, the dashboard shows a warning
-  banner (Approaching colours, triangle shape) with a link to Backups. Until
-  this page is built (Step 17), a warning alert says so instead (13.8).
+  banner (Approaching colours, triangle shape, `.banner-warning`) with the
+  reason and a "Go to Backups" link, until a backup is made with "Back up
+  now".
+- As built in Step 17: Backups is in the navigation only in the app. The
+  table's "Restore" link names its backup for screen readers ("Restore the
+  manual backup from 20 Dec 2026, 14:05"). "Restore from a file" opens the
+  Mac's open dialog for `.db` files and leads to the same confirmation page,
+  where the kind is "Chosen file". If a backup changed between the
+  confirmation page and the button, nothing is restored and it is checked
+  and shown again.
 
 ### 13.8 Loading and error windows
 
@@ -1016,7 +1024,8 @@ The Backups page:
 | Starting | The window stays hidden until its first page has loaded, then appears with the page already drawn, so it never shows an empty or half-drawn page. After 5 seconds it appears anyway. Until then macOS shows the app as opening, as for any app. (Changed in Step 12 from a separate "Starting PennyTrack..." page, which would have been shown for well under a second and needed its own styles.) |
 | Already running, and macOS did not bring it forward | A native alert: "PennyTrack is already running." with "Switch to it in the Dock, or quit it and open PennyTrack again." and a Quit button. If the menu or `pennytrack serve` has the data open, the alert names it and says to quit it first. |
 | Startup failed (for example, a damaged database or a data folder that cannot be created) | A native alert: "PennyTrack could not start." with the reason in plain words and what to do, and the buttons "Quit" (the default, Return) and "Show Log File" (only when there is a log file). "Your data was not changed." is added when that is true. |
-| The log file cannot be written, or today's automatic backup failed | A warning alert with an OK button before the window opens; the app then opens as usual. Once the Backups page exists (Step 17), a failed backup is shown as the dashboard banner in 13.7 instead. |
+| The log file cannot be written | A warning alert with an OK button before the window opens; the app then opens as usual. |
+| Today's automatic backup failed | No alert: the dashboard shows a warning banner with a link to Backups (13.7, Step 17). |
 | An error after the window has opened that no page can show | A native alert: "PennyTrack stopped because of an error." saying that every change saved before it is kept and where the details are, with "Quit" and "Show Log File" |
 | A page fails while in use | The 2.0 error pages and banners (section 9), inside the window |
 | Unexpected error page | In the app it says the details are in the log file and that Help > Show Log File in Finder finds it, instead of "the Terminal window". `pennytrack serve` keeps the 2.0 wording. |
@@ -1072,5 +1081,8 @@ Decided in Step 15: the addresses `/welcome` and `/data` (13.4).
 
 Decided in Step 16: the 1.0 import's own page, `/import-1.0` (13.6).
 
-Still open, decided in the step named: the exact addresses of the backups
-pages (17), the icon's exact numbers and how macOS 26 shows it (18).
+Decided in Step 17: the backups pages' addresses, `/backups` and
+`/backups/restore` (13.4).
+
+Still open, decided in the step named: the icon's exact numbers and how
+macOS 26 shows it (18).

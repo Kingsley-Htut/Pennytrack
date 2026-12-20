@@ -136,13 +136,14 @@ imports this package.
 | `web/pages.py` | Every page route: dashboard, expenses, categories, budgets, reports, Import / Export and settings. |
 | `web/api.py` | The JSON API, documented in [api.md](api.md) (ADR 0014, ADR 0015). |
 | `web/schemas.py` | Checks JSON and query parameters and turns results into JSON. |
-| `web/navigation.py` | The navigation links shared by every page. |
+| `web/navigation.py` | The navigation links shared by every page. Backups is listed only in the Mac app (`APP_ONLY`). |
 | `web/charts.py`, `web/budget_bar.py` | Pure chart and budget-bar measurements, and the one-sentence chart findings (ADR 0016). |
 | `web/formatting.py` | How amounts, months and dates are written on the pages. |
 | `web/paging.py` | Splits a list into pages of 25. |
 | `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
 | `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
+| `web/backups_pages.py` | The Backups page (Step 17, FR-34, FR-35), app only: "Back up now" (a manual backup), every backup newest first with its kind, time and size, and restore with a confirmation page that shows the backup next to the current data. A listed backup is named by its file name, which must be in the list; a file chosen with the open dialog is kept by the app; the confirmation sends the SHA-256 it showed, so a backup that changed is checked again. `BackupService.restore()` does the work, with its safety backup first. "Back up now" also clears the dashboard's warning about a failed automatic backup. |
 | `web/import_1_0.py` | The Mac app's 1.0 import (Step 16, FR-32): choose an `expenses.json` with the open dialog (or the one found in the data folder), preview it (`preview_json()`), then back up the database as a CSV import does and run the same migration as `pennytrack migrate-json`, and show a check of the file against the database. The app keeps the chosen file; the page sends only the SHA-256 the preview showed, so a file that changed is previewed again. App only. |
 | `web/desktop_pages.py` | The pages that come with the Mac app (Step 15, FR-31, FR-37): Welcome (`/welcome`), shown instead of the dashboard in the app until "Start using PennyTrack" is pressed (remembered in the database) or an expense exists; Your data (`/data`); "Show in Finder" (`POST /data/show`, app only, one of the known keys only); and what Settings shows only in the app. |
 | `templates/`, `static/` | Jinja2 templates, CSS, `app.js` and the tab icon. Nothing is loaded from other websites (ADR 0007). |
@@ -417,7 +418,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
 | `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
 | `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
-| `web/desktop_pages.py`, `web/import_1_0.py` and templates | Built in Step 15 (Welcome, Your data, the app's parts of Settings) and Step 16 (the 1.0 import): see [Web app](#web-app-web). The Backups pages follow in Step 17. | 15 to 17 |
+| `web/desktop_pages.py`, `web/import_1_0.py`, `web/backups_pages.py` and templates | Built in Step 15 (Welcome, Your data, the app's parts of Settings), Step 16 (the 1.0 import) and Step 17 (Backups): see [Web app](#web-app-web). | 15 to 17 |
 
 ### Stopping the local server
 
@@ -509,7 +510,8 @@ throughout (ADR 0026), so no other PennyTrack has the database open.
    (FR-31, FR-32, Step 16).
 6. It makes the automatic backup if one is due. A database made by this
    launch (the first run) is not backed up. If the backup fails, the app
-   still opens after a warning alert (FR-34).
+   still opens, and the dashboard shows a warning banner with the reason and
+   a link to Backups (FR-34).
 7. It makes the launch secret, builds the app with `create_app()`, starts the
    server on a free port and waits until it answers.
 8. It opens the window on the start address, which swaps the secret for a

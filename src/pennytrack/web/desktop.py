@@ -9,6 +9,7 @@ browser mode (``pennytrack serve``) all of them are None, and the pages work
 as in 2.0.
 """
 
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -21,6 +22,9 @@ DESKTOP_ACTIONS = "DESKTOP_ACTIONS"
 LOG_FILE = "LOG_FILE"
 BACKUPS_FOLDER = "BACKUPS_FOLDER"
 JSON_DATA = "JSON_DATA"
+# Why today's automatic backup failed at launch, or None (the dashboard's
+# warning banner, docs/ui-design.md 13.7).
+BACKUP_PROBLEM = "BACKUP_PROBLEM"
 
 
 class DesktopActions(Protocol):
@@ -42,6 +46,38 @@ class DesktopActions(Protocol):
 
     def show_in_finder(self, path: Path) -> None:
         """Open a Finder window: a folder's contents, or a file selected."""
+
+
+class ChosenFile:
+    """A file chosen in the app's window with the open dialog.
+
+    The app keeps it, not the page, so a page can never name a path of its
+    own. Waitress serves requests on several threads, hence the lock.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._path: Path | None = None
+
+    def get(self) -> Path | None:
+        """Return the chosen file, or None."""
+        with self._lock:
+            return self._path
+
+    def set(self, path: Path) -> None:
+        """Remember ``path`` as the chosen file."""
+        with self._lock:
+            self._path = path
+
+    def clear(self) -> None:
+        """Forget the chosen file."""
+        with self._lock:
+            self._path = None
+
+
+def chosen(key: str) -> ChosenFile:
+    """Return the app's chosen file for one purpose, such as the 1.0 import."""
+    return current_app.extensions.setdefault(key, ChosenFile())
 
 
 def desktop_actions() -> DesktopActions | None:
@@ -84,6 +120,16 @@ def data_files() -> list[DataFile]:
 def backups_folder() -> Path | None:
     """Return the backups folder in the app, or None in browser mode."""
     return current_app.config.get(BACKUPS_FOLDER)
+
+
+def backup_problem() -> str | None:
+    """Return why today's automatic backup failed, or None."""
+    return current_app.config.get(BACKUP_PROBLEM)
+
+
+def clear_backup_problem() -> None:
+    """Forget the failed automatic backup, once a backup has been made."""
+    current_app.config[BACKUP_PROBLEM] = None
 
 
 def found_json_data() -> Path | None:

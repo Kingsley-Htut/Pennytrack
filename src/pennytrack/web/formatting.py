@@ -46,3 +46,22 @@ def month_label(month: Month) -> str:
 def date_label(day: datetime.date) -> str:
     """Return a date as words, such as "1 December 2026"."""
     return f"{day.day} {MONTH_NAMES[day.month - 1]} {day.year}"
+
+
+def time_label(moment: datetime.datetime) -> str:
+    """Return a moment as a short date and time, such as "20 Dec 2026, 14:05".
+
+    It is shown in the moment's own time zone, which for backups is the local
+    time at which they were made.
+    """
+    month = MONTH_NAMES[moment.month - 1][:3]
+    return f"{moment.day} {month} {moment.year}, {moment:%H:%M}"
+
+
+def size_label(size: int) -> str:
+    """Return a file size in words, such as "84 KB" or "1.2 MB"."""
+    if size < 1024:
+        return f"{size} bytes" if not size == 1 else "1 byte"
+    if size < 1024 * 1024:
+        return f"{round(size / 1024)} KB"
+    return f"{size / (1024 * 1024):.1f} MB"

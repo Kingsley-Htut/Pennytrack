@@ -14,7 +14,6 @@ showed, so a file that changed in between is previewed again instead of
 imported. Only in the app; browser mode keeps ``pennytrack migrate-json``.
 """
 
-import threading
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -22,7 +21,6 @@ from pathlib import Path
 from flask import (
     Blueprint,
     abort,
-    current_app,
     flash,
     redirect,
     render_template,
@@ -45,7 +43,12 @@ from pennytrack.json_migration import (
 from pennytrack.models import Expense
 from pennytrack.repository import StorageError
 from pennytrack.web.context import currency_symbol, database_path, expense_service
-from pennytrack.web.desktop import desktop_actions, found_json_data
+from pennytrack.web.desktop import (
+    ChosenFile,
+    chosen,
+    desktop_actions,
+    found_json_data,
+)
 from pennytrack.web.formatting import format_amount
 
 import_1_0 = Blueprint("import_1_0", __name__)
@@ -60,26 +63,6 @@ CHANGED_SINCE_PREVIEW = (
 NOT_EMPTY = (
     "A 1.0 import only goes into a database with no expenses, so nothing was imported."
 )
-
-
-class ChosenFile:
-    """The 1.0 file chosen in the app's window, kept by the app, not the page."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._path: Path | None = None
-
-    def get(self) -> Path | None:
-        with self._lock:
-            return self._path
-
-    def set(self, path: Path) -> None:
-        with self._lock:
-            self._path = path
-
-    def clear(self) -> None:
-        with self._lock:
-            self._path = None
 
 
 @dataclass(frozen=True)
@@ -97,7 +80,7 @@ class CheckRow:
 
 def chosen_file() -> ChosenFile:
     """Return the app's chosen 1.0 file (one per app)."""
-    return current_app.extensions.setdefault(CHOSEN_KEY, ChosenFile())
+    return chosen(CHOSEN_KEY)
 
 
 def require_app() -> None:

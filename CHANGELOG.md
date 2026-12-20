@@ -6,6 +6,28 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The Mac app, PennyTrack.app, being built: PennyTrack in its own window
+  with a Mac menu bar (About, Settings, Edit, Reload, full screen, Minimize,
+  Zoom, Close, Help), remembered window size and position, and a clean quit.
+  Run it from `.venv` with `python -m pennytrack.desktop` until the app is
+  packaged.
+- In the app: CSV export saves with the Mac's save dialog, and CSV import
+  uses the Mac's open dialog.
+- In the app: a welcome page for new users, a Your data page with "Show in
+  Finder" for the data folder, the database and the log file, and Settings
+  sections for backups, the version and how to report a problem.
+- In the app: importing PennyTrack 1.0 data (`expenses.json`) with a
+  preview, a backup first and a check of the result, using the same
+  migration as `pennytrack migrate-json`.
+- In the app: backups. An automatic backup once a day at launch (the newest
+  10 kept), "Back up now" (never deleted), a list of every backup, and
+  restore with a confirmation page and a safety backup first, which can be
+  restored to undo it. A failed automatic backup is shown on the dashboard.
+- The app writes a log file, `~/Library/Logs/PennyTrack/pennytrack.log`,
+  with events and errors only, never expense data.
+
 ### Changed
 
 - Only one PennyTrack can use a database at a time. The menu,

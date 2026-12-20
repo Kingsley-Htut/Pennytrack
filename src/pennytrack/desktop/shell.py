@@ -16,7 +16,7 @@ a fake window. It never imports pywebview; only ``desktop.window`` does
 import datetime
 import logging
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -35,6 +35,7 @@ from pennytrack.repository import StorageError
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 from pennytrack.web.desktop import (
+    BACKUP_PROBLEM,
     BACKUPS_FOLDER,
     DESKTOP_ACTIONS,
     JSON_DATA,
@@ -91,7 +92,8 @@ class _Running:
     lock: DatabaseLock | None = None
     server: LocalServer | None = None
     window_shown: bool = False
-    warnings: list[tuple[str, str]] = field(default_factory=list)
+    # Why today's automatic backup failed, for the dashboard's banner.
+    backup_problem: str | None = None
 
 
 def run_app(
@@ -183,13 +185,12 @@ def _start_and_show(
     check_database(report.database)
     if report.database_exists:
         _back_up_if_due(running, BackupService(report.database, report.backups, clock))
-    for title, message in running.warnings:
-        window.show_warning(title, message)
     pages_config = {
         DESKTOP_ACTIONS: window.desktop_actions(),
         LOG_FILE: log_file,
         BACKUPS_FOLDER: report.backups,
         JSON_DATA: report.json_data,
+        BACKUP_PROBLEM: running.backup_problem,
     }
     start_url = _start_server(running, report.database, pages_config, ready_timeout)
     running.window_shown = True
@@ -217,11 +218,9 @@ def _back_up_if_due(running: _Running, service: BackupService) -> None:
         backup = service.back_up_if_due()
     except (StorageError, OSError) as exc:
         logger.error("The automatic backup failed: %s", exc)
-        running.warnings.append(
-            (
-                NO_AUTOMATIC_BACKUP,
-                f"{exc}\n\nPennyTrack still opens. {DATA_NOT_CHANGED}",
-            )
+        running.backup_problem = (
+            f"{NO_AUTOMATIC_BACKUP} {exc} {DATA_NOT_CHANGED} You can make one "
+            "with Back up now on the Backups page."
         )
         return
     if backup is not None:

@@ -7,6 +7,7 @@
 </div>
 
 {% if error %}{{ banner("error", error) }}{% endif %}
+{% if backup_problem %}{{ banner("warning", backup_problem, url_for("backups.backups_page"), "Go to Backups") }}{% endif %}
 
 <form class="filters" method="get" action="{{ url_for('pages.dashboard') }}" aria-label="Choose the months to show">
   <div class="filter-grid">
