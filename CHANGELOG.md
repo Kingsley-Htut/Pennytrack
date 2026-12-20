@@ -37,7 +37,10 @@ follow [Semantic Versioning](https://semver.org/).
   restore with a confirmation page and a safety backup first, which can be
   restored to undo it. A failed automatic backup is shown on the dashboard.
 - The app writes a log file, `~/Library/Logs/PennyTrack/pennytrack.log`,
-  with events and errors only, never expense data.
+  with events and errors only, never expense data. In the app, the
+  "Something went wrong" page says the details are in that log file (Help >
+  Show Log File in Finder), and the log records the kind of error and where
+  it happened, without its message.
 
 ### Changed
 

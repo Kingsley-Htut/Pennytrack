@@ -308,7 +308,7 @@ one PennyTrack changes a database at a time; a second one stops with
 | Missing or expired CSRF token | Flask-WTF | | 400, asking to reload the page |
 | Request to another host name | `web/security.py` | | 400 "Wrong address" |
 | Request without the launch cookie (Mac app only) | `web/security.py` | | 403 "Not this window" |
-| Anything unexpected | | Python's traceback | 500 with a general message; details in the Terminal |
+| Anything unexpected | | Python's traceback | 500 with a general message; details in the Terminal, or in the Mac app in its log file: the kind of error and where it happened, never its message (Step 21) |
 
 Under `/api/`, errors are JSON:
 `{"error": {"status": 404, "title": "Not found", "message": "..."}}`.

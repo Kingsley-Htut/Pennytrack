@@ -81,6 +81,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_integration.py` | Whole flows across modules, Ctrl+C during saves and exports, and corrupt data |
 | | `tests/test_regression.py` | Edge cases found during hardening: limits, exact sums, dates, case and formula protection |
 | Web app and API | `tests/test_web_app.py` | The app factory, configuration, error pages and the health check |
+| | `tests/test_app_errors.py` | An unexpected error inside the Mac app: the page and the API point to the log file, and the log gets the kind of error, the route pattern and the places in the code, never the message or the address; `pennytrack serve` keeps the Terminal wording and the full details |
 | | `tests/test_web_dependencies.py` | The web dependencies are installed and importable |
 | | `tests/test_web_security.py` | The address check, cookie names per port and the security headers (ADR 0021, ADR 0022) |
 | | `tests/test_app_icon.py` | The app icon (docs/ui-design.md 13.9): `scripts/make_app_icon.py`'s drawing at points of known colour, smoothed edges, symmetry, the contrast of white on the accent colour, its PNG files and iconset names, the committed 1024 pixel master against the drawing, and that `PennyTrack.icns` holds the 128 to 1024 pixel images as PNGs |

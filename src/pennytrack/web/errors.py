@@ -1,10 +1,18 @@
 """Error handling for the web app (ADR 0013).
 
 Requests under /api/ get a JSON error. Other requests get a small HTML page.
-Messages are written for the user; internal details stay in the Terminal
-window where PennyTrack runs. Flask's own errors, such as an unknown address,
-get PennyTrack's wording instead of Werkzeug's ("Not Found").
+Messages are written for the user. Internal details of an unexpected error
+stay in the Terminal window where ``pennytrack serve`` runs; in the Mac app,
+which has no Terminal, they go to the app's log file instead, without the
+error's message (``log_unexpected_error``, docs/ui-design.md 13.8). Flask's
+own errors, such as an unknown address, get PennyTrack's wording instead of
+Werkzeug's ("Not Found").
 """
+
+import logging
+import traceback
+from pathlib import PurePath
+from types import TracebackType
 
 from flask import Flask, jsonify, make_response, render_template, request
 from flask.typing import ResponseReturnValue
@@ -14,6 +22,7 @@ from werkzeug.exceptions import HTTPException, InternalServerError
 from pennytrack.csv_import import MAX_IMPORT_BYTES, CsvImportError
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError
+from pennytrack.web.desktop import in_app
 
 EXPIRED_FORM_MESSAGE = (
     "This form has expired or could not be checked. This usually happens when "
@@ -24,6 +33,10 @@ SERVER_ERROR_TITLE = "Something went wrong"
 SERVER_ERROR_MESSAGE = (
     "PennyTrack ran into an unexpected problem. The details are in the Terminal "
     "window where PennyTrack is running. Go back and try again."
+)
+APP_SERVER_ERROR_MESSAGE = (
+    "PennyTrack ran into an unexpected problem. The details are in the log "
+    "file, which Help > Show Log File in Finder shows. Go back and try again."
 )
 PAGE_NOT_FOUND = (
     "Page not found",
@@ -91,8 +104,10 @@ def register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(InternalServerError)
     def server_error(error: InternalServerError) -> ResponseReturnValue:
-        # Flask has already logged the original exception with its traceback.
-        return error_response(500, SERVER_ERROR_TITLE, SERVER_ERROR_MESSAGE)
+        # The error is already logged: by Flask for the Terminal, or by
+        # log_unexpected_error in the app.
+        message = APP_SERVER_ERROR_MESSAGE if in_app() else SERVER_ERROR_MESSAGE
+        return error_response(500, SERVER_ERROR_TITLE, message)
 
     @app.errorhandler(HTTPException)
     def http_error(error: HTTPException) -> ResponseReturnValue:
@@ -107,3 +122,32 @@ def register_error_handlers(app: Flask) -> None:
         if valid_methods:
             response.headers["Allow"] = ", ".join(valid_methods)
         return response
+
+
+ExcInfo = (
+    tuple[type[BaseException], BaseException, TracebackType] | tuple[None, None, None]
+)
+
+
+def log_unexpected_error(logger: logging.Logger, exc_info: ExcInfo) -> None:
+    """Log an unexpected error in the app: its kind and where it happened.
+
+    The error's message is left out, because it can hold what was typed and
+    the app's log never holds expense data (FR-36). The address is logged as
+    its route pattern, such as ``/expenses/<expense_id>/edit``, for the same
+    reason. Each place is a file (with its folder), a line and a function.
+    """
+    kind = exc_info[0].__name__ if exc_info[0] is not None else "unknown error"
+    rule = request.url_rule.rule if request.url_rule is not None else "(no route)"
+    places = [
+        f"  {'/'.join(PurePath(frame.filename).parts[-2:])}:{frame.lineno} "
+        f"in {frame.name}"
+        for frame in traceback.extract_tb(exc_info[2])
+    ]
+    logger.error(
+        "Unexpected error on %s %s: %s\n%s",
+        request.method,
+        rule,
+        kind,
+        "\n".join(places),
+    )
