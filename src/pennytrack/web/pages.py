@@ -27,6 +27,8 @@ from pennytrack.csv_import import (
     decode_import_bytes,
     plan_import,
 )
+from pennytrack.export import DEFAULT_EXPORT_NAME, ExportError
+from pennytrack.export import export_expenses as write_export
 from pennytrack.import_service import run_import
 from pennytrack.models import Expense
 from pennytrack.reporting import (
@@ -66,6 +68,7 @@ from pennytrack.web.context import (
     settings_service,
     today,
 )
+from pennytrack.web.desktop import DesktopActions, desktop_actions
 from pennytrack.web.downloads import csv_download
 from pennytrack.web.formatting import date_label, format_amount, month_label
 from pennytrack.web.import_drafts import ImportDraft
@@ -977,14 +980,43 @@ def import_export() -> ResponseReturnValue:
 
 @pages.get("/import-export/export")
 def export_expenses() -> ResponseReturnValue:
-    """Download all expenses, or those in a date range, as CSV (FR-10)."""
+    """Export all expenses, or those in a date range, as CSV (FR-10, FR-33).
+
+    In a browser the file is a download. In the Mac app, whose window cannot
+    download files, the Mac's save dialog asks where to save it and the app
+    writes it there itself.
+    """
     form = {name: request.args.get(name, "").strip() for name in EXPORT_FIELDS}
     try:
         expenses = expense_service().find_expenses(**parse_date_range(request.args))
     except ValidationError as error:
         # The form keeps what was typed, so it can be corrected.
         return render_import_export(export_form=form, export_error=str(error)), 400
-    return csv_download(expenses)
+    actions = desktop_actions()
+    if actions is None:
+        return csv_download(expenses)
+    return save_export(actions, expenses, form)
+
+
+def save_export(
+    actions: DesktopActions, expenses: Sequence[Expense], form: Mapping[str, str]
+) -> ResponseReturnValue:
+    """Ask where to save the export, write it there and say so (the Mac app).
+
+    Cancelling the dialog goes back to the page and saves nothing. The file
+    is written in full before it replaces anything (export.py), so a failure
+    leaves no half-written file.
+    """
+    path = actions.choose_save_path(DEFAULT_EXPORT_NAME)
+    if path is not None:
+        try:
+            count = write_export(path, expenses, overwrite=True)
+        except ExportError as error:
+            message = f"{error} Nothing was saved."
+            return render_import_export(export_form=form, export_error=message), 500
+        noun = "expense" if count == 1 else "expenses"
+        flash(f"Exported {count} {noun} to {path}.", "success")
+    return redirect(url_for("pages.import_export"), code=303)
 
 
 @pages.post("/import-export/preview")

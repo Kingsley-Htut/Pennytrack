@@ -73,14 +73,29 @@ Start the app as in section 2.
       the display and start the app: the window opens in the middle of the
       main display.
 
-## 4. A second copy
+## 4. CSV files
+
+Start the app as in section 2, with at least one expense.
+
+- [ ] Import / Export > Export (leave the dates empty). The Mac's save
+      dialog opens in Downloads with the name `pennytrack-export.csv`. Save.
+      A green banner says how many expenses were exported and where. The
+      file opens in Numbers or TextEdit and lists the expenses.
+- [ ] Export again and save with the same name. The dialog asks whether to
+      replace the file; choose Replace. The banner appears again.
+- [ ] Export again and press Cancel. The page comes back with no banner.
+- [ ] "Choose file" in the import part opens the Mac's open panel. Only
+      `.csv` files can be chosen. Choose the file just exported and press
+      Preview: the preview shows every row as a duplicate. Press Cancel.
+
+## 5. A second copy
 
 - [ ] Start the app as in section 2. In a third Terminal tab, run the same
       three commands. An alert says "PennyTrack is already running." and
       tells you to switch to it in the Dock. Press Quit. The first window
       still works. Quit it.
 
-## 5. The log file
+## 6. The log file
 
 - [ ] In Finder, choose Go > Go to Folder, enter
       `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
@@ -88,7 +103,7 @@ Start the app as in section 2.
       after a normal quit, a line ending "PennyTrack stopped.". No line
       contains an amount, a description or a category.
 
-## 6. When the app cannot start
+## 7. When the app cannot start
 
 In Terminal:
 

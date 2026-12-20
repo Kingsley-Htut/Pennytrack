@@ -59,10 +59,21 @@ def fixed_clock() -> datetime.datetime:
     return NOW
 
 
+class FakeSaveDialog:
+    """Stands in for the window's save dialog: answers with ``answer``."""
+
+    def __init__(self) -> None:
+        self.answer: Path | None = None
+
+    def choose_save_path(self, suggested_name: str) -> Path | None:
+        return self.answer
+
+
 class FakeWindow:
     """Stands in for the real window. ``during`` runs while it is "open"."""
 
     def __init__(self, during: Callable[[str], None] | None = None) -> None:
+        self.files = FakeSaveDialog()
         self.opened: list[str] = []
         self.log_files: list[Path | None] = []
         self.errors: list[tuple[str, str, Path | None]] = []
@@ -80,6 +91,9 @@ class FakeWindow:
 
     def show_warning(self, title: str, message: str) -> None:
         self.warnings.append((title, message))
+
+    def desktop_actions(self) -> FakeSaveDialog:
+        return self.files
 
 
 @pytest.fixture(autouse=True)
@@ -110,15 +124,22 @@ def run(window: FakeWindow, data: Path, logs: Path, **options: object) -> int:
     )
 
 
-def visit(url: str) -> tuple[str, int, str]:
+def window_opener() -> urllib.request.OpenerDirector:
+    """Return an HTTP client that keeps cookies, as the window does."""
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+    )
+
+
+def visit(
+    url: str, opener: urllib.request.OpenerDirector | None = None
+) -> tuple[str, int, str]:
     """Open ``url`` as the window does, keeping cookies across the redirect.
 
     Returns the final address, the status and the page.
     """
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}),
-        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
-    )
+    opener = window_opener() if opener is None else opener
     with opener.open(url, timeout=5) as reply:
         return reply.geturl(), reply.status, reply.read().decode("utf-8")
 
@@ -199,6 +220,25 @@ def test_a_request_without_the_window_cookie_is_refused(data: Path, logs: Path) 
 
     assert run(FakeWindow(try_from_another_program), data, logs) == 0
     assert refused == [403]
+
+
+def test_export_in_the_window_saves_where_the_dialog_says(
+    data: Path, logs: Path, tmp_path: Path
+) -> None:
+    target = tmp_path / "exported.csv"
+    pages: list[str] = []
+
+    def export_from_the_window(start_url: str) -> None:
+        opener = window_opener()
+        visit(start_url, opener)
+        home = f"http://{HOST}:{port_of(start_url)}"
+        pages.append(visit(f"{home}/import-export/export", opener)[2])
+
+    window = FakeWindow(export_from_the_window)
+    window.files.answer = target
+    assert run(window, data, logs) == 0
+    assert target.read_text(encoding="utf-8-sig").startswith("id,date,amount")
+    assert f"Exported 0 expenses to {target}." in pages[0]
 
 
 def test_quitting_stops_the_server_and_releases_the_lock(
