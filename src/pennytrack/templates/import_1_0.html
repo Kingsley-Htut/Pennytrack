@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "components.html" import banner %}
+{% block title %}{% if error or notice %}Error: {% endif %}Import from PennyTrack 1.0{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Import from PennyTrack 1.0</h1>
+</div>
+{% if notice %}{{ banner("error", notice) }}{% endif %}
+{% if error %}
+{{ banner("error", error) }}
+<dl class="details">
+  <dt>File</dt>
+  <dd>{{ path }}</dd>
+</dl>
+<div class="form-actions">
+  <form method="post" action="{{ url_for('import_1_0.choose_file') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button-primary" type="submit">Choose another file</button>
+  </form>
+  <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Back to Import / Export</a>
+</div>
+{% else %}
+<p class="lead">Nothing has been imported yet.</p>
+<dl class="details">
+  <dt>File</dt>
+  <dd>{{ path }}</dd>
+  <dt>Expenses</dt>
+  <dd>{{ preview.expense_count }}</dd>
+  <dt>Total</dt>
+  <dd>{{ total }}</dd>
+  <dt>Dates</dt>
+  <dd>{% if preview.first_date %}{{ preview.first_date.isoformat() }} to {{ preview.last_date.isoformat() }}{% else %}none{% endif %}</dd>
+  <dt>IDs</dt>
+  <dd>{% if preview.first_id %}{{ preview.first_id }} to {{ preview.last_id }}{% else %}none{% endif %}</dd>
+</dl>
+{% if has_expenses %}
+<p>A 1.0 import only goes into a database with no expenses. Your database already has expenses, so this file cannot be imported here.</p>
+<div class="form-actions">
+  <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Back to Import / Export</a>
+</div>
+{% elif preview.expense_count == 0 %}
+<p>This file has no expenses, so there is nothing to import.</p>
+<div class="form-actions">
+  <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Back to Import / Export</a>
+</div>
+{% else %}
+<h2>Confirm the import</h2>
+<p>PennyTrack copies your database next to itself first, and keeps a copy of the JSON file next to it. Then either every expense is imported and checked, or none is. The JSON file itself is never changed.</p>
+<div class="import-actions">
+  <form method="post" action="{{ url_for('import_1_0.import_file') }}" data-busy-label="Importing...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="sha256" value="{{ preview.sha256 }}">
+    <button class="button button-primary" type="submit">Import {{ preview.expense_count }} {{ "expense" if preview.expense_count == 1 else "expenses" }}</button>
+  </form>
+  <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Cancel</a>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -16,13 +16,26 @@
 </div>
 {% endif %}
 <p>There is no account, and nothing is sent anywhere.</p>
+{% if found_1_0 %}
+<section class="page-section" aria-labelledby="found-heading">
+  <h2 id="found-heading">Data from PennyTrack 1.0 was found</h2>
+  <p>{{ found_1_0 }}</p>
+  <p>Import it now to bring your 1.0 expenses into PennyTrack. You see a preview first, and the file itself is never changed.</p>
+  <form method="post" action="{{ url_for('import_1_0.choose_found_file') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Import it now</button>
+    </div>
+  </form>
+</section>
+{% endif %}
 {% if in_app %}
 <p>PennyTrack backs up your data once a day when it opens, and keeps the newest {{ automatic_kept }} automatic backups.</p>
 {% endif %}
 <form method="post" action="{{ url_for('desktop_pages.finish_welcome') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="form-actions">
-    <button class="button button-primary" type="submit">Start using PennyTrack</button>
+    <button class="button {{ 'button-secondary' if found_1_0 else 'button-primary' }}" type="submit">Start using PennyTrack</button>
   </div>
 </form>
 <p class="muted">You can see where your files are at any time under Settings, Your data.</p>

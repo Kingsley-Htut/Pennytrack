@@ -506,3 +506,43 @@ def test_show_in_finder_runs_on_the_main_thread(
 ) -> None:
     desktop_window.NativeFiles().show_in_finder(tmp_path)
     assert fake_app_helper == [(desktop_window._show_in_finder, tmp_path)]
+
+
+# --- The open dialog for the 1.0 import (FR-32) ---
+
+
+def test_the_open_dialog_asks_for_one_file_from_home(
+    fake_webview: Any, home_folder: Path
+) -> None:
+    files = desktop_window.NativeFiles()
+    files.window = FakeFileDialogWindow(("/Users/someone/expenses.json",))
+    chosen = files.choose_open_path(("JSON files (*.json)",))
+    assert chosen == Path("/Users/someone/expenses.json")
+    ((dialog_type, options),) = files.window.calls
+    assert dialog_type == fake_webview.FileDialog.OPEN
+    assert options == {
+        "directory": str(home_folder),
+        "allow_multiple": False,
+        "file_types": ("JSON files (*.json)",),
+    }
+
+
+def test_a_cancelled_open_dialog_gives_none(fake_webview: Any) -> None:
+    files = desktop_window.NativeFiles()
+    files.window = FakeFileDialogWindow(None)
+    assert files.choose_open_path(("JSON files (*.json)",)) is None
+
+
+def test_no_open_dialog_before_the_window_exists() -> None:
+    files = desktop_window.PyWebviewWindow().desktop_actions()
+    assert files.choose_open_path(("JSON files (*.json)",)) is None
+
+
+def test_installed_pywebview_accepts_the_1_0_file_type() -> None:
+    pytest.importorskip("webview")
+    from webview.util import parse_file_type
+
+    from pennytrack.web.import_1_0 import JSON_FILE_TYPES
+
+    for file_type in JSON_FILE_TYPES:
+        assert parse_file_type(file_type) == ("JSON files", "*.json")

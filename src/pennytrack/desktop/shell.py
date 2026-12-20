@@ -37,6 +37,7 @@ from pennytrack.web import create_app
 from pennytrack.web.desktop import (
     BACKUPS_FOLDER,
     DESKTOP_ACTIONS,
+    JSON_DATA,
     LOG_FILE,
     DesktopActions,
 )
@@ -77,10 +78,6 @@ class Window(Protocol):
 
     def desktop_actions(self) -> DesktopActions:
         """Return the Mac actions the pages can use, such as the save dialog."""
-
-
-class StartupRefusedError(Exception):
-    """The app must not start. The message says why and what to do."""
 
 
 class ServerStartError(Exception):
@@ -124,7 +121,7 @@ def run_app(
         except AlreadyRunningError as exc:
             logger.warning("Another PennyTrack holds the lock (%s).", exc.holder)
             failure = (ALREADY_RUNNING, already_running_message(exc), None)
-        except (StartupRefusedError, DataFolderError, LockError, StorageError) as exc:
+        except (DataFolderError, LockError, StorageError) as exc:
             logger.error("PennyTrack could not start: %s", exc)
             failure = (CANNOT_START, f"{exc}\n\n{DATA_NOT_CHANGED}", log_file)
         except ServerStartError as exc:
@@ -174,12 +171,9 @@ def _start_and_show(
     if report.created:
         logger.info("Created the data folder %s.", report.folder)
     if report.needs_1_0_import:
-        raise StartupRefusedError(
-            f"PennyTrack 1.0 data was found in {report.json_data}, and there is "
-            "no database yet. This version of the app cannot import it: that "
-            "comes in a later version. Until then the app does not open, so it "
-            "never puts an empty database in place of your 1.0 data."
-        )
+        # The welcome page offers to import it (FR-31, FR-32). The empty
+        # database made below is what a 1.0 import goes into.
+        logger.info("Found PennyTrack 1.0 data and no database.")
     running.lock = acquire_lock(report.database, HOLDER_APP)
     if running.lock.stale:
         logger.warning(
@@ -195,6 +189,7 @@ def _start_and_show(
         DESKTOP_ACTIONS: window.desktop_actions(),
         LOG_FILE: log_file,
         BACKUPS_FOLDER: report.backups,
+        JSON_DATA: report.json_data,
     }
     start_url = _start_server(running, report.database, pages_config, ready_timeout)
     running.window_shown = True

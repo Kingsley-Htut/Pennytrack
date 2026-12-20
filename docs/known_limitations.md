@@ -136,8 +136,8 @@ are explained in an architecture decision record (ADR, see
 - **`migrate-json` runs once, into a new or empty database.** It copies the
   JSON file first and never changes it. Expenses added to the JSON file
   afterwards are not copied (ADR 0009).
-- **The Mac app does not import 1.0 data yet.** While 3.0 is being built,
-  the app does not open when the data folder holds 1.0 data and no
-  database: it says so and creates no database. `pennytrack migrate-json`
-  copies the data, as in 2.0. The import from inside the app (FR-32) is
-  planned for 3.0.
+- **The Mac app's 1.0 import follows the same rule.** It only imports into
+  a database with no expenses. Add expenses first, and a 1.0 file can no
+  longer be imported into that database; the page says so and offers no
+  button. In browser mode there is no 1.0 import page: use
+  `pennytrack migrate-json`.

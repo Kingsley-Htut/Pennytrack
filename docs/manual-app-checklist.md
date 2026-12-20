@@ -114,14 +114,41 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-welcome
       reached and shows a focus outline, and VoiceOver (Cmd+F5) reads each
       button's full name.
 
-## 6. A second copy
+## 6. Importing PennyTrack 1.0 data
+
+Make a data folder that holds only the synthetic 1.0 sample file, then start
+the app on it:
+
+```bash
+mkdir -p /tmp/pennytrack-dev-1-0
+cp examples/sample_expenses.json /tmp/pennytrack-dev-1-0/expenses.json
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-1-0
+```
+
+- [ ] The welcome page says "Data from PennyTrack 1.0 was found" and shows
+      the file. "Import it now" is the main button.
+- [ ] "Import it now" shows the preview: the file, the number of expenses,
+      the total, the dates and the IDs, and "Nothing has been imported yet."
+- [ ] "Import N expenses" shows a green banner and a check table in which
+      every line says "Matches" with a tick. The Files part lists the JSON
+      file, its copy, the database and the database backup.
+- [ ] "See your expenses" lists the sample expenses with their 1.0 IDs.
+- [ ] Import / Export now explains that a 1.0 import needs a database with
+      no expenses, with no button.
+- [ ] With a new, empty folder (`--data-folder /tmp/pennytrack-dev-1-0b`),
+      Import / Export > "Choose expenses.json" opens the Mac's open dialog,
+      which only offers `.json` files. Choose
+      `/tmp/pennytrack-dev-1-0/expenses.json`: the same preview appears.
+      Press Cancel; nothing is imported.
+
+## 7. A second copy
 
 - [ ] Start the app as in section 2. In a third Terminal tab, run the same
       three commands. An alert says "PennyTrack is already running." and
       tells you to switch to it in the Dock. Press Quit. The first window
       still works. Quit it.
 
-## 7. The log file
+## 8. The log file
 
 - [ ] In Finder, choose Go > Go to Folder, enter
       `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
@@ -129,7 +156,7 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-welcome
       after a normal quit, a line ending "PennyTrack stopped.". No line
       contains an amount, a description or a category.
 
-## 8. When the app cannot start
+## 9. When the app cannot start
 
 In Terminal:
 

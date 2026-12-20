@@ -3,9 +3,10 @@
 Where this fits: the web layer never imports the desktop package. Instead
 the Mac app's shell gives ``create_app()`` a small object with the few Mac
 things a page needs, such as the save dialog and Finder, under
-``DESKTOP_ACTIONS``, and the app's log file and backups folder under
-``LOG_FILE`` and ``BACKUPS_FOLDER``. In browser mode (``pennytrack serve``)
-all three are None, and the pages work as in 2.0.
+``DESKTOP_ACTIONS``, and the app's log file, backups folder and the place of
+any 1.0 data under ``LOG_FILE``, ``BACKUPS_FOLDER`` and ``JSON_DATA``. In
+browser mode (``pennytrack serve``) all of them are None, and the pages work
+as in 2.0.
 """
 
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from pennytrack.web.context import database_path
 DESKTOP_ACTIONS = "DESKTOP_ACTIONS"
 LOG_FILE = "LOG_FILE"
 BACKUPS_FOLDER = "BACKUPS_FOLDER"
+JSON_DATA = "JSON_DATA"
 
 
 class DesktopActions(Protocol):
@@ -29,6 +31,13 @@ class DesktopActions(Protocol):
 
         Returns the chosen path, or None if the dialog was cancelled. The
         dialog itself asks before an existing file is replaced.
+        """
+
+    def choose_open_path(self, file_types: tuple[str, ...]) -> Path | None:
+        """Ask for a file to open, with the Mac's open dialog.
+
+        ``file_types`` are pywebview's descriptions, such as
+        "JSON files (*.json)". Returns the chosen path, or None if cancelled.
         """
 
     def show_in_finder(self, path: Path) -> None:
@@ -75,3 +84,9 @@ def data_files() -> list[DataFile]:
 def backups_folder() -> Path | None:
     """Return the backups folder in the app, or None in browser mode."""
     return current_app.config.get(BACKUPS_FOLDER)
+
+
+def found_json_data() -> Path | None:
+    """Return the data folder's 1.0 data file if the app found one, else None."""
+    path = current_app.config.get(JSON_DATA)
+    return path if path is not None and path.is_file() else None

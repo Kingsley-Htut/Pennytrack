@@ -63,6 +63,32 @@
   </form>
 </section>
 
+{% if in_app %}
+<section class="page-section" id="import-1-0" aria-labelledby="import-1-0-heading">
+  <h2 id="import-1-0-heading">Import from PennyTrack 1.0</h2>
+  {% if expense_count %}
+  <p>A 1.0 import only goes into a database with no expenses. Your database already has expenses, so data from PennyTrack 1.0 cannot be imported here.</p>
+  {% else %}
+  <p>Copy every expense from a PennyTrack 1.0 data file (<code>expenses.json</code>) into PennyTrack. You see a preview first, and the file itself is never changed.</p>
+  {% if found_1_0 %}
+  <p>Data from PennyTrack 1.0 was found: {{ found_1_0 }}</p>
+  {% endif %}
+  <div class="form-actions">
+    {% if found_1_0 %}
+    <form method="post" action="{{ url_for('import_1_0.choose_found_file') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-primary" type="submit">Preview the data found</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('import_1_0.choose_file') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button {{ 'button-secondary' if found_1_0 else 'button-primary' }}" type="submit">Choose expenses.json</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if preview %}
 <section class="page-section" id="preview" aria-labelledby="preview-heading">
   <h2 id="preview-heading">Preview of <span class="import-file-name">{{ preview.file_name }}</span></h2>

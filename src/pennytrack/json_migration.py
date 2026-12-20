@@ -2,7 +2,9 @@
 
 Where this fits: it sits beside the repositories. It reads the old data through
 JsonExpenseRepository and writes it using the schema from migrations.py. The
-CLI's migrate-json command is its only caller.
+CLI's migrate-json command and the Mac app's 1.0 import (FR-32) both call it,
+so both follow the same rules. ``preview_json()`` reads a file the same way
+without writing anything.
 
 Rules (ADR 0006 and ADR 0009): the JSON file is only ever read, and a copy of
 it is kept before anything else happens. The whole copy is one transaction. Every
@@ -13,6 +15,7 @@ expenses is refused.
 
 import contextlib
 import datetime
+import hashlib
 import shutil
 import sqlite3
 from dataclasses import dataclass
@@ -48,6 +51,57 @@ class MigrationReport:
     total: Decimal
     first_id: str | None
     last_id: str | None
+
+
+@dataclass(frozen=True)
+class JsonPreview:
+    """What a 1.0 JSON file holds, read as the migration would read it.
+
+    ``sha256`` identifies the file's bytes, so an import can check that the
+    file is still the one that was previewed.
+    """
+
+    json_path: Path
+    sha256: str
+    expense_count: int
+    total: Decimal
+    first_id: str | None
+    last_id: str | None
+    first_date: datetime.date | None
+    last_date: datetime.date | None
+
+
+def file_sha256(path: Path) -> str:
+    """Return the SHA-256 of a file's bytes, or raise MigrationError."""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as exc:
+        raise MigrationError(
+            f"Cannot read {path}: {exc}. Nothing was changed."
+        ) from exc
+
+
+def preview_json(json_path: Path | str) -> JsonPreview:
+    """Read and check a 1.0 JSON file without writing anything.
+
+    The same checks as the migration run, so a file that previews without an
+    error is one the migration accepts (given an empty database). Raises
+    MigrationError (or another StorageError) with the reason otherwise.
+    """
+    source = Path(json_path)
+    expenses = _load_source(source)
+    _to_rows(expenses)
+    dates = sorted(expense.date for expense in expenses)
+    return JsonPreview(
+        json_path=source,
+        sha256=file_sha256(source),
+        expense_count=len(expenses),
+        total=sum((expense.amount for expense in expenses), Decimal(0)),
+        first_id=expenses[0].id if expenses else None,
+        last_id=expenses[-1].id if expenses else None,
+        first_date=dates[0] if dates else None,
+        last_date=dates[-1] if dates else None,
+    )
 
 
 def migrate_json_to_sqlite(

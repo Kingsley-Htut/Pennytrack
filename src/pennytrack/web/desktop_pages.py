@@ -26,6 +26,7 @@ from pennytrack.web.desktop import (
     backups_folder,
     data_files,
     desktop_actions,
+    found_json_data,
     in_app,
 )
 
@@ -78,6 +79,7 @@ def welcome() -> ResponseReturnValue:
         "welcome.html",
         database=files["database"],
         in_app=in_app(),
+        found_1_0=found_json_data(),
         automatic_kept=AUTOMATIC_KEPT,
     )
 
