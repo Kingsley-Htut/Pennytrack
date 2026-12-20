@@ -6,8 +6,10 @@ checklist covers what only a person on a Mac can check. It grows with each
 desktop step and is completed in Step 21; every item is run before the
 v3.0.0 release.
 
-It uses throwaway data folders in `/tmp` and never touches `~/.pennytrack`.
-Record each run in the log at the end.
+Sections 1 to 10 use throwaway data folders in `/tmp` and never touch
+`~/.pennytrack`. Section 11 checks the built app, first on a throwaway
+folder too; only its last part opens the app on `~/.pennytrack`. Record each
+run in the log at the end.
 
 ## 1. Set up
 
@@ -197,6 +199,42 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-damaged
       buttons "Quit" and "Show Log File".
 - [ ] Press "Show Log File". A Finder window opens with `pennytrack.log`
       selected, and the Terminal prompt comes back.
+
+## 11. The built app
+
+Build the app first (Step 19). Briefcase puts it in
+`build/pennytrack/macos/app/PennyTrack.app` and signs it ad hoc. Quit any
+copy started from `.venv`. In Terminal, from the project folder:
+
+```bash
+open build/pennytrack/macos/app/PennyTrack.app --args --data-folder /tmp/pennytrack-built
+```
+
+- [ ] While it starts, PennyTrack's icon appears in the Dock and shows that
+      it is opening. Within a few seconds the window appears with the
+      dashboard or the welcome page. No Terminal window opens and no
+      "unidentified developer" warning appears.
+- [ ] The Dock shows the Harbour coin icon (a white coin on a dark teal
+      tile, the same size as other apps' icons), and the first menu next to
+      the Apple menu is "PennyTrack".
+- [ ] PennyTrack > About PennyTrack shows the name, the version and the
+      icon.
+- [ ] Add an expense. Quit with Cmd+Q: the window closes and the icon leaves
+      the Dock. Run the `open` command again: the expense is still there.
+- [ ] While it runs, double-click `PennyTrack.app` in Finder (in
+      `build/pennytrack/macos/app`). No second window or alert appears; the
+      open window comes to the front.
+- [ ] Help > Show Log File in Finder: the log has this run's "is starting."
+      line. Quit.
+
+Then the first real run. This creates `~/.pennytrack`; only do it when it
+does not hold data you would not want PennyTrack to use.
+
+- [ ] Double-click `PennyTrack.app` in Finder. It opens on the welcome page,
+      and Help > Show Log File in Finder works. Your data (in the navigation)
+      shows the data folder `~/.pennytrack`.
+- [ ] Add an expense, quit, and open it again from Finder: the expense is
+      still there. Quit.
 
 ## Run log
 

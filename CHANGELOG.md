@@ -11,8 +11,13 @@ follow [Semantic Versioning](https://semver.org/).
 - The Mac app, PennyTrack.app, being built: PennyTrack in its own window
   with a Mac menu bar (About, Settings, Edit, Reload, full screen, Minimize,
   Zoom, Close, Help), remembered window size and position, and a clean quit.
-  Run it from `.venv` with `python -m pennytrack.desktop` until the app is
-  packaged.
+  During development it runs from `.venv` with
+  `python -m pennytrack.desktop`.
+- PennyTrack.app, built for your own Mac with Briefcase: it carries its own
+  Python 3.12 and every package it needs at exact versions, so it does not
+  need `.venv`; it is for Apple silicon, signed ad hoc, with the Harbour coin
+  icon (ADR 0025). Inside the app, `python -m pennytrack` opens the window;
+  everywhere else it is still the menu (ADR 0028).
 - In the app: CSV export saves with the Mac's save dialog, and CSV import
   uses the Mac's open dialog.
 - In the app: a welcome page for new users, a Your data page with "Show in

@@ -115,13 +115,14 @@ imports this package.
 |---|---|
 | `desktop/shell.py` | `run_app(window, ...)`: starts everything in the order under [Launch](#launch), hands the window the start address, and stops the server and releases the lock in a `finally` block, also after an error. It holds no business rules. It is given its window, data and log folders and clock, so tests run it with a fake window. It never imports pywebview. |
 | `desktop/window.py` | `PyWebviewWindow`: the real window (pywebview, WKWebView), the menu bar and the native alerts (PyObjC's AppKit). The only module that imports them, and only inside its functions. The menu bar is described as plain data (`menu_bar()`) and built with AppKit once the window exists, replacing pywebview's own menus, which cannot have shortcuts. Standard items (Quit, Close, Undo, Copy, Reload and the like) send macOS's own actions to whatever has the focus; PennyTrack's own (About, Settings, Reporting a Problem, Show Log File in Finder) go to `MenuActions`. macOS saves the window's size and position in the app's preferences (`FRAME_NAME`), and a saved position that is no longer on a screen is replaced by a centred window (`visible_enough()`). |
-| `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. |
+| `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. The built app runs the same `main()`. |
+| `desktop/bundle.py` | `running_in_app_bundle(package_file)`: whether a file of the package lies in a Mac app's own code folder (`<Name>.app/Contents/Resources/app/pennytrack/`). It reads the path only. `__main__.py` uses it (ADR 0028). |
 
 ### Commands and the menu
 
 | File | Responsibility |
 |---|---|
-| `__main__.py` | `python -m pennytrack`; calls `cli.main()`. The `pennytrack` command does the same. |
+| `__main__.py` | `python -m pennytrack`; calls `cli.main()`. The `pennytrack` command does the same. Inside the built PennyTrack.app, which Briefcase starts with `python -m pennytrack`, it opens the app's window instead (`desktop/bundle.py`, ADR 0028). |
 | `cli.py` | The argument parser and the commands; the `Cli` menu; the database checks that every command shares before it opens a database; `run_serve()`, which imports the web app only when `serve` runs. |
 
 ### Web app (`web/`)
@@ -346,6 +347,8 @@ describes this for users.
 - Desktop (3.0, on a Mac only): pywebview, with PyObjC, for the app's window
   (ADR 0024), as the `desktop` extra in `pyproject.toml`; and Briefcase to
   build the app (ADR 0025), a development tool that is never part of the app.
+  The built app holds exact versions of the runtime and window packages
+  (`[tool.briefcase]`, see [The built app](#the-built-app)).
   `requirements-desktop.txt` installs both on top of `requirements-dev.txt`,
   with exact versions. CI does not install it (ADR 0027).
 - No Node.js, no build step for the web app and no files from other websites.
@@ -419,6 +422,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
 | `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
 | `web/desktop_pages.py`, `web/import_1_0.py`, `web/backups_pages.py` and templates | Built in Step 15 (Welcome, Your data, the app's parts of Settings), Step 16 (the 1.0 import) and Step 17 (Backups): see [Web app](#web-app-web). | 15 to 17 |
+| `[tool.briefcase]` in `pyproject.toml`, `desktop/bundle.py` | Added in Step 19: see [The built app](#the-built-app). | 19 |
 
 ### The app icon
 
@@ -429,8 +433,38 @@ every computer and the tests check it anywhere. It writes the ten PNG images
 of an `.iconset`; `iconutil -c icns`, which comes with macOS, makes them into
 `packaging/icons/PennyTrack.icns`. That file and the 1024 pixel master,
 `packaging/icons/PennyTrack.png`, are committed as source files of the app.
-Briefcase is pointed at the icon when its configuration is written
+Briefcase's settings point at it (`icon = "packaging/icons/PennyTrack"`,
+to which Briefcase adds `.icns`), so it becomes the built app's icon
 (Step 19).
+
+### The built app
+
+Added in Step 19 (ADR 0025, ADR 0028). Briefcase's settings are in
+`pyproject.toml` under `[tool.briefcase]`:
+
+- One app, `pennytrack`, with the bundle `io.github.kingsley-htut`, so the
+  bundle identifier is `io.github.kingsley-htut.pennytrack`. Its formal name,
+  PennyTrack, names `PennyTrack.app` and the Dock and menu bar. The
+  description and the version come from `[project]`, the version from
+  `pennytrack.__version__`.
+- `sources = ["src/pennytrack"]`: Briefcase copies the package, with its
+  templates and static files, into the app. It starts the app with
+  `python -m pennytrack`, which `__main__.py` turns into the window there.
+- `requires`: exact versions of every package the app runs, the same as
+  `.venv`. `tests/test_app_packaging.py` checks them against the `[project]`
+  ranges and `requirements-desktop.txt`, and on the Mac against what is
+  installed. Briefcase installs wheels only, so the build first makes a
+  wheel of `proxy_tools`, which is published as source only, in
+  `build/wheels`, and `requirement_installer_args` points there.
+- `universal_build = false`: Apple silicon only.
+- `license = "LicenseRef-Proprietary"`: Briefcase needs a licence setting,
+  and PennyTrack has no open licence.
+
+`briefcase create macOS app` makes the app in
+`build/pennytrack/macos/app/PennyTrack.app` with BeeWare's Python 3.12 and
+the requirements; `briefcase build macOS app` signs it ad hoc. Git ignores
+`build/`, `logs/` and `.briefcase/`, where Briefcase keeps the environment it
+installs the app's packages with.
 
 ### Stopping the local server
 
