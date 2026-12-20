@@ -9,8 +9,8 @@ v3.0.0 release.
 Sections 1 to 10 use throwaway data folders in `/tmp` and never touch
 `~/.pennytrack`. Section 11 checks the built app, first on a throwaway
 folder too; only its last part opens the app on `~/.pennytrack`. Section 12
-installs the app in `/Applications` and opens it on `~/.pennytrack`. Record
-each run in the log at the end.
+installs the app in `/Applications` and opens it on `~/.pennytrack`, and
+section 13 uses that installed app. Record each run in the log at the end.
 
 ## 1. Set up
 
@@ -274,6 +274,55 @@ This uses the real `/Applications` folder, and the installed app opens on
 - [ ] `docs/installing.md` describes removing the app in Finder and lists
       what stays behind (the data folder, the log, the window position and
       `build/`).
+
+## 13. Hardening checks
+
+These use the installed app (section 12) and `~/.pennytrack`; none of them
+changes your expenses. `tests/test_journey_desktop.py` covers the journeys
+that can be automated; these are the parts only a person on a Mac can see.
+
+- [ ] **Force quit.** Open PennyTrack. Choose Apple menu > Force Quit,
+      select PennyTrack and press Force Quit. Open it again from the Dock: it
+      opens normally, with no "already running" alert. Help > Show Log File
+      in Finder: the log's newest lines say the last run "did not quit
+      cleanly" and that the lock was taken over.
+- [ ] **Sleep and wake.** With PennyTrack open, choose Apple menu > Sleep,
+      wait at least a minute, and wake the Mac. In PennyTrack, go to Expenses
+      and open "Add expense": the pages load, with no "Not this window" page
+      and no connection error. Press Cancel.
+- [ ] **A taken port.** In Terminal, start the browser mode on a throwaway
+      database, which takes port 8765:
+
+      ```bash
+      cd "$HOME/Developer/Pennytrack"
+      source .venv/bin/activate
+      pennytrack serve --db-file /tmp/pennytrack-serve.db
+      ```
+
+      Open PennyTrack from the Dock: it opens normally, because it picks a
+      free port of its own. Quit it, and stop `serve` with Ctrl+C.
+- [ ] **Other programs are refused.** With PennyTrack open, in Terminal:
+
+      ```bash
+      port=$(lsof -nP -a -c PennyTrack -iTCP -sTCP:LISTEN -Fn | sed -n 's/^n127.0.0.1://p' | head -n 1)
+      echo "port $port"
+      curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$port/"
+      ```
+
+      It prints a port number and then `403`. In Safari, open
+      `http://127.0.0.1:` followed by that port number: the page says "Not
+      this window". PennyTrack's own window keeps working.
+- [ ] **Keyboard only.** Turn on System Settings > Keyboard > Keyboard
+      navigation. In PennyTrack, use only Tab, Shift+Tab, Return and Space on
+      Your data, Backups, a restore confirmation page (press Cancel there),
+      Import / Export's "Import from PennyTrack 1.0" part and Settings. Every
+      link and button can be reached, the focus ring is always visible, and
+      nothing traps the focus.
+- [ ] **VoiceOver.** Turn VoiceOver on with Cmd+F5. On the same pages, it
+      reads each page's heading, every button and link by its name, and the
+      backup kinds and check results as words. In the menu bar it reads
+      PennyTrack, Edit, View, Window and Help items by their names.
+      Turn VoiceOver off with Cmd+F5.
 
 ## Run log
 
