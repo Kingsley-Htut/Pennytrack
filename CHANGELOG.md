@@ -37,7 +37,10 @@ follow [Semantic Versioning](https://semver.org/).
   restore with a confirmation page and a safety backup first, which can be
   restored to undo it. A failed automatic backup is shown on the dashboard.
 - The app writes a log file, `~/Library/Logs/PennyTrack/pennytrack.log`,
-  with events and errors only, never expense data.
+  with events and errors only, never expense data. In the app, the
+  "Something went wrong" page says the details are in that log file (Help >
+  Show Log File in Finder), and the log records the kind of error and where
+  it happened, without its message.
 
 ### Changed
 
@@ -48,6 +51,18 @@ follow [Semantic Versioning](https://semver.org/).
   already using ... Quit it first, then try again." and changes nothing. In
   2.0 the menu and the web app could run on one database at the same time.
   An import preview takes no lock. On Windows there is no lock (ADR 0026).
+
+### Fixed
+
+- A backup no longer waits for ever while another program, such as a
+  database browser, holds a lock on the database: after 5 seconds it stops,
+  says the database is busy and leaves nothing behind. This covers the
+  backups before a CSV import and before a database upgrade too. A restore
+  in the app is refused, with nothing changed, instead of treating the busy
+  database as damaged and replacing the file.
+- `pennytrack serve` stops cleanly on Ctrl+C: a request that is still
+  running gets its answer first, and pressing Ctrl+C again while it stops no
+  longer ends it with a traceback.
 
 ### Security
 

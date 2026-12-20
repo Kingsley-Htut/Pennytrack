@@ -174,6 +174,13 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
+class FakeTaskDispatcher:
+    """Stands in for Waitress's worker threads, which it has none of."""
+
+    def shutdown(self, cancel_pending: bool = True, timeout: float = 5) -> bool:
+        return True
+
+
 class FakeServer:
     """Stands in for Waitress. Its run() returns at once, like after Ctrl+C."""
 
@@ -182,6 +189,7 @@ class FakeServer:
         self.effective_port = port
         self.served = False
         self.closed = False
+        self.task_dispatcher = FakeTaskDispatcher()
 
     def run(self) -> None:
         self.served = True

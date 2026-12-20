@@ -5,8 +5,14 @@ plain file copy, because the API copies a consistent snapshot even while the
 database is in use. A file that is only to be read, such as a backup chosen
 for a restore, is opened read-only, so nothing PennyTrack does can change it.
 
-The import backup (import_backup.py) and the backup service
-(backup_service.py) share these helpers.
+The import backup (import_backup.py), the backup service
+(backup_service.py) and the backup before a schema upgrade (migrations.py)
+share these helpers.
+
+Python's ``Connection.backup()`` tries again for ever while another program,
+such as a database browser, holds a lock on either database, so a backup
+would hang. Every copy passes ``give_up_when_busy`` as its progress function,
+which stops it with a "busy" error instead (Step 21).
 """
 
 import contextlib
@@ -15,6 +21,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import quote
 
+from pennytrack.database_errors import database_error
 from pennytrack.repository import StorageError
 
 SQLITE_HEADER = b"SQLite format 3\x00"
@@ -38,6 +45,29 @@ def open_read_only(path: Path) -> Iterator[sqlite3.Connection]:
         yield connection
     finally:
         connection.close()
+
+
+def is_busy(error: sqlite3.Error) -> bool:
+    """True when SQLite reports that another connection holds a lock."""
+    code = getattr(error, "sqlite_errorcode", None)
+    return code is not None and code & 0xFF in (
+        sqlite3.SQLITE_BUSY,
+        sqlite3.SQLITE_LOCKED,
+    )
+
+
+def give_up_when_busy(status: int, remaining: int, total: int) -> None:
+    """Progress function for ``Connection.backup()``: stop a copy that must wait.
+
+    A step that reports busy has already waited for the connection's timeout
+    (5 seconds by default), so waiting longer would only hang. Raises
+    SQLite's own "database is locked" error, with its result code, which the
+    callers report as a busy database.
+    """
+    if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        error = sqlite3.OperationalError("database is locked")
+        error.sqlite_errorcode = status
+        raise error
 
 
 def user_version(connection: sqlite3.Connection) -> int:
@@ -66,11 +96,13 @@ def copy_database(
             target = stack.enter_context(
                 contextlib.closing(sqlite3.connect(destination))
             )
-            source.backup(target)
+            source.backup(target, progress=give_up_when_busy)
             original = user_version(source)
             copied = user_version(target)
     except (OSError, sqlite3.Error) as exc:
         remove_quietly(destination)
+        if isinstance(exc, sqlite3.Error) and is_busy(exc):
+            raise database_error(source_path, exc) from exc
         raise StorageError(f"Cannot back up {source_path}: {exc}") from exc
     if not original == copied:
         remove_quietly(destination)

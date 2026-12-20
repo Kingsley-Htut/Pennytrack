@@ -57,5 +57,7 @@ until it is chosen.
 - An unknown argument would stop the app before it opens a window, with the
   message only in the system log. macOS does not pass arguments to apps
   opened from Finder or the Dock, so this cannot happen in everyday use.
+  (Changed in Step 21: unknown arguments are now ignored and named in the
+  app's log, so the app opens whatever a launcher adds.)
 - If Briefcase ever lets an app name its main module, this check can be
   replaced by that setting.

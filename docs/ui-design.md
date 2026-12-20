@@ -1028,7 +1028,7 @@ The Backups page:
 | Today's automatic backup failed | No alert: the dashboard shows a warning banner with a link to Backups (13.7, Step 17). |
 | An error after the window has opened that no page can show | A native alert: "PennyTrack stopped because of an error." saying that every change saved before it is kept and where the details are, with "Quit" and "Show Log File" |
 | A page fails while in use | The 2.0 error pages and banners (section 9), inside the window |
-| Unexpected error page | In the app it says the details are in the log file and that Help > Show Log File in Finder finds it, instead of "the Terminal window". `pennytrack serve` keeps the 2.0 wording. |
+| Unexpected error page | In the app (built in Step 21): "PennyTrack ran into an unexpected problem. The details are in the log file, which Help > Show Log File in Finder shows. Go back and try again." The log gets the kind of error, the route and where in the code it happened, never the error's message, which could hold what was typed. `pennytrack serve` keeps the 2.0 wording and Flask's full traceback in its Terminal. |
 
 Native alerts are used only when no page can be shown. They are AppKit's
 standard alerts (`NSAlert`, through PyObjC), so they look and read like any

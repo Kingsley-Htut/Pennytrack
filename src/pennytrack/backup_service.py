@@ -37,11 +37,14 @@ from pathlib import Path
 
 from pennytrack.database_copy import (
     copy_database,
+    give_up_when_busy,
+    is_busy,
     is_sqlite_file,
     open_read_only,
     remove_quietly,
     user_version,
 )
+from pennytrack.database_errors import database_error
 from pennytrack.import_backup import numbered_import_backups
 from pennytrack.migrations import MIGRATIONS
 from pennytrack.money import from_cents
@@ -366,7 +369,7 @@ class BackupService:
             target = sqlite3.connect(self.database)
             try:
                 # pages=-1 copies everything in one step, so in one transaction.
-                source.backup(target, pages=-1)
+                source.backup(target, pages=-1, progress=give_up_when_busy)
             finally:
                 target.close()
 
@@ -428,13 +431,22 @@ def _tables(connection: sqlite3.Connection) -> set[str]:
 
 
 def _readable(database: Path) -> bool:
-    """True when SQLite can open ``database`` and it passes the integrity check."""
+    """True when SQLite can open ``database`` and it passes the integrity check.
+
+    A database that another program holds a lock on is not unreadable: it
+    raises RestoreRefusedError instead. Treating it as damaged would rename
+    a copy over a file that program is still writing (Step 21).
+    """
     if not is_sqlite_file(database):
         return False
     try:
         with open_read_only(database) as connection:
             return _integrity_ok(connection)
-    except sqlite3.Error:
+    except sqlite3.Error as exc:
+        if is_busy(exc):
+            raise RestoreRefusedError(
+                f"The restore was not started. {database_error(database, exc)}"
+            ) from exc
         return False
 
 

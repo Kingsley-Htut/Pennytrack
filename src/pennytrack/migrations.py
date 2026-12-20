@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
+from pennytrack.database_copy import give_up_when_busy
 from pennytrack.database_errors import database_error, missing_database
 from pennytrack.repository import StorageError
 
@@ -237,7 +238,7 @@ def _backup(connection: sqlite3.Connection, db_path: Path, version: int) -> None
     try:
         target = sqlite3.connect(backup_path)
         try:
-            connection.backup(target)
+            connection.backup(target, progress=give_up_when_busy)
             copied = int(target.execute("PRAGMA user_version").fetchone()[0])
         finally:
             target.close()

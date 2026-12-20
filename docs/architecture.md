@@ -90,7 +90,7 @@ The rules that keep the layers apart:
 | `migrations.py` | The versioned schema and `open_database()`, which upgrades an older database after backing it up and refuses a newer one (ADR 0006). |
 | `database_errors.py` | Turns SQLite's errors into plain messages: busy, damaged, read-only, missing, disk full (ADR 0023). |
 | `import_backup.py` | The database copy made before an import; keeps the newest 5. |
-| `database_copy.py` | The shared SQLite copy helpers: `copy_database()` (SQLite's backup API, then a schema version check), `open_read_only()` for files that must never change, and `is_sqlite_file()`. Used by `import_backup.py` and `backup_service.py`. |
+| `database_copy.py` | The shared SQLite copy helpers: `copy_database()` (SQLite's backup API, then a schema version check), `open_read_only()` for files that must never change, `is_sqlite_file()`, and `give_up_when_busy()`, which stops a copy that another program's lock would keep waiting for ever. Used by `import_backup.py`, `backup_service.py` and `migrations.py`. |
 | `backup_service.py` | `BackupService` (Step 11, FR-34, FR-35): automatic, manual and safety backups in `~/.pennytrack/backups/`, listing all four kinds newest first, pruning, and restore. See [Backups and restore](#backups-and-restore). |
 | `json_migration.py` | `pennytrack migrate-json`: the one-time copy of 1.0 JSON data into SQLite, with a JSON backup, an all-or-nothing write and a read-back check (ADR 0009). `preview_json()` reads a file the same way without writing anything, for the Mac app's 1.0 import, which uses the same migration (FR-32). |
 | `storage.py` | The 1.0 `JsonExpenseRepository`, now only read by the migration. |
@@ -115,7 +115,7 @@ imports this package.
 |---|---|
 | `desktop/shell.py` | `run_app(window, ...)`: starts everything in the order under [Launch](#launch), hands the window the start address, and stops the server and releases the lock in a `finally` block, also after an error. It holds no business rules. It is given its window, data and log folders and clock, so tests run it with a fake window. It never imports pywebview. |
 | `desktop/window.py` | `PyWebviewWindow`: the real window (pywebview, WKWebView), the menu bar and the native alerts (PyObjC's AppKit). The only module that imports them, and only inside its functions. The menu bar is described as plain data (`menu_bar()`) and built with AppKit once the window exists, replacing pywebview's own menus, which cannot have shortcuts. Standard items (Quit, Close, Undo, Copy, Reload and the like) send macOS's own actions to whatever has the focus; PennyTrack's own (About, Settings, Reporting a Problem, Show Log File in Finder) go to `MenuActions`. macOS saves the window's size and position in the app's preferences (`FRAME_NAME`), and a saved position that is no longer on a screen is replaced by a centred window (`visible_enough()`). |
-| `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. The built app runs the same `main()`. |
+| `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. Arguments it does not know, which macOS or a launcher can add, are ignored and named in the log (Step 21). The built app runs the same `main()`. |
 | `desktop/bundle.py` | `running_in_app_bundle(package_file)`: whether a file of the package lies in a Mac app's own code folder (`<Name>.app/Contents/Resources/app/pennytrack/`). It reads the path only. `__main__.py` uses it (ADR 0028). |
 
 ### Commands and the menu
@@ -130,7 +130,7 @@ imports this package.
 | File | Responsibility |
 |---|---|
 | `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). `LAUNCH_SECRET` in `config` turns on the launch-secret check; without it the app works as in 2.0. |
-| `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress, either on the calling thread until Ctrl+C (`pennytrack serve`, ADR 0019) or on a background thread that waits until `/api/health` answers and stops cleanly (the Mac app, ADR 0026). |
+| `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress on a background thread. `pennytrack serve` waits until Ctrl+C (ADR 0019), which only asks the server to stop; the Mac app waits until `/api/health` answers (ADR 0026). Both stop it with `stop()`, so running requests finish first (Step 21). |
 | `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022), and the launch-secret check for the Mac app: the start address, the launch cookie and `LaunchGate` (ADR 0026). |
 | `web/context.py` | One repository per request, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
 | `web/errors.py` | Turns errors into a JSON error under `/api/` or a small HTML page elsewhere. |
@@ -308,7 +308,7 @@ one PennyTrack changes a database at a time; a second one stops with
 | Missing or expired CSRF token | Flask-WTF | | 400, asking to reload the page |
 | Request to another host name | `web/security.py` | | 400 "Wrong address" |
 | Request without the launch cookie (Mac app only) | `web/security.py` | | 403 "Not this window" |
-| Anything unexpected | | Python's traceback | 500 with a general message; details in the Terminal |
+| Anything unexpected | | Python's traceback | 500 with a general message; details in the Terminal, or in the Mac app in its log file: the kind of error and where it happened, never its message (Step 21) |
 
 Under `/api/`, errors are JSON:
 `{"error": {"status": 404, "title": "Not found", "message": "..."}}`.
@@ -497,7 +497,12 @@ Dock keeps pointing at `/Applications/PennyTrack.app` across updates.
 
 ### Stopping the local server
 
-Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Waitress runs one
+Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Since Step 21
+`pennytrack serve` stops the same way: Ctrl+C no longer raises
+KeyboardInterrupt inside Waitress, where it could land while one of
+Waitress's locks was held and leave the server hanging, and a second Ctrl+C
+during the stop no longer breaks out with a traceback. Instead, while it
+runs, Ctrl+C only sets a flag that the main thread is waiting for. Waitress runs one
 loop that watches its sockets until none are left, and its sockets may only
 be closed inside that loop. `stop()` therefore asks the loop, through
 Waitress's trigger, to stop accepting connections and close idle ones, and
@@ -537,6 +542,15 @@ address-safe characters from Python's `secrets` module), kept in memory only:
 
 Built in Step 11 (`backup_service.py`). The caller holds the database's lock
 throughout (ADR 0026), so no other PennyTrack has the database open.
+
+Another program, such as a database browser, can still hold a lock on the
+file. Python's backup API would wait for ever then, so every copy (backups,
+the import backup and the backup before an upgrade) passes
+`give_up_when_busy` (`database_copy.py`): after the connection's 5 second
+timeout it stops with the plain "is busy: another program is using it"
+message and removes what it wrote. A restore checks for such a lock first
+and refuses with nothing changed, instead of treating the busy database as
+damaged and renaming a copy over it (Step 21).
 
 - Names: `pennytrack-<kind>-<YYYYMMDD-HHMMSS±HHMM>.db` in local time with
   its UTC offset, so the order is right when daylight saving time ends. Two

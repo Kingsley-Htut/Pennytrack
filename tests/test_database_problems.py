@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from flask import Flask
-from helpers import build_app, seed, stored, text
+from helpers import FakeServer, build_app, seed, stored, text
 
 from pennytrack import migrations
 from pennytrack.cli import main
@@ -288,18 +288,9 @@ def test_serve_tells_the_web_app_not_to_create_the_database(
 ) -> None:
     apps: list[Flask] = []
 
-    class Server:
-        effective_port = 8765
-
-        def run(self) -> None:
-            pass
-
-        def close(self) -> None:
-            pass
-
-    def fake_open(app: Flask, port: int) -> Server:
+    def fake_open(app: Flask, port: int) -> FakeServer:
         apps.append(app)
-        return Server()
+        return FakeServer(app, port)
 
     monkeypatch.setattr(web_server, "open_server", fake_open)
     database = tmp_path / "new.db"

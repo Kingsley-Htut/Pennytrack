@@ -12,8 +12,13 @@ from flask_wtf.csrf import CSRFProtect
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
 from pennytrack.web.backups_pages import backups
+from pennytrack.web.desktop import DESKTOP_ACTIONS
 from pennytrack.web.desktop_pages import desktop_pages
-from pennytrack.web.errors import register_error_handlers
+from pennytrack.web.errors import (
+    ExcInfo,
+    log_unexpected_error,
+    register_error_handlers,
+)
 from pennytrack.web.import_1_0 import import_1_0
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
@@ -25,6 +30,21 @@ from pennytrack.web.security import (
 )
 
 csrf = CSRFProtect()
+
+
+class PennyTrackFlask(Flask):
+    """Flask, logging unexpected errors the app's way inside the Mac app."""
+
+    def log_exception(self, exc_info: ExcInfo) -> None:
+        """Log an unexpected error: in the app without its message.
+
+        ``pennytrack serve`` keeps Flask's full traceback for its Terminal.
+        """
+        if self.config.get(DESKTOP_ACTIONS) is None:
+            super().log_exception(exc_info)
+        else:
+            log_unexpected_error(self.logger, exc_info)
+
 
 # Room for the multipart wrapping around an uploaded CSV file. The file itself
 # is still held to MAX_IMPORT_BYTES by csv_import.
@@ -40,7 +60,7 @@ def create_app(
     mode and fix today's date. The database is not opened here: each request
     opens its own repository on first use (see ``pennytrack.web.context``).
     """
-    app = Flask("pennytrack")
+    app = PennyTrackFlask("pennytrack")
     app.config.update(
         DATABASE_PATH=Path(database_path),
         # A new key at every start, never saved to disk (ADR 0013). Forms
