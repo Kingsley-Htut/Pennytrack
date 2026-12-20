@@ -52,6 +52,12 @@ follow [Semantic Versioning](https://semver.org/).
   2.0 the menu and the web app could run on one database at the same time.
   An import preview takes no lock. On Windows there is no lock (ADR 0026).
 
+### Fixed
+
+- `pennytrack serve` stops cleanly on Ctrl+C: a request that is still
+  running gets its answer first, and pressing Ctrl+C again while it stops no
+  longer ends it with a traceback.
+
 ### Security
 
 - The web app can require a secret made at each launch, so that only the

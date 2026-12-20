@@ -130,7 +130,7 @@ imports this package.
 | File | Responsibility |
 |---|---|
 | `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). `LAUNCH_SECRET` in `config` turns on the launch-secret check; without it the app works as in 2.0. |
-| `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress, either on the calling thread until Ctrl+C (`pennytrack serve`, ADR 0019) or on a background thread that waits until `/api/health` answers and stops cleanly (the Mac app, ADR 0026). |
+| `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress on a background thread. `pennytrack serve` waits until Ctrl+C (ADR 0019), which only asks the server to stop; the Mac app waits until `/api/health` answers (ADR 0026). Both stop it with `stop()`, so running requests finish first (Step 21). |
 | `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022), and the launch-secret check for the Mac app: the start address, the launch cookie and `LaunchGate` (ADR 0026). |
 | `web/context.py` | One repository per request, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
 | `web/errors.py` | Turns errors into a JSON error under `/api/` or a small HTML page elsewhere. |
@@ -497,7 +497,12 @@ Dock keeps pointing at `/Applications/PennyTrack.app` across updates.
 
 ### Stopping the local server
 
-Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Waitress runs one
+Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Since Step 21
+`pennytrack serve` stops the same way: Ctrl+C no longer raises
+KeyboardInterrupt inside Waitress, where it could land while one of
+Waitress's locks was held and leave the server hanging, and a second Ctrl+C
+during the stop no longer breaks out with a traceback. Instead, while it
+runs, Ctrl+C only sets a flag that the main thread is waiting for. Waitress runs one
 loop that watches its sockets until none are left, and its sockets may only
 be closed inside that loop. `stop()` therefore asks the loop, through
 Waitress's trigger, to stop accepting connections and close idle ones, and

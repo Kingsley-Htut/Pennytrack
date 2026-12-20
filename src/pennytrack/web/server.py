@@ -4,21 +4,23 @@ Waitress is a pure-Python server meant to be left running, unlike Flask's
 development server. The address is fixed at 127.0.0.1, so other computers
 cannot connect (NFR-02). There is deliberately no way to choose another one.
 
-``LocalServer`` is used two ways. ``pennytrack serve`` runs it on the main
-thread until Ctrl+C, as in 2.0. The Mac app starts it on a background thread,
-waits until it answers, and stops it when the window closes.
+``LocalServer`` is used two ways. ``pennytrack serve`` runs it until Ctrl+C,
+as in 2.0, and then stops it the same way the app does. The Mac app starts
+it on a background thread, waits until it answers, and stops it when the
+window closes.
 """
 
 import errno
 import json
 import os
+import signal
 import socket
 import threading
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from types import TracebackType
+from types import FrameType, TracebackType
 
 from flask import Flask
 from waitress.server import BaseWSGIServer, create_server
@@ -64,8 +66,8 @@ class LocalServer:
     """The web app on 127.0.0.1, on a port it already holds.
 
     Make one with ``LocalServer.open()``. Then either call
-    ``serve_until_stopped()`` to answer requests on this thread until Ctrl+C,
-    or ``start()`` it on a background thread, ``wait_until_ready()`` and later
+    ``serve_until_stopped()`` to answer requests until Ctrl+C, or
+    ``start()`` it on a background thread, ``wait_until_ready()`` and later
     ``stop()`` it. ``stop()`` is safe to call more than once, and also works
     on a server that was never started.
     """
@@ -98,11 +100,36 @@ class LocalServer:
         return f"http://{HOST}:{self.port}/"
 
     def serve_until_stopped(self) -> None:
-        """Answer requests on this thread until Ctrl+C, then close the server."""
-        # Waitress catches the KeyboardInterrupt that Ctrl+C raises and returns.
-        self._server.run()
-        self._server.close()
-        self._stopped = True
+        """Answer requests until Ctrl+C, then stop as ``stop()`` does.
+
+        Call it on the main thread, which waits while a background thread
+        answers requests. Ctrl+C only asks the server to stop, so requests
+        that are already running still send their answers. Letting Ctrl+C
+        raise KeyboardInterrupt inside Waitress instead could land anywhere,
+        even while one of its locks is held, and leave the server hanging or
+        stopping with a traceback (Step 21).
+        """
+        stop_requested = threading.Event()
+
+        def ask_to_stop(signum: int, frame: FrameType | None) -> None:
+            stop_requested.set()
+
+        previous = signal.signal(signal.SIGINT, ask_to_stop)
+        try:
+            try:
+                self.start()
+                thread = self._thread
+                assert thread is not None
+                # A short wait, so a server that ends on its own is noticed too.
+                while thread.is_alive() and not stop_requested.wait(
+                    _SWEEP_INTERVAL * 4
+                ):
+                    pass
+            finally:
+                self.stop()
+        finally:
+            # Only now: a second Ctrl+C during the stop must not break it.
+            signal.signal(signal.SIGINT, previous)
 
     def start(self) -> None:
         """Answer requests on a background thread until ``stop()``."""
@@ -175,6 +202,13 @@ class LocalServer:
         if thread.is_alive():
             self._run_in_loop(self._close_now)
             thread.join(_SWEEP_INTERVAL * 20)
+        if not thread.is_alive():
+            # A loop that ended on its own, without the closing above, has
+            # left the server open; with the loop gone, it is closed here.
+            with self._closing:
+                if not self._closed:
+                    self._closed = True
+                    self._server.close()
         # Waitress only stops its worker threads itself after Ctrl+C.
         self._server.task_dispatcher.shutdown(timeout=timeout)
         if thread.is_alive():
