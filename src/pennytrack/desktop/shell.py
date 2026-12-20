@@ -15,7 +15,7 @@ a fake window. It never imports pywebview; only ``desktop.window`` does
 
 import datetime
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -103,17 +103,25 @@ def run_app(
     log_folder: Path | None = None,
     clock: Callable[[], datetime.datetime] = local_now,
     ready_timeout: float = 10.0,
+    ignored_arguments: Sequence[str] = (),
 ) -> int:
     """Run PennyTrack in ``window`` until it closes; return the exit code.
 
     ``data_folder`` and ``log_folder`` default to ~/.pennytrack and
-    ~/Library/Logs/PennyTrack. Returns 0 after a normal quit and 1 when the
-    app could not start or stopped because of an error, after showing an
-    error alert. Everything that was started is stopped before the alert.
+    ~/Library/Logs/PennyTrack. ``ignored_arguments`` are launch arguments
+    the app did not know; the log names them. Returns 0 after a normal quit
+    and 1 when the app could not start or stopped because of an error, after
+    showing an error alert. Everything that was started is stopped before
+    the alert.
     """
     log_file = _start_log(window, log_folder)
     try:
         logger.info("PennyTrack %s is starting.", __version__)
+        if ignored_arguments:
+            logger.info(
+                "Ignored launch arguments it does not know: %s",
+                " ".join(ignored_arguments),
+            )
         running = _Running()
         failure: tuple[str, str, Path | None] | None = None
         try:
