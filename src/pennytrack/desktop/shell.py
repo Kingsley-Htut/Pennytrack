@@ -56,8 +56,12 @@ SEE_THE_LOG = "The details are in the log file."
 class Window(Protocol):
     """What the shell needs from a window. ``desktop.window`` is the real one."""
 
-    def show_app(self, start_url: str) -> None:
-        """Open the app's window on ``start_url``; return once it has closed."""
+    def show_app(self, start_url: str, log_file: Path | None) -> None:
+        """Open the app's window on ``start_url``; return once it has closed.
+
+        ``log_file`` is the app's log, for Help > Show Log File in Finder, or
+        None when there is none.
+        """
 
     def show_error(self, title: str, message: str, log_file: Path | None) -> None:
         """Show an error alert; offer to show ``log_file`` in Finder if given."""
@@ -105,7 +109,9 @@ def run_app(
         running = _Running()
         failure: tuple[str, str, Path | None] | None = None
         try:
-            _start_and_show(window, running, data_folder, clock, ready_timeout)
+            _start_and_show(
+                window, running, data_folder, log_file, clock, ready_timeout
+            )
         except AlreadyRunningError as exc:
             logger.warning("Another PennyTrack holds the lock (%s).", exc.holder)
             failure = (ALREADY_RUNNING, already_running_message(exc), None)
@@ -146,6 +152,7 @@ def _start_and_show(
     window: Window,
     running: _Running,
     data_folder: Path | None,
+    log_file: Path | None,
     clock: Callable[[], datetime.datetime],
     ready_timeout: float,
 ) -> None:
@@ -178,7 +185,7 @@ def _start_and_show(
     start_url = _start_server(running, report.database, ready_timeout)
     running.window_shown = True
     logger.info("Showing the window.")
-    window.show_app(start_url)
+    window.show_app(start_url, log_file)
     logger.info("The window was closed.")
 
 

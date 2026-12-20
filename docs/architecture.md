@@ -114,7 +114,7 @@ imports this package.
 | File | Responsibility |
 |---|---|
 | `desktop/shell.py` | `run_app(window, ...)`: starts everything in the order under [Launch](#launch), hands the window the start address, and stops the server and releases the lock in a `finally` block, also after an error. It holds no business rules. It is given its window, data and log folders and clock, so tests run it with a fake window. It never imports pywebview. |
-| `desktop/window.py` | `PyWebviewWindow`: the real window (pywebview, WKWebView) and the native alerts (PyObjC's AppKit). The only module that imports them, and only inside its methods. |
+| `desktop/window.py` | `PyWebviewWindow`: the real window (pywebview, WKWebView), the menu bar and the native alerts (PyObjC's AppKit). The only module that imports them, and only inside its functions. The menu bar is described as plain data (`menu_bar()`) and built with AppKit once the window exists, replacing pywebview's own menus, which cannot have shortcuts. Standard items (Quit, Close, Undo, Copy, Reload and the like) send macOS's own actions to whatever has the focus; PennyTrack's own (About, Settings, Reporting a Problem, Show Log File in Finder) go to `MenuActions`. macOS saves the window's size and position in the app's preferences (`FRAME_NAME`), and a saved position that is no longer on a screen is replaced by a centred window (`visible_enough()`). |
 | `desktop/__main__.py` | `python -m pennytrack.desktop [--data-folder FOLDER]`: runs the app from `.venv`. `--data-folder` lets it be tried without touching `~/.pennytrack`. |
 
 ### Commands and the menu
@@ -413,7 +413,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `web/security.py` | Built in Step 9: see [Web app](#web-app-web) and [The launch secret](#the-launch-secret). | 9 |
 | `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
 | `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
-| `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Step 12: see [The Mac app](#the-mac-app-desktop). Step 13 adds the menu bar and the remembered window size and position. | 12, 13 |
+| `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
 | `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
 
 ### Stopping the local server
@@ -528,7 +528,17 @@ what to do, with "Show Log File" when there is a log, and quits (FR-25).
 - File pickers and save dialogs are the window's own (WKWebView through
   pywebview, ADR 0024). The server sees an ordinary upload or download, as in
   the browser.
-- Links to other websites open in the default browser (FR-30).
+- Links to other websites open in the default browser (FR-30). pywebview
+  does that only for links with `target="_blank"`, so every such link in the
+  templates has `target="_blank" rel="noopener noreferrer"`, which
+  `tests/test_outside_links.py` checks.
+- The menu bar's About, Settings, Reporting a Problem and Show Log File in
+  Finder are run by the window module. Settings loads the Settings page in
+  the window; Reporting a Problem does the same until Step 15 adds its own
+  section.
+- macOS saves the window's size and position whenever they change. In
+  development (`python -m pennytrack.desktop`) they are saved in Python's
+  preferences, so the built app starts centred once.
 - "Show in Finder" calls the desktop-actions object given by the shell.
 
 ### Quit

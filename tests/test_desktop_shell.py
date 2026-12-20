@@ -64,12 +64,14 @@ class FakeWindow:
 
     def __init__(self, during: Callable[[str], None] | None = None) -> None:
         self.opened: list[str] = []
+        self.log_files: list[Path | None] = []
         self.errors: list[tuple[str, str, Path | None]] = []
         self.warnings: list[tuple[str, str]] = []
         self._during = during
 
-    def show_app(self, start_url: str) -> None:
+    def show_app(self, start_url: str, log_file: Path | None) -> None:
         self.opened.append(start_url)
+        self.log_files.append(log_file)
         if self._during is not None:
             self._during(start_url)
 
@@ -167,6 +169,7 @@ def test_the_window_opens_the_start_address_on_a_free_port(
     assert parts.port and parts.port > 0
     assert parts.path.startswith(LAUNCH_PATH_PREFIX)
     assert len(parts.path.removeprefix(LAUNCH_PATH_PREFIX)) >= 32
+    assert window.log_files == [logs / LOG_FILE_NAME]
     assert window.errors == []
     assert window.warnings == []
 
@@ -298,6 +301,7 @@ def test_a_log_that_cannot_be_written_is_a_warning_and_the_app_opens(
     assert title == NO_LOG
     assert "still opens" in message
     assert len(window.opened) == 1
+    assert window.log_files == [None]
 
 
 # --- A second launch ---

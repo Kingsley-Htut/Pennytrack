@@ -844,6 +844,9 @@ and dark following the system).
   the app. A message never says "see the Terminal".
 - **Safe by default.** Destructive actions (delete, restore) have their own
   confirmation page, as delete does in 2.0 (section 6.5).
+- **Other websites open in the browser.** A link to another website has
+  `target="_blank" rel="noopener noreferrer"`, so the window hands it to the
+  default browser (FR-30). A test checks every template.
 
 ### 13.2 The window
 
@@ -852,29 +855,31 @@ and dark following the system).
 | Title | "PennyTrack" |
 | First launch | 1200 by 800 points, centred on the main display (FR-27) |
 | Minimum size | 800 by 600 points. The medium layout (section 4) fits at this size. |
-| Remembered | Size, position and zoomed state, between launches. Where they are stored is decided in Step 13, outside the data folder. |
+| Remembered | Size and position, between launches. macOS saves them in the app's preferences (the standard frame autosave), outside the data folder. A zoomed window comes back at its zoomed size. |
 | Off-screen | If the remembered position is on no display, the window is centred on the main display. |
 | Closing | Closes the app, the same as Cmd+Q, with no question (FR-28) |
 | Appearance | Follows the system's light or dark setting, as the pages do |
-| Full screen | The standard green button and View menu item, if pywebview provides them (checked in Step 13) |
+| Full screen | The standard green button, and View > Enter Full Screen (Control+Cmd+F) |
 
 ### 13.3 Menu bar map
 
 | Menu | Items (shortcut) | What they do |
 |---|---|---|
-| PennyTrack | About PennyTrack | The version (FR-37): the standard macOS About panel if the desktop package can show it, otherwise the About section of Settings. Decided in Step 13. |
+| PennyTrack | About PennyTrack | The standard macOS About panel with the name PennyTrack and the version (FR-37) |
 | | Settings... (Cmd+,) | Opens the Settings page in the window |
 | | Hide PennyTrack (Cmd+H), Hide Others (Option+Cmd+H), Show All | Standard |
 | | Quit PennyTrack (Cmd+Q) | Quits (FR-28) |
 | Edit | Undo (Cmd+Z), Redo (Shift+Cmd+Z), Cut (Cmd+X), Copy (Cmd+C), Paste (Cmd+V), Select All (Cmd+A) | Work in every text field (FR-29) |
 | View | Reload (Cmd+R) | Reloads the current page |
+| | Enter Full Screen (Control+Cmd+F) | Standard |
 | Window | Minimize (Cmd+M), Zoom, Close (Cmd+W) | Close quits the app |
-| Help | Reporting a Problem | Opens the "Report a problem" section of Settings (FR-37) |
-| | Show Log File in Finder | Selects the log file in Finder (FR-36) |
+| Help | Reporting a Problem | Opens the "Report a problem" section of Settings (FR-37). Until Step 15 adds that section, it opens Settings. |
+| | Show Log File in Finder | Selects the log file in Finder (FR-36). Left out when the log file cannot be written. |
 
 There is no File menu: PennyTrack has no documents, and import, export and
-backups are pages. Which items pywebview provides and which the desktop
-package adds is checked against the installed pywebview in Step 13.
+backups are pages. pywebview 6.2.1's own menus cannot have shortcuts and have
+no Undo, Redo, Window or Help menu, so the desktop package builds this whole
+menu bar itself with AppKit (Step 13).
 
 ### 13.4 Pages and navigation
 
@@ -1036,6 +1041,8 @@ and navigation order (13.4), the welcome, 1.0 import, backups and restore
 flows (13.5 to 13.7), the loading and error windows (13.8) and the icon
 direction (13.9).
 
-Still open, decided in the step named: where window size and position are
-stored (13), the About panel (13), exact page addresses (15 to 17), the icon's
-exact numbers and how macOS 26 shows it (18).
+Decided in Step 13: where the window's size and position are stored (13.2)
+and the About panel (13.3).
+
+Still open, decided in the step named: exact page addresses (15 to 17), the
+icon's exact numbers and how macOS 26 shows it (18).

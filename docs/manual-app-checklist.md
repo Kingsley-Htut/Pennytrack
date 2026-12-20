@@ -47,14 +47,40 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev
       closes and the prompt comes back.
 - [ ] Start it once more. The expense added earlier is still there. Quit.
 
-## 3. A second copy
+## 3. Menus, shortcuts and the window
+
+Start the app as in section 2.
+
+- [ ] The menu bar has these menus: the app menu (its title may be "Python"
+      until the app is built), Edit, View, Window and Help. There is no File
+      menu.
+- [ ] App menu > About PennyTrack shows a panel with the name PennyTrack and
+      its version.
+- [ ] Cmd+, opens the Settings page.
+- [ ] Cmd+R reloads the page.
+- [ ] In the "Add expense" form, type in Description, then Cmd+Z undoes it and
+      Shift+Cmd+Z puts it back. Cmd+A, Cmd+C and Cmd+V select, copy and paste.
+- [ ] Cmd+M minimises the window to the Dock; clicking it there brings it
+      back. Window > Zoom fills the screen and Zoom again restores it.
+- [ ] Control+Cmd+F enters full screen, and again leaves it.
+- [ ] Help > Reporting a Problem opens the Settings page.
+- [ ] Help > Show Log File in Finder opens a Finder window with
+      `pennytrack.log` selected.
+- [ ] Move the window and make it a different size. Press Cmd+W: the app
+      quits, as Cmd+Q does. Start it again: the window has the same size and
+      position.
+- [ ] If you have a second display: move the window onto it and quit. Unplug
+      the display and start the app: the window opens in the middle of the
+      main display.
+
+## 4. A second copy
 
 - [ ] Start the app as in section 2. In a third Terminal tab, run the same
       three commands. An alert says "PennyTrack is already running." and
       tells you to switch to it in the Dock. Press Quit. The first window
       still works. Quit it.
 
-## 4. The log file
+## 5. The log file
 
 - [ ] In Finder, choose Go > Go to Folder, enter
       `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
@@ -62,7 +88,7 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev
       after a normal quit, a line ending "PennyTrack stopped.". No line
       contains an amount, a description or a category.
 
-## 5. When the app cannot start
+## 6. When the app cannot start
 
 In Terminal:
 
