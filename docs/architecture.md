@@ -420,6 +420,18 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
 | `web/desktop_pages.py`, `web/import_1_0.py`, `web/backups_pages.py` and templates | Built in Step 15 (Welcome, Your data, the app's parts of Settings), Step 16 (the 1.0 import) and Step 17 (Backups): see [Web app](#web-app-web). | 15 to 17 |
 
+### The app icon
+
+Built in Step 18 (docs/ui-design.md 13.9). `scripts/make_app_icon.py` draws
+the Harbour coin from a few numbers with the standard library only, working
+out how much of each pixel every shape covers, so the result is the same on
+every computer and the tests check it anywhere. It writes the ten PNG images
+of an `.iconset`; `iconutil -c icns`, which comes with macOS, makes them into
+`packaging/icons/PennyTrack.icns`. That file and the 1024 pixel master,
+`packaging/icons/PennyTrack.png`, are committed as source files of the app.
+Briefcase is pointed at the icon when its configuration is written
+(Step 19).
+
 ### Stopping the local server
 
 Built in Step 8 (`LocalServer.stop()`, `web/server.py`). Waitress runs one

@@ -1042,19 +1042,23 @@ stack of coins, a light tile). It matches the tab icon (section 5.6).
 - **Shape:** a rounded-square tile in the accent colour `#0b6b6f`, with a
   white coin in the middle. The coin has a thin accent-coloured ring just
   inside its edge, so it reads as a coin and not a dot.
-- **Proportions (on the 1024 by 1024 master):** the tile follows Apple's
-  standard macOS icon grid, a rounded square of about 824 by 824 with
-  transparent space around it. The coin is about half the tile's width. Exact
-  numbers are set and tested in Step 18.
+- **Proportions (on the 1024 by 1024 master, set in Step 18):** the tile
+  follows Apple's standard macOS icon grid: 824 by 824, 100 in from each
+  edge, corner radius 185, with transparent space around it. The coin is 412
+  across (half the tile), and its ring is 24 thick, 36 inside the coin's
+  edge. Flat colours, no shadow or gradient. At 16 and 32 pixels the ring
+  blurs into the coin, which still reads as a coin.
 - **Contrast:** white on `#0b6b6f` is above 4.5:1, so the coin stands out in
   light and dark Docks.
-- **Sizes:** an `.iconset` of 16, 32, 128, 256 and 512 points at 1x and 2x,
-  made into `PennyTrack.icns` with `sips` and `iconutil`, which come with
-  macOS (Step 18). No Homebrew.
-- **Open question for Step 18:** macOS 26 can place icons that are not made
-  with Apple's newest icon tools on a plain background tile. Step 18 checks
-  how this icon looks in the Dock on the owner's Mac and adjusts the shape if
-  needed.
+- **Sizes:** `scripts/make_app_icon.py` (standard library only) draws an
+  `.iconset` of 16, 32, 128, 256 and 512 points at 1x and 2x, and
+  `iconutil`, which comes with macOS, makes it into
+  `packaging/icons/PennyTrack.icns` (Step 18). The 1024 by 1024 master is
+  `packaging/icons/PennyTrack.png`. No Homebrew, and no drawing program.
+- **Open question for Step 19:** macOS 26 can place icons that are not made
+  with Apple's newest icon tools on a plain background tile. How this icon
+  looks in the Dock can only be seen on the built app, so Step 19 checks it
+  on the owner's Mac and adjusts the shape if needed.
 
 ### 13.10 Accessibility of the new screens
 
@@ -1081,8 +1085,10 @@ Decided in Step 15: the addresses `/welcome` and `/data` (13.4).
 
 Decided in Step 16: the 1.0 import's own page, `/import-1.0` (13.6).
 
+Decided in Step 18: the icon's exact numbers (13.9).
+
 Decided in Step 17: the backups pages' addresses, `/backups` and
 `/backups/restore` (13.4).
 
-Still open, decided in the step named: the icon's exact numbers and how
-macOS 26 shows it (18).
+Still open, decided in the step named: how macOS 26 shows the icon in the
+Dock (19).
