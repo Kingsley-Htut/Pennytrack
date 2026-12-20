@@ -7,7 +7,9 @@ AppKit and are skipped where it is not installed, so they run on the owner's
 Mac. What only a person can see is in docs/manual-app-checklist.md.
 """
 
+import inspect
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -376,3 +378,102 @@ def test_real_appkit_has_what_the_window_uses() -> None:
     ):
         assert hasattr(appkit, name), name
     pytest.importorskip("PyObjCTools.AppHelper")
+
+
+# --- The save dialog for CSV export (FR-33) ---
+
+
+@pytest.mark.parametrize(
+    ("chosen", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("/Users/someone/Downloads/x.csv", Path("/Users/someone/Downloads/x.csv")),
+        (("/tmp/a.csv",), Path("/tmp/a.csv")),
+        (["/tmp/a.csv", "/tmp/b.csv"], Path("/tmp/a.csv")),
+        ((), None),
+    ],
+)
+def test_what_the_dialog_returns_becomes_one_path(
+    chosen: Any, expected: Path | None
+) -> None:
+    assert desktop_window.chosen_path(chosen) == expected
+
+
+def test_the_save_dialog_starts_in_downloads(home_folder: Path) -> None:
+    assert desktop_window.downloads_folder() == home_folder / "Downloads"
+
+
+@pytest.fixture
+def home_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    return tmp_path
+
+
+class FakeFileDialogWindow:
+    """Stands in for a pywebview window's create_file_dialog."""
+
+    def __init__(self, answer: Any) -> None:
+        self.answer = answer
+        self.calls: list[tuple[Any, dict[str, Any]]] = []
+
+    def create_file_dialog(self, dialog_type: Any, **options: Any) -> Any:
+        self.calls.append((dialog_type, options))
+        return self.answer
+
+
+@pytest.fixture
+def fake_webview(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A stand-in pywebview module, so the dialog code runs without it."""
+    import enum
+    import types
+
+    module = types.ModuleType("webview")
+
+    class FileDialog(enum.IntEnum):
+        OPEN = 10
+        FOLDER = 20
+        SAVE = 30
+
+    module.FileDialog = FileDialog  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "webview", module)
+    return module
+
+
+def test_the_save_dialog_suggests_the_name_in_downloads(
+    fake_webview: Any, home_folder: Path
+) -> None:
+    files = desktop_window.NativeFiles()
+    files.window = FakeFileDialogWindow("/Users/someone/Desktop/mine.csv")
+    assert files.choose_save_path("pennytrack-export.csv") == Path(
+        "/Users/someone/Desktop/mine.csv"
+    )
+    ((dialog_type, options),) = files.window.calls
+    assert dialog_type == fake_webview.FileDialog.SAVE
+    assert options == {
+        "directory": str(home_folder / "Downloads"),
+        "save_filename": "pennytrack-export.csv",
+    }
+
+
+def test_a_cancelled_save_dialog_gives_none(fake_webview: Any) -> None:
+    files = desktop_window.NativeFiles()
+    files.window = FakeFileDialogWindow(None)
+    assert files.choose_save_path("pennytrack-export.csv") is None
+
+
+def test_no_dialog_before_the_window_exists(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    files = desktop_window.PyWebviewWindow().desktop_actions()
+    with caplog.at_level(logging.ERROR, logger="pennytrack.desktop"):
+        assert files.choose_save_path("pennytrack-export.csv") is None
+    assert "before the window existed" in caplog.text
+
+
+def test_installed_pywebview_has_the_save_dialog() -> None:
+    webview = pytest.importorskip("webview")
+    assert webview.FileDialog.SAVE
+    options = inspect.signature(webview.Window.create_file_dialog).parameters
+    for name in ("dialog_type", "directory", "save_filename"):
+        assert name in options, name

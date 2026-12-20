@@ -901,6 +901,16 @@ Settings and the welcome flow, not the navigation.
 "Show in Finder" buttons only appear in the app. In browser mode
 (`pennytrack serve`) the same pages show the paths without the buttons.
 
+CSV files in the app (FR-33, Step 14): "Choose file" on Import / Export opens
+the Mac's open panel, which only offers CSV files; the preview and import
+flow is unchanged. Export opens the Mac's save dialog, starting in Downloads
+with the name `pennytrack-export.csv` (the dialog asks before replacing a
+file). After saving, the page shows a success banner: "Exported 12 expenses
+to /Users/.../pennytrack-export.csv." Cancel goes back to the page and saves
+nothing. If the file cannot be written, an error banner says why and
+"Nothing was saved.", and the date range is kept. In browser mode Export is
+a download, as in 2.0.
+
 ### 13.5 First run: the welcome page
 
 Shown instead of the dashboard when the app has just created the data folder,

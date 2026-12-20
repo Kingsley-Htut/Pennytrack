@@ -57,6 +57,9 @@ def create_app(
         # The Mac app sets a new secret at each launch (ADR 0026). None, as in
         # "pennytrack serve", leaves the app as it was in 2.0.
         LAUNCH_SECRET=None,
+        # The Mac app's save dialog and other Mac actions (web/desktop.py).
+        # None, as in "pennytrack serve", keeps the 2.0 behaviour.
+        DESKTOP_ACTIONS=None,
     )
     if config is not None:
         app.config.update(config)

@@ -34,6 +34,7 @@ from pennytrack.lock import (
 from pennytrack.repository import StorageError
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
+from pennytrack.web.desktop import DESKTOP_ACTIONS, DesktopActions
 from pennytrack.web.security import (
     launch_cookie_header,
     launch_path,
@@ -68,6 +69,9 @@ class Window(Protocol):
 
     def show_warning(self, title: str, message: str) -> None:
         """Show a warning alert. The app carries on when it is dismissed."""
+
+    def desktop_actions(self) -> DesktopActions:
+        """Return the Mac actions the pages can use, such as the save dialog."""
 
 
 class StartupRefusedError(Exception):
@@ -182,7 +186,9 @@ def _start_and_show(
         _back_up_if_due(running, BackupService(report.database, report.backups, clock))
     for title, message in running.warnings:
         window.show_warning(title, message)
-    start_url = _start_server(running, report.database, ready_timeout)
+    start_url = _start_server(
+        running, report.database, window.desktop_actions(), ready_timeout
+    )
     running.window_shown = True
     logger.info("Showing the window.")
     window.show_app(start_url, log_file)
@@ -219,14 +225,24 @@ def _back_up_if_due(running: _Running, service: BackupService) -> None:
         logger.info("Made the automatic backup %s.", backup.path.name)
 
 
-def _start_server(running: _Running, database: Path, ready_timeout: float) -> str:
+def _start_server(
+    running: _Running,
+    database: Path,
+    actions: DesktopActions,
+    ready_timeout: float,
+) -> str:
     """Start the local server with a new launch secret; return the start address.
 
     The secret is kept in memory only. It is never logged (ADR 0026).
     """
     secret = new_launch_secret()
     app = create_app(
-        database, {"LAUNCH_SECRET": secret, "CREATE_MISSING_DATABASE": False}
+        database,
+        {
+            "LAUNCH_SECRET": secret,
+            "CREATE_MISSING_DATABASE": False,
+            DESKTOP_ACTIONS: actions,
+        },
     )
     try:
         running.server = LocalServer.open(app, 0)

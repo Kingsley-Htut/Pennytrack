@@ -142,6 +142,7 @@ imports this package.
 | `web/paging.py` | Splits a list into pages of 25. |
 | `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
+| `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app, such as the save dialog, given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell. The web layer never imports the desktop package; in browser mode there are none and the pages work as in 2.0. |
 | `templates/`, `static/` | Jinja2 templates, CSS, `app.js` and the tab icon. Nothing is loaded from other websites (ADR 0007). |
 
 ## Key data structures
@@ -525,9 +526,17 @@ what to do, with "Show Log File" when there is a log, and quits (FR-25).
 - Every page, form and API call goes from the window to the local server and
   through the same path as in 2.0, after two checks: the Host check, then the
   launch-secret cookie. Forms still need their CSRF token.
-- File pickers and save dialogs are the window's own (WKWebView through
-  pywebview, ADR 0024). The server sees an ordinary upload or download, as in
-  the browser.
+- CSV import: the file field opens the Mac's open panel (WKWebView through
+  pywebview, ADR 0024), limited to CSV files, and the server sees an ordinary
+  upload, as in a browser.
+- CSV export: the window cannot download files. pywebview's downloads are
+  off by default, and when on they fetch the file again without the window's
+  cookie, which the launch secret refuses. So in the app the export page asks
+  the shell's `DesktopActions` for a place with the Mac's save dialog
+  (starting in Downloads, named `pennytrack-export.csv`), writes the file
+  there with the 2.0 export writer (written in full, then swapped in), and
+  shows where it went. Cancelling saves nothing. Browser mode still
+  downloads.
 - Links to other websites open in the default browser (FR-30). pywebview
   does that only for links with `target="_blank"`, so every such link in the
   templates has `target="_blank" rel="noopener noreferrer"`, which

@@ -23,6 +23,12 @@ requirements-desktop.txt):
 - Its own menu items cannot have keyboard shortcuts, and its default menus
   have no Undo, Redo, Window or Help menu. So the menu bar is built here with
   AppKit, once the window exists, and replaces pywebview's.
+- A file field opens the Mac's open panel, limited to the field's file
+  types, so CSV import works as in a browser. Downloads do not: they are off
+  by default, and when switched on pywebview fetches the file again without
+  the window's cookie, which the launch secret refuses. So CSV export asks
+  for a place with ``create_file_dialog(FileDialog.SAVE)`` here, and the web
+  app writes the file itself (web/desktop.py).
 """
 
 import logging
@@ -196,12 +202,62 @@ class MenuActions:
             logger.exception("The menu action %s failed.", name)
 
 
+def downloads_folder() -> Path:
+    """Return ~/Downloads, where the save dialog starts."""
+    return Path.home() / "Downloads"
+
+
+def chosen_path(chosen: Any) -> Path | None:
+    """Turn what pywebview's file dialog returns into one path, or None.
+
+    pywebview 6.2.1 returns the path as text for a save dialog on macOS, and
+    a sequence of paths for an open dialog; None means cancelled.
+    """
+    if chosen is None:
+        return None
+    if isinstance(chosen, str):
+        return Path(chosen) if chosen else None
+    paths = [str(path) for path in chosen]
+    return Path(paths[0]) if paths and paths[0] else None
+
+
+class NativeFiles:
+    """The Mac actions the pages can use (web/desktop.py), for one window.
+
+    The local server starts before the window exists, so the window is set
+    once it does. The server's threads call these; pywebview shows the
+    dialog on the main thread and waits for the answer.
+    """
+
+    def __init__(self) -> None:
+        self.window: Any = None
+
+    def choose_save_path(self, suggested_name: str) -> Path | None:
+        """Ask where to save a file, starting in Downloads; None if cancelled."""
+        if self.window is None:
+            logger.error("The save dialog was asked for before the window existed.")
+            return None
+        import webview
+
+        chosen = self.window.create_file_dialog(
+            webview.FileDialog.SAVE,
+            directory=str(downloads_folder()),
+            save_filename=suggested_name,
+        )
+        return chosen_path(chosen)
+
+
 class PyWebviewWindow:
     """The app's native window, menu bar and alerts, for ``desktop.shell``."""
 
     def __init__(self) -> None:
         # AppKit does not keep a menu item's target alive, so this does.
         self._menu_actions: MenuActions | None = None
+        self._files = NativeFiles()
+
+    def desktop_actions(self) -> NativeFiles:
+        """Return the Mac actions for the pages, such as the save dialog."""
+        return self._files
 
     def show_app(self, start_url: str, log_file: Path | None) -> None:
         """Open the window on ``start_url`` and return once it has closed.
@@ -219,6 +275,7 @@ class PyWebviewWindow:
             hidden=True,
             text_select=True,
         )
+        self._files.window = window
         self._menu_actions = window_actions(window, start_url, log_file)
         reveal = _Reveal(window)
         prepare = _Prepare(
