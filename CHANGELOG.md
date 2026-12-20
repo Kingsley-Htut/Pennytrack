@@ -18,6 +18,12 @@ follow [Semantic Versioning](https://semver.org/).
   need `.venv`; it is for Apple silicon, signed ad hoc, with the Harbour coin
   icon (ADR 0025). Inside the app, `python -m pennytrack` opens the window;
   everywhere else it is still the menu (ADR 0028).
+- `scripts/build_app.zsh` builds PennyTrack.app and checks it, and
+  `scripts/install_app.zsh` installs it in `/Applications`: it asks before
+  replacing an installed copy, keeps that copy until the new one is in place
+  (then in `build/installed-previous`), and never touches your data, log or
+  window position. `docs/installing.md` covers updating and removing the
+  app (ADR 0029).
 - In the app: CSV export saves with the Mac's save dialog, and CSV import
   uses the Mac's open dialog.
 - In the app: a welcome page for new users, a Your data page with "Show in

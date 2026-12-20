@@ -423,6 +423,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
 | `web/desktop_pages.py`, `web/import_1_0.py`, `web/backups_pages.py` and templates | Built in Step 15 (Welcome, Your data, the app's parts of Settings), Step 16 (the 1.0 import) and Step 17 (Backups): see [Web app](#web-app-web). | 15 to 17 |
 | `[tool.briefcase]` in `pyproject.toml`, `desktop/bundle.py` | Added in Step 19: see [The built app](#the-built-app). | 19 |
+| `scripts/build_app.zsh`, `scripts/install_app.zsh` | Added in Step 20: see [Building and installing](#building-and-installing). | 20 |
 
 ### The app icon
 
@@ -465,6 +466,34 @@ Added in Step 19 (ADR 0025, ADR 0028). Briefcase's settings are in
 the requirements; `briefcase build macOS app` signs it ad hoc. Git ignores
 `build/`, `logs/` and `.briefcase/`, where Briefcase keeps the environment it
 installs the app's packages with.
+
+### Building and installing
+
+Added in Step 20 (ADR 0029, [installing.md](installing.md)). Two scripts,
+run from Terminal, sit outside the app's layers: they build and place the
+app and never read or change PennyTrack's data.
+
+```text
+scripts/build_app.zsh
+  checks: Apple silicon Mac, pinned Briefcase, no built copy running
+  -> proxy_tools wheel (build/wheels)
+  -> briefcase create + build (build/pennytrack/macos/app/PennyTrack.app)
+  -> checks: signature (ad hoc), bundle id, version, arm64
+  -> build/pennytrack/built-from.txt (commit, state, version, time)
+
+scripts/install_app.zsh
+  checks: no PennyTrack running, build from the current commit, signature
+  -> asks before replacing an installed PennyTrack
+  -> ditto to /Applications/.PennyTrack.app.installing, checked
+  -> installed copy -> build/installed-previous/PennyTrack.app
+  -> new copy -> /Applications/PennyTrack.app (old one put back on failure)
+  -> open
+```
+
+The versions the build needs come from `requirements-desktop.txt`,
+`pyproject.toml` and the package, so the scripts repeat none. The data
+folder, the log, the window position and the Dock are never touched; the
+Dock keeps pointing at `/Applications/PennyTrack.app` across updates.
 
 ### Stopping the local server
 
@@ -536,7 +565,7 @@ throughout (ADR 0026), so no other PennyTrack has the database open.
 ### Launch
 
 1. macOS starts PennyTrack.app. If it is already running, macOS brings it to
-   the front instead (checked once the app is built, Step 19). In
+   the front instead (checked on the built app in Step 19). In
    development (`python -m pennytrack.desktop`) each start is a new process,
    so a second one gets step 4's "already running" alert.
 2. The shell sets up the log, so every later problem is recorded. If the

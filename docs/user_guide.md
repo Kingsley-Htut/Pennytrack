@@ -309,6 +309,16 @@ so on. Each copy is a complete, readable database (or JSON file) that you can
 put back as described above. The copies are as unencrypted as the original,
 and `.gitignore` keeps them out of git.
 
+## The Mac app
+
+PennyTrack.app is PennyTrack in its own window, with a Dock icon and a Mac
+menu bar. It is built on your Mac from this project and installed in
+Applications; [installing.md](installing.md) explains building, installing
+and updating it. Once installed, open it from Applications or the Dock.
+
+To remove the app, quit it and drag it from Applications to the Bin. Your
+data stays in `~/.pennytrack`, so installing the app again brings it back.
+
 ## Troubleshooting
 
 | Problem | What to do |

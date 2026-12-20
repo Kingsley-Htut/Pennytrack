@@ -18,6 +18,10 @@ are explained in an architecture decision record (ADR, see
   it, for Apple silicon only, and signed ad hoc, not notarised. It is not
   made to be copied to another Mac, and building it needs an internet
   connection (ADR 0025).
+- **Updates are by hand.** There is no automatic update: update `main`, then
+  build and install again with `scripts/build_app.zsh` and
+  `scripts/install_app.zsh` (docs/installing.md). Only one previous copy of
+  the app is kept, in the project's `build/` folder (ADR 0029).
 
 ## Data and storage
 
