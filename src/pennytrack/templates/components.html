@@ -133,3 +133,15 @@
   <rect class="chart-bar-fill" x="0" y="1" width="{{ width }}" height="8" vector-effect="non-scaling-stroke"/>
 </svg>
 {%- endmacro %}
+
+{#- A "Show in Finder" button for one of PennyTrack's own files (web/desktop.py).
+    It sends the file's key, never its path; ``back`` names the page to
+    return to. Only shown in the Mac app. -#}
+{% macro finder_button(item, back) -%}
+<form method="post" action="{{ url_for('desktop_pages.show_in_finder') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="item" value="{{ item.key }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button class="button button-secondary" type="submit">{{ item.button }} in Finder</button>
+</form>
+{%- endmacro %}

@@ -15,7 +15,7 @@ a fake window. It never imports pywebview; only ``desktop.window`` does
 
 import datetime
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -34,7 +34,12 @@ from pennytrack.lock import (
 from pennytrack.repository import StorageError
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
-from pennytrack.web.desktop import DESKTOP_ACTIONS, DesktopActions
+from pennytrack.web.desktop import (
+    BACKUPS_FOLDER,
+    DESKTOP_ACTIONS,
+    LOG_FILE,
+    DesktopActions,
+)
 from pennytrack.web.security import (
     launch_cookie_header,
     launch_path,
@@ -186,9 +191,12 @@ def _start_and_show(
         _back_up_if_due(running, BackupService(report.database, report.backups, clock))
     for title, message in running.warnings:
         window.show_warning(title, message)
-    start_url = _start_server(
-        running, report.database, window.desktop_actions(), ready_timeout
-    )
+    pages_config = {
+        DESKTOP_ACTIONS: window.desktop_actions(),
+        LOG_FILE: log_file,
+        BACKUPS_FOLDER: report.backups,
+    }
+    start_url = _start_server(running, report.database, pages_config, ready_timeout)
     running.window_shown = True
     logger.info("Showing the window.")
     window.show_app(start_url, log_file)
@@ -228,7 +236,7 @@ def _back_up_if_due(running: _Running, service: BackupService) -> None:
 def _start_server(
     running: _Running,
     database: Path,
-    actions: DesktopActions,
+    pages_config: Mapping[str, object],
     ready_timeout: float,
 ) -> str:
     """Start the local server with a new launch secret; return the start address.
@@ -241,7 +249,7 @@ def _start_server(
         {
             "LAUNCH_SECRET": secret,
             "CREATE_MISSING_DATABASE": False,
-            DESKTOP_ACTIONS: actions,
+            **pages_config,
         },
     )
     try:

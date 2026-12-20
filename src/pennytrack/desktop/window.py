@@ -23,6 +23,9 @@ requirements-desktop.txt):
 - Its own menu items cannot have keyboard shortcuts, and its default menus
   have no Undo, Redo, Window or Help menu. So the menu bar is built here with
   AppKit, once the window exists, and replaces pywebview's.
+- AppKit must be used on the main thread. pywebview's own calls see to
+  that; "Show in Finder", asked for by a page on one of the server's
+  threads, uses ``AppHelper.callAfter``.
 - A file field opens the Mac's open panel, limited to the field's file
   types, so CSV import works as in a browser. Downloads do not: they are off
   by default, and when switched on pywebview fetches the file again without
@@ -56,6 +59,7 @@ FRAME_NAME = "PennyTrack window"
 # visible. With less than this, the window is centred instead.
 MIN_VISIBLE = 100
 SETTINGS_PAGE = "settings"
+REPORT_A_PROBLEM_PAGE = "settings#report-a-problem"
 
 # PennyTrack's own menu actions, by name.
 ABOUT = "about"
@@ -246,6 +250,12 @@ class NativeFiles:
         )
         return chosen_path(chosen)
 
+    def show_in_finder(self, path: Path) -> None:
+        """Open Finder on ``path``; safe from any thread (it runs on the main one)."""
+        from PyObjCTools import AppHelper
+
+        AppHelper.callAfter(_show_in_finder, path)
+
 
 class PyWebviewWindow:
     """The app's native window, menu bar and alerts, for ``desktop.shell``."""
@@ -303,16 +313,14 @@ def window_actions(window: Any, start_url: str, log_file: Path | None) -> MenuAc
     """Return PennyTrack's own menu actions for ``window``."""
     home = app_address(start_url)
 
-    def open_settings() -> None:
-        window.load_url(home + SETTINGS_PAGE)
+    def open_page(path: str) -> Callable[[], None]:
+        return lambda: window.load_url(home + path)
 
     return MenuActions(
         {
             ABOUT: _show_about,
-            SETTINGS: open_settings,
-            # Until Step 15 adds a "Report a problem" section, Settings is the
-            # page with the version and the data folder.
-            REPORT_A_PROBLEM: open_settings,
+            SETTINGS: open_page(SETTINGS_PAGE),
+            REPORT_A_PROBLEM: open_page(REPORT_A_PROBLEM_PAGE),
             SHOW_LOG_FILE: lambda: _show_log_file(log_file),
         }
     )
@@ -501,8 +509,16 @@ def _alert(title: str, message: str, buttons: list[str], *, critical: bool) -> i
 
 
 def _show_in_finder(path: Path) -> None:
-    """Open a Finder window with ``path`` selected."""
+    """Open a Finder window: a folder's contents, or a file selected.
+
+    Opening a folder, instead of selecting it, also works for ~/.pennytrack,
+    which Finder hides because its name starts with a dot.
+    """
     import AppKit
 
     url = AppKit.NSURL.fileURLWithPath_(str(path))
-    AppKit.NSWorkspace.sharedWorkspace().activateFileViewerSelectingURLs_([url])
+    workspace = AppKit.NSWorkspace.sharedWorkspace()
+    if path.is_dir():
+        workspace.openURL_(url)
+    else:
+        workspace.activateFileViewerSelectingURLs_([url])

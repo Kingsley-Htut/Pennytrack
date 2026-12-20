@@ -69,6 +69,7 @@ from pennytrack.web.context import (
     today,
 )
 from pennytrack.web.desktop import DesktopActions, desktop_actions
+from pennytrack.web.desktop_pages import app_settings, welcome_due
 from pennytrack.web.downloads import csv_download
 from pennytrack.web.formatting import date_label, format_amount, month_label
 from pennytrack.web.import_drafts import ImportDraft
@@ -824,7 +825,12 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
 
 @pages.get("/")
 def dashboard() -> ResponseReturnValue:
-    """Show how a month is going: figures, alerts and four charts (FR-18, FR-19)."""
+    """Show how a month is going: figures, alerts and four charts (FR-18, FR-19).
+
+    In the Mac app, a new user is shown the welcome page first (FR-31).
+    """
+    if welcome_due():
+        return redirect(url_for("desktop_pages.welcome"), code=303)
     try:
         months = dashboard_months(request.args, Month.of(today()))
         span = month_span(months.first, months.last)
@@ -1091,6 +1097,7 @@ def render_settings(
         data_folder=database.parent,
         database_file=database,
         version=__version__,
+        **app_settings(),
     )
     return page, 400 if error else 200
 

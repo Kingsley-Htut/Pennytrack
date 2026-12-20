@@ -77,7 +77,7 @@ The rules that keep the layers apart:
 | `services.py` | `ExpenseService`: add, get, list, find (search, filter, sort), update and delete expenses. Also `DEFAULT_CATEGORIES`. |
 | `category_service.py` | `CategoryService`: the category list (defaults, custom and in use, once each ignoring case), where each comes from and how many expenses use it, and adding custom categories. The menu and the web app both use it. |
 | `budget_service.py` | `BudgetService`: set and stop budgets from a month onward, list the changes and report each budget's status (ADR 0011). |
-| `settings_service.py` | `SettingsService`: the currency symbol, which is for display only (ADR 0018). |
+| `settings_service.py` | `SettingsService`: the currency symbol, which is for display only (ADR 0018), and whether the Mac app's welcome page has been finished (FR-31). |
 | `import_service.py` | `run_import()`: the one place an import is saved. It backs up the database first. The `import-csv` command, the Import / Export page and the API all call it. |
 | `export.py` | Writes the CSV export once (`write_csv()`), as a file for the menu (`export_expenses()`) or as bytes for a download (`csv_bytes()`) (ADR 0004). |
 
@@ -142,7 +142,8 @@ imports this package.
 | `web/paging.py` | Splits a list into pages of 25. |
 | `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
-| `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app, such as the save dialog, given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell. The web layer never imports the desktop package; in browser mode there are none and the pages work as in 2.0. |
+| `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
+| `web/desktop_pages.py` | The pages that come with the Mac app (Step 15, FR-31, FR-37): Welcome (`/welcome`), shown instead of the dashboard in the app until "Start using PennyTrack" is pressed (remembered in the database) or an expense exists; Your data (`/data`); "Show in Finder" (`POST /data/show`, app only, one of the known keys only); and what Settings shows only in the app. |
 | `templates/`, `static/` | Jinja2 templates, CSS, `app.js` and the tab icon. Nothing is loaded from other websites (ADR 0007). |
 
 ## Key data structures
@@ -177,7 +178,7 @@ One file, by default `~/.pennytrack/pennytrack.db` (ADR 0006, ADR 0008):
 |---|---|
 | `expenses` | One row per expense. `id` is an `INTEGER PRIMARY KEY`, so a new expense gets the highest ID plus one, as in 1.0. Amounts are whole cents. |
 | `categories` | Custom category names only. The defaults live in code, and a category used only by expenses needs no row. |
-| `settings` | Key and value pairs; today only `currency_symbol`. |
+| `settings` | Key and value pairs: `currency_symbol`, and `welcome_finished` once the Mac app's welcome page is done. |
 | `budget_changes` | One row per budget per month in which it was set or stopped (ADR 0011). |
 
 - **Money** is stored as INTEGER cents (12.10 is 1210). `money.py` converts
@@ -300,7 +301,7 @@ one PennyTrack changes a database at a time; a second one stops with
 | `ExpenseNotFoundError` | `repository.py` | `Error: ...`, back to the menu | 404 |
 | `StorageError` and its kinds in `database_errors.py` and `migrations.py` | `repository.py` | `Error: ...`; at start, exit code 1 | 503 |
 | `CsvImportError` | `csv_import.py` | `Error: ...`, exit code 1 | 400 |
-| `ExportError` | `export.py` | `Error: ...`, back to the menu | not used: downloads write no file |
+| `ExportError` | `export.py` | `Error: ...`, back to the menu | Downloads write no file. In the Mac app, where the export is written to the chosen place: 500, the Import / Export page with the error and "Nothing was saved." |
 | Missing or expired CSRF token | Flask-WTF | | 400, asking to reload the page |
 | Request to another host name | `web/security.py` | | 400 "Wrong address" |
 | Request without the launch cookie (Mac app only) | `web/security.py` | | 403 "Not this window" |
@@ -402,9 +403,9 @@ The 2.0 layer rules still hold, and 3.0 adds three:
   test checks that importing `pennytrack`, `pennytrack.web` and the shell does
   not load it (ADR 0027).
 - The web layer never calls the desktop layer directly. Where a page needs
-  the Mac, such as "Show in Finder", the shell gives `create_app()` a small
-  desktop-actions object. In browser mode there is none, and those buttons
-  are not shown.
+  the Mac, such as "Show in Finder" or the save dialog, the shell gives
+  `create_app()` a small `DesktopActions` object (`web/desktop.py`). In
+  browser mode there is none, and those buttons are not shown.
 
 ### Planned modules
 
@@ -415,7 +416,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
 | `lock.py`, `data_folder.py`, `app_log.py` | Built in Step 10: see [Startup services](#startup-services). | 10 |
 | `backup_service.py`, `database_copy.py` | Built in Step 11: see [Storage](#storage) and [Backups and restore](#backups-and-restore). | 11 |
 | `desktop/shell.py`, `desktop/window.py`, `desktop/__main__.py` | Built in Steps 12 and 13: see [The Mac app](#the-mac-app-desktop). | 12, 13 |
-| `web/pages.py` and templates | The welcome, data, backups and 1.0 import pages, and the desktop parts of Settings. | 15 to 17 |
+| `web/desktop_pages.py` and templates | Built in Step 15 for Welcome, Your data and the app's parts of Settings: see [Web app](#web-app-web). The 1.0 import and Backups pages follow in Steps 16 and 17. | 15 to 17 |
 
 ### Stopping the local server
 
@@ -512,8 +513,8 @@ throughout (ADR 0026), so no other PennyTrack has the database open.
 7. It makes the launch secret, builds the app with `create_app()`, starts the
    server on a free port and waits until it answers.
 8. It opens the window on the start address, which swaps the secret for a
-   cookie and redirects to the dashboard (to the welcome page on first run,
-   once Step 15 adds it). The window stays hidden until that first page has
+   cookie and redirects to the dashboard, which sends a new user on to the
+   welcome page (Step 15). The window stays hidden until that first page has
    loaded, so it never shows an empty or half-drawn page; after 5 seconds it
    is shown anyway.
 
@@ -543,12 +544,14 @@ what to do, with "Show Log File" when there is a log, and quits (FR-25).
   `tests/test_outside_links.py` checks.
 - The menu bar's About, Settings, Reporting a Problem and Show Log File in
   Finder are run by the window module. Settings loads the Settings page in
-  the window; Reporting a Problem does the same until Step 15 adds its own
-  section.
+  the window; Reporting a Problem opens its "Report a problem" section.
 - macOS saves the window's size and position whenever they change. In
   development (`python -m pennytrack.desktop`) they are saved in Python's
   preferences, so the built app starts centred once.
-- "Show in Finder" calls the desktop-actions object given by the shell.
+- "Show in Finder" on the Welcome and Your data pages posts the file's key
+  (never its path) to `/data/show`, which calls `DesktopActions`. The window
+  module runs it on the main thread, as AppKit needs, and opens a folder
+  (so the hidden `~/.pennytrack` works) or selects a file.
 
 ### Quit
 

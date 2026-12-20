@@ -239,12 +239,16 @@ class FakeWebview:
         self.loaded.append(url)
 
 
-def test_settings_and_reporting_a_problem_open_the_settings_page() -> None:
+def test_settings_opens_the_settings_page() -> None:
     webview = FakeWebview()
-    actions = window_actions(webview, START_URL, None)
-    actions.runAction_(FakeSender(SETTINGS))
-    actions.runAction_(FakeSender(REPORT_A_PROBLEM))
-    assert webview.loaded == ["http://127.0.0.1:52000/settings"] * 2
+    window_actions(webview, START_URL, None).runAction_(FakeSender(SETTINGS))
+    assert webview.loaded == ["http://127.0.0.1:52000/settings"]
+
+
+def test_reporting_a_problem_opens_its_section_of_settings() -> None:
+    webview = FakeWebview()
+    window_actions(webview, START_URL, None).runAction_(FakeSender(REPORT_A_PROBLEM))
+    assert webview.loaded == ["http://127.0.0.1:52000/settings#report-a-problem"]
 
 
 def test_every_own_action_in_the_menus_exists() -> None:
@@ -477,3 +481,28 @@ def test_installed_pywebview_has_the_save_dialog() -> None:
     options = inspect.signature(webview.Window.create_file_dialog).parameters
     for name in ("dialog_type", "directory", "save_filename"):
         assert name in options, name
+
+
+# --- Show in Finder (FR-31) ---
+
+
+@pytest.fixture
+def fake_app_helper(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
+    """A stand-in for PyObjCTools.AppHelper that records callAfter."""
+    import types
+
+    called: list[tuple[Any, ...]] = []
+    package = types.ModuleType("PyObjCTools")
+    helper = types.ModuleType("PyObjCTools.AppHelper")
+    helper.callAfter = lambda function, *args: called.append((function, *args))  # type: ignore[attr-defined]
+    package.AppHelper = helper  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "PyObjCTools", package)
+    monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", helper)
+    return called
+
+
+def test_show_in_finder_runs_on_the_main_thread(
+    fake_app_helper: list[tuple[Any, ...]], tmp_path: Path
+) -> None:
+    desktop_window.NativeFiles().show_in_finder(tmp_path)
+    assert fake_app_helper == [(desktop_window._show_in_finder, tmp_path)]
