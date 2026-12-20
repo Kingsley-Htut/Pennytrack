@@ -11,6 +11,7 @@ from flask_wtf.csrf import CSRFProtect
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
+from pennytrack.web.desktop_pages import desktop_pages
 from pennytrack.web.errors import register_error_handlers
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
@@ -57,9 +58,12 @@ def create_app(
         # The Mac app sets a new secret at each launch (ADR 0026). None, as in
         # "pennytrack serve", leaves the app as it was in 2.0.
         LAUNCH_SECRET=None,
-        # The Mac app's save dialog and other Mac actions (web/desktop.py).
-        # None, as in "pennytrack serve", keeps the 2.0 behaviour.
+        # The Mac app's save dialog and other Mac actions, its log file and its
+        # backups folder (web/desktop.py). None, as in "pennytrack serve",
+        # keeps the 2.0 behaviour.
         DESKTOP_ACTIONS=None,
+        LOG_FILE=None,
+        BACKUPS_FOLDER=None,
     )
     if config is not None:
         app.config.update(config)
@@ -74,6 +78,7 @@ def create_app(
     app.extensions[EXTENSION_KEY] = ImportDrafts()
     app.register_blueprint(api)
     app.register_blueprint(pages)
+    app.register_blueprint(desktop_pages)
     register_error_handlers(app)
     register_navigation(app)
     app.add_url_rule("/favicon.ico", "favicon", favicon)

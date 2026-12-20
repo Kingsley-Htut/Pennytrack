@@ -22,6 +22,52 @@
   </form>
 </section>
 
+{% if in_app %}
+<section class="page-section" aria-labelledby="data-heading">
+  <h2 id="data-heading">Your data</h2>
+  <dl class="details">
+    {% for item in files %}
+    <dt>{{ item.label }}</dt>
+    <dd>{{ item.path }}</dd>
+    {% endfor %}
+  </dl>
+  <p><a href="{{ url_for('desktop_pages.your_data') }}">Show your files in Finder</a></p>
+</section>
+
+<section class="page-section" aria-labelledby="backups-heading">
+  <h2 id="backups-heading">Backups</h2>
+  <p>PennyTrack backs up your data once a day when it opens, and keeps the newest {{ automatic_kept }} automatic backups. Backups you make yourself are never deleted. Before a restore, a safety backup of the data you have then is made, and the newest {{ safety_kept }} are kept.</p>
+  <dl class="details">
+    <dt>Backups folder</dt>
+    <dd>{{ backups_folder }}</dd>
+  </dl>
+</section>
+
+<section class="page-section" aria-labelledby="about-heading">
+  <h2 id="about-heading">About PennyTrack</h2>
+  <dl class="details">
+    <dt>Version</dt>
+    <dd>{{ version }}</dd>
+  </dl>
+  <p class="muted">PennyTrack keeps your expenses on this Mac. It has no account and sends nothing anywhere.</p>
+</section>
+
+<section class="page-section" id="report-a-problem" aria-labelledby="report-heading">
+  <h2 id="report-heading">Report a problem</h2>
+  <p>If something goes wrong, write down:</p>
+  <ol>
+    <li>what you did, what you expected and what happened instead, with any message PennyTrack showed</li>
+    <li>the version: {{ version }}</li>
+    <li>the time it happened, so it can be found in the log file</li>
+  </ol>
+  {% if log_file %}
+  <p>The log file is {{ log_file }}. Help, Show Log File in Finder finds it. It records events and errors only, never amounts, descriptions or categories, so it is safe to attach.</p>
+  {% else %}
+  <p>PennyTrack could not write its log file this time, so there is none to attach.</p>
+  {% endif %}
+  <p>Then open an issue on <a href="{{ issues_url }}" target="_blank" rel="noopener noreferrer">PennyTrack's GitHub Issues page</a>. It opens in your browser.</p>
+</section>
+{% else %}
 <section class="page-section" aria-labelledby="data-heading">
   <h2 id="data-heading">Your data</h2>
   <dl class="details">
@@ -34,4 +80,5 @@
   </dl>
   <p class="muted">These are shown for information and cannot be changed here. The database file holds everything PennyTrack stores. To back it up, stop PennyTrack and copy the file.</p>
 </section>
+{% endif %}
 {% endblock %}

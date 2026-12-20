@@ -22,6 +22,7 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -47,6 +48,8 @@ from pennytrack.lock import (
     acquire_lock,
     lock_path_for,
 )
+from pennytrack.models import NewExpense
+from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web.security import LAUNCH_PATH_PREFIX
 from pennytrack.web.server import HOST, LocalServer, ServerNotReadyError
 
@@ -195,7 +198,7 @@ def test_the_window_opens_the_start_address_on_a_free_port(
     assert window.warnings == []
 
 
-def test_the_window_gets_the_dashboard_through_the_start_address(
+def test_the_window_gets_the_welcome_page_on_the_first_run(
     data: Path, logs: Path
 ) -> None:
     seen: list[tuple[str, int, str]] = []
@@ -206,8 +209,51 @@ def test_the_window_gets_the_dashboard_through_the_start_address(
     assert run(FakeWindow(use_the_app), data, logs) == 0
     ((final_url, status, page),) = seen
     assert status == 200
+    assert urlsplit(final_url).path == "/welcome"
+    assert "Welcome to PennyTrack" in page
+    assert "Show the database in Finder" in page
+
+
+def test_the_window_gets_the_dashboard_once_there_are_expenses(
+    data: Path, logs: Path
+) -> None:
+    data.mkdir()
+    SqliteExpenseRepository(data / "pennytrack.db").add_many(
+        [
+            NewExpense(
+                date=datetime.date(2026, 12, 1),
+                amount=Decimal("4.50"),
+                category="Food",
+                description="Tea",
+            )
+        ]
+    )
+    seen: list[tuple[str, int, str]] = []
+
+    def use_the_app(start_url: str) -> None:
+        seen.append(visit(start_url))
+
+    assert run(FakeWindow(use_the_app), data, logs) == 0
+    ((final_url, _, page),) = seen
     assert urlsplit(final_url).path == "/"
     assert "Dashboard" in page
+
+
+def test_settings_in_the_window_show_the_log_file_and_backups_folder(
+    data: Path, logs: Path
+) -> None:
+    pages: list[str] = []
+
+    def open_settings(start_url: str) -> None:
+        opener = window_opener()
+        visit(start_url, opener)
+        home = f"http://{HOST}:{port_of(start_url)}"
+        pages.append(visit(f"{home}/settings", opener)[2])
+
+    assert run(FakeWindow(open_settings), data, logs) == 0
+    assert str(logs / LOG_FILE_NAME) in pages[0]
+    assert str(data / "backups") in pages[0]
+    assert 'id="report-a-problem"' in pages[0]
 
 
 def test_a_request_without_the_window_cookie_is_refused(data: Path, logs: Path) -> None:

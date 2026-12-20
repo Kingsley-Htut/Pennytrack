@@ -57,6 +57,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_import_service.py` | Applying a planned import |
 | | `tests/test_export.py` | CSV bytes, ordering, formula protection, overwrite and temp-file handling |
 | | `tests/test_export_download.py` | The export as bytes for downloads, identical to the file export |
+| | `tests/test_desktop_pages.py` | The Mac app's own pages (FR-31, FR-37), with a stand-in for the Mac: the welcome page first for a new user, "Start using PennyTrack" remembered in the database and needing its form token, an expense skipping it, Your data with and without a log file, "Show in Finder" for each known file only (anything else refused, the form token, a file that does not exist yet, where it returns), Settings' app sections, and browser mode unchanged |
 | | `tests/test_export_in_app.py` | Export in the Mac app (FR-33), with a stand-in save dialog: the suggested name, the same bytes as the download, the banner, one expense, the date range, replacing a file, cancelling, a bad date refused before the dialog, a file that cannot be written, browser mode unchanged, and that the web app never imports the desktop package |
 | Budgets, categories and settings | `tests/test_budgets.py` | Budget models and the OK, Approaching and Exceeded calculations |
 | | `tests/test_budget_service.py` | Budget use cases with in-memory stand-ins for storage |

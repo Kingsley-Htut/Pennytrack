@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "components.html" import finder_button %}
+{% block title %}Your data{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Your data</h1>
+</div>
+<p>Everything PennyTrack stores is in these files, on this Mac only. There is no account, and nothing is sent anywhere.</p>
+<dl class="details">
+  {% for item in files %}
+  <dt>{{ item.label }}</dt>
+  <dd>{{ item.path }}</dd>
+  {% endfor %}
+</dl>
+{% if in_app %}
+<div class="form-actions">
+  {% for item in files %}
+  {{ finder_button(item, "data") }}
+  {% endfor %}
+</div>
+{% endif %}
+<p class="muted">The database holds every expense, category, budget and setting. The log file records what the app did and any errors, never amounts, descriptions or categories.</p>
+{% endblock %}

@@ -88,14 +88,40 @@ Start the app as in section 2, with at least one expense.
       `.csv` files can be chosen. Choose the file just exported and press
       Preview: the preview shows every row as a duplicate. Press Cancel.
 
-## 5. A second copy
+## 5. Welcome, Your data and Settings
+
+Start the app with a new, empty folder:
+
+```bash
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-welcome
+```
+
+- [ ] The window opens on "Welcome to PennyTrack", which shows where the
+      database is and says nothing is sent anywhere.
+- [ ] "Show the database in Finder" opens Finder with `pennytrack.db`
+      selected.
+- [ ] "Start using PennyTrack" opens the dashboard. Quit and start the app
+      again with the same command: it opens on the dashboard.
+- [ ] Settings shows Your data (with the log file), Backups, About
+      PennyTrack with the version, and Report a problem.
+- [ ] "Show your files in Finder" opens Your data. "Show the data folder in
+      Finder" opens the folder's contents; the database and log file buttons
+      select those files.
+- [ ] Help > Reporting a Problem opens Settings at "Report a problem". The
+      "GitHub Issues page" link opens in your default browser, not in the
+      app window.
+- [ ] Tab through the Welcome and Your data pages: every button can be
+      reached and shows a focus outline, and VoiceOver (Cmd+F5) reads each
+      button's full name.
+
+## 6. A second copy
 
 - [ ] Start the app as in section 2. In a third Terminal tab, run the same
       three commands. An alert says "PennyTrack is already running." and
       tells you to switch to it in the Dock. Press Quit. The first window
       still works. Quit it.
 
-## 6. The log file
+## 7. The log file
 
 - [ ] In Finder, choose Go > Go to Folder, enter
       `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
@@ -103,7 +129,7 @@ Start the app as in section 2, with at least one expense.
       after a normal quit, a line ending "PennyTrack stopped.". No line
       contains an amount, a description or a category.
 
-## 7. When the app cannot start
+## 8. When the app cannot start
 
 In Terminal:
 

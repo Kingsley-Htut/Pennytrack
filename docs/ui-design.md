@@ -873,7 +873,7 @@ and dark following the system).
 | View | Reload (Cmd+R) | Reloads the current page |
 | | Enter Full Screen (Control+Cmd+F) | Standard |
 | Window | Minimize (Cmd+M), Zoom, Close (Cmd+W) | Close quits the app |
-| Help | Reporting a Problem | Opens the "Report a problem" section of Settings (FR-37). Until Step 15 adds that section, it opens Settings. |
+| Help | Reporting a Problem | Opens the "Report a problem" section of Settings (FR-37) |
 | | Show Log File in Finder | Selects the log file in Finder (FR-36). Left out when the log file cannot be written. |
 
 There is no File menu: PennyTrack has no documents, and import, export and
@@ -883,16 +883,17 @@ menu bar itself with AppKit (Step 13).
 
 ### 13.4 Pages and navigation
 
-New and changed pages (addresses are confirmed when built):
+New and changed pages (addresses are confirmed when built; Welcome, Your data
+and Settings were built in Step 15):
 
 | Page | Address | Question it answers | Main parts | Step |
 |---|---|---|---|---|
 | Welcome | `/welcome` | What is this, and where is my data? | See 13.5 | 15 |
-| Your data | `/data` | Where are my files? | The data folder, the database and the log file, each with its path and "Show in Finder" (FR-31) | 15 |
+| Your data | `/data` | Where are my files? | The data folder, the database and the log file, each with its path, then a "Show the ... in Finder" button for each (FR-31). The log file is left out when it could not be written. | 15 |
 | Backups | `/backups` | Is my data backed up, and can I go back? | See 13.7 | 17 |
 | Restore | `/backups/restore` | Am I sure? | See 13.7 | 17 |
 | Import / Export | `/import-export` | (2.0, plus) | A third part, "Import from PennyTrack 1.0" (13.6) | 16 |
-| Settings | `/settings` | (2.0, plus) | Version, data folder, database, log file, backup rules, "Report a problem" (FR-37), and a link to Your data | 15 |
+| Settings | `/settings` | (2.0, plus) | In the app: Your data (data folder, database, log file, and a link to Your data), Backups (the rules and the backups folder), About PennyTrack (the version) and Report a problem (`#report-a-problem`: what to write down, where the log file is, and a link to the GitHub Issues page that opens in the browser) (FR-37). Browser mode keeps the 2.0 page. | 15 |
 
 Navigation order: Dashboard, Expenses, Budgets, Reports, Categories,
 Import / Export, Backups, Settings. Welcome and Your data are reached from
@@ -913,9 +914,11 @@ a download, as in 2.0.
 
 ### 13.5 First run: the welcome page
 
-Shown instead of the dashboard when the app has just created the data folder,
-or when the folder holds 1.0 data and no database. It stays the start page
-until "Start using PennyTrack" is pressed or an expense exists.
+Shown instead of the dashboard in the app (never in browser mode) until
+"Start using PennyTrack" is pressed or an expense exists. Pressing it is
+remembered in the database (setting `welcome_finished`), so a restart opens
+the dashboard. The 1.0 notice below comes with the in-app 1.0 import
+(Step 16); until then the app does not open when 1.0 data waits (13.8).
 
 ```text
 +--------------------------------------------------------------+
@@ -925,7 +928,8 @@ until "Start using PennyTrack" is pressed or an expense exists.
 | Welcome to PennyTrack                                  (h1)  |
 |                                                              |
 | Your expenses are stored on this Mac only, in:               |
-|   ~/.pennytrack/pennytrack.db        [Show in Finder]        |
+|   ~/.pennytrack/pennytrack.db                                |
+|   [Show the database in Finder]                              |
 | There is no account and nothing is sent anywhere.            |
 | PennyTrack backs up your data once a day when it opens and   |
 | keeps the newest 10 automatic backups.                       |
@@ -1054,5 +1058,8 @@ direction (13.9).
 Decided in Step 13: where the window's size and position are stored (13.2)
 and the About panel (13.3).
 
-Still open, decided in the step named: exact page addresses (15 to 17), the
-icon's exact numbers and how macOS 26 shows it (18).
+Decided in Step 15: the addresses `/welcome` and `/data` (13.4).
+
+Still open, decided in the step named: the exact addresses of the 1.0 import
+and backups pages (16 and 17), the icon's exact numbers and how macOS 26 shows
+it (18).

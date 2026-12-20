@@ -1,4 +1,5 @@
-"""Settings use cases: the currency symbol shown with amounts (FR-21, ADR 0018).
+"""Settings use cases: the currency symbol shown with amounts (FR-21, ADR 0018),
+and whether the Mac app's welcome page has been finished (FR-31).
 
 The symbol is for display on the web pages only. Stored amounts, CSV files,
 the JSON API and the terminal menu keep plain numbers, and nothing is ever
@@ -11,6 +12,7 @@ from pennytrack.validation import ValidationError
 CURRENCY_SYMBOL = "currency_symbol"
 DEFAULT_CURRENCY_SYMBOL = "$"
 MAX_SYMBOL_LENGTH = 5
+WELCOME_FINISHED = "welcome_finished"
 
 
 def parse_currency_symbol(text: str) -> str:
@@ -55,3 +57,11 @@ class SettingsService:
         symbol = parse_currency_symbol(text)
         self._settings.save_setting(CURRENCY_SYMBOL, symbol)
         return symbol
+
+    def welcome_finished(self) -> bool:
+        """True once "Start using PennyTrack" was pressed on the welcome page."""
+        return self._settings.get_setting(WELCOME_FINISHED) is not None
+
+    def finish_welcome(self) -> None:
+        """Remember that the welcome page is done, in the database (FR-31)."""
+        self._settings.save_setting(WELCOME_FINISHED, "yes")

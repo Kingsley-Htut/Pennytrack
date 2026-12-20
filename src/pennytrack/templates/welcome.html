@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "components.html" import finder_button %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Welcome to PennyTrack</h1>
+</div>
+<p>Your expenses are stored on this Mac only, in this file:</p>
+<dl class="details">
+  <dt>{{ database.label }}</dt>
+  <dd>{{ database.path }}</dd>
+</dl>
+{% if in_app %}
+<div class="form-actions">
+  {{ finder_button(database, "welcome") }}
+</div>
+{% endif %}
+<p>There is no account, and nothing is sent anywhere.</p>
+{% if in_app %}
+<p>PennyTrack backs up your data once a day when it opens, and keeps the newest {{ automatic_kept }} automatic backups.</p>
+{% endif %}
+<form method="post" action="{{ url_for('desktop_pages.finish_welcome') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Start using PennyTrack</button>
+  </div>
+</form>
+<p class="muted">You can see where your files are at any time under Settings, Your data.</p>
+{% endblock %}
