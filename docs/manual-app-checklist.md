@@ -1,0 +1,84 @@
+# Manual app checklist
+
+The automated tests run the Mac app's shell with a fake window (ADR 0027).
+They cannot open the real window, press its buttons or look at it. This
+checklist covers what only a person on a Mac can check. It grows with each
+desktop step and is completed in Step 21; every item is run before the
+v3.0.0 release.
+
+It uses throwaway data folders in `/tmp` and never touches `~/.pennytrack`.
+Record each run in the log at the end.
+
+## 1. Set up
+
+The app runs from `.venv`, with the desktop dependencies installed
+(`requirements-desktop.txt`). Until the app is built (Step 19), it is started
+from Terminal, and macOS may show it with Python's name and icon in the Dock
+and the menu bar instead of PennyTrack's.
+
+## 2. Open and quit
+
+In a second Terminal tab:
+
+```bash
+cd "$HOME/Developer/Pennytrack"
+source .venv/bin/activate
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev
+```
+
+- [ ] Within a few seconds a window titled "PennyTrack" appears in the
+      middle of the screen, about 1200 by 800 points, already showing the
+      dashboard. No white or empty page appears first.
+- [ ] The window has the normal close, minimise and zoom buttons, and no
+      address bar or browser buttons.
+- [ ] Add an expense with "Add expense". It appears on the Expenses page.
+- [ ] Text on a page can be selected with the mouse and copied with Cmd+C,
+      and pasted into a form field with Cmd+V.
+- [ ] Dragging a corner cannot make the window smaller than about 800 by 600
+      points.
+- [ ] Switch macOS between Light and Dark (System Settings > Appearance).
+      The pages follow.
+- [ ] Press Cmd+Q. The window closes and the Terminal tab shows its prompt
+      again within a few seconds.
+- [ ] Start it again with the same command, and close the window with its
+      red close button. The window closes and the prompt comes back.
+- [ ] Start it again and choose Quit from the first menu, next to the Apple
+      menu (it may be named "Python" until the app is built). The window
+      closes and the prompt comes back.
+- [ ] Start it once more. The expense added earlier is still there. Quit.
+
+## 3. A second copy
+
+- [ ] Start the app as in section 2. In a third Terminal tab, run the same
+      three commands. An alert says "PennyTrack is already running." and
+      tells you to switch to it in the Dock. Press Quit. The first window
+      still works. Quit it.
+
+## 4. The log file
+
+- [ ] In Finder, choose Go > Go to Folder, enter
+      `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
+      Console or TextEdit). Each run has a line ending "is starting." and,
+      after a normal quit, a line ending "PennyTrack stopped.". No line
+      contains an amount, a description or a category.
+
+## 5. When the app cannot start
+
+In Terminal:
+
+```bash
+mkdir -p /tmp/pennytrack-dev-damaged
+python -c "open('/tmp/pennytrack-dev-damaged/pennytrack.db', 'w').write('not a database ' * 20)"
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-damaged
+```
+
+- [ ] No window opens. An alert says "PennyTrack could not start.", that the
+      database is damaged and that your data was not changed, with the
+      buttons "Quit" and "Show Log File".
+- [ ] Press "Show Log File". A Finder window opens with `pennytrack.log`
+      selected, and the Terminal prompt comes back.
+
+## Run log
+
+| Date | macOS | Sections | Result | Notes |
+|---|---|---|---|---|

@@ -977,21 +977,24 @@ The Backups page:
 - After a restore, a success banner gives the new number of expenses and
   total, and the name of the safety backup, which can be restored to undo it.
 - If the automatic backup at launch failed, the dashboard shows a warning
-  banner (Approaching colours, triangle shape) with a link to Backups.
+  banner (Approaching colours, triangle shape) with a link to Backups. Until
+  this page is built (Step 17), a warning alert says so instead (13.8).
 
 ### 13.8 Loading and error windows
 
 | Situation | What appears |
 |---|---|
-| Starting | The window opens on a small local page, "Starting PennyTrack...", with `role="status"`, in the Harbour colours, until the dashboard loads. Usually shown for less than a second. |
-| Already running, and macOS did not bring it forward | A native alert: "PennyTrack is already running." with what to do (switch to it in the Dock, or quit it and open it again), and a Quit button |
-| Startup failed (for example, a damaged database or a data folder that cannot be created) | A native alert: "PennyTrack could not start." with the reason in plain words, what to do, and the buttons "Show Log File" and "Quit". Nothing was changed; the alert says so when that is true. |
+| Starting | The window stays hidden until its first page has loaded, then appears with the page already drawn, so it never shows an empty or half-drawn page. After 5 seconds it appears anyway. Until then macOS shows the app as opening, as for any app. (Changed in Step 12 from a separate "Starting PennyTrack..." page, which would have been shown for well under a second and needed its own styles.) |
+| Already running, and macOS did not bring it forward | A native alert: "PennyTrack is already running." with "Switch to it in the Dock, or quit it and open PennyTrack again." and a Quit button. If the menu or `pennytrack serve` has the data open, the alert names it and says to quit it first. |
+| Startup failed (for example, a damaged database or a data folder that cannot be created) | A native alert: "PennyTrack could not start." with the reason in plain words and what to do, and the buttons "Quit" (the default, Return) and "Show Log File" (only when there is a log file). "Your data was not changed." is added when that is true. |
+| The log file cannot be written, or today's automatic backup failed | A warning alert with an OK button before the window opens; the app then opens as usual. Once the Backups page exists (Step 17), a failed backup is shown as the dashboard banner in 13.7 instead. |
+| An error after the window has opened that no page can show | A native alert: "PennyTrack stopped because of an error." saying that every change saved before it is kept and where the details are, with "Quit" and "Show Log File" |
 | A page fails while in use | The 2.0 error pages and banners (section 9), inside the window |
 | Unexpected error page | In the app it says the details are in the log file and that Help > Show Log File in Finder finds it, instead of "the Terminal window". `pennytrack serve` keeps the 2.0 wording. |
 
-Native alerts are used only when no page can be shown. Their exact look
-depends on what the desktop package can show through pywebview or PyObjC,
-checked in Step 12.
+Native alerts are used only when no page can be shown. They are AppKit's
+standard alerts (`NSAlert`, through PyObjC), so they look and read like any
+Mac alert (Step 12).
 
 ### 13.9 App icon: the Harbour coin
 
