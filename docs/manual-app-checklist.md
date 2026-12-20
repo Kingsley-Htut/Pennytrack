@@ -328,3 +328,5 @@ that can be automated; these are the parts only a person on a Mac can see.
 
 | Date | macOS | Sections | Result | Notes |
 |---|---|---|---|---|
+| 2026-12-21 | 26.3.1 | 11 (build), 12 | Pass | Step 20: built from b8b7378 with the Step 20 files not yet committed. The install stopped while PennyTrack ran, installed it, changed nothing after "n" and replaced it after "y", keeping the old copy. No App Management prompt. |
+| 2026-12-21 | 26.3.1 | 11 (build), 12 (replace), 13 | Pass | Step 21: built from 98c808b (clean) and installed. Force quit and reopen, sleep and wake, a taken port (and a clean Ctrl+C in `serve`), `curl` refused with 403 and Safari's "Not this window", keyboard only and VoiceOver on the new pages. |
