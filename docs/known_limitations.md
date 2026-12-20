@@ -14,6 +14,10 @@ are explained in an architecture decision record (ADR, see
 - **Alerts appear only on PennyTrack's pages.** There are no emails or
   notifications.
 - **No recurring expenses, bank imports, receipt scanning or predictions.**
+- **PennyTrack.app is built for one Mac.** It is built on the Mac that uses
+  it, for Apple silicon only, and signed ad hoc, not notarised. It is not
+  made to be copied to another Mac, and building it needs an internet
+  connection (ADR 0025).
 
 ## Data and storage
 

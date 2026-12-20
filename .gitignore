@@ -6,8 +6,10 @@ build/
 dist/
 
 # Briefcase (ADR 0025): it builds the app in build/ and packages in dist/
-# (both above), and saves a log of a failed command in logs/.
+# (both above), saves a log of a failed command in logs/, and keeps the
+# environment it installs the app's packages with in .briefcase/.
 /logs/
+/.briefcase/
 
 # Virtual environments
 .venv/

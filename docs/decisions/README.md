@@ -36,12 +36,13 @@ Every record listed here has the status Accepted.
 | [0025](0025-packaging-and-signing.md) | Briefcase builds PennyTrack.app, signed ad hoc | 3.0 |
 | [0026](0026-communication-and-lifecycle.md) | A protected local server, one lock per database, one process | 3.0 |
 | [0027](0027-desktop-testing-and-ci.md) | Desktop tests with a fake window, CI on Linux only | 3.0 |
+| [0028](0028-how-the-app-starts.md) | PennyTrack.app starts through `python -m pennytrack` | 3.0 |
 
 ## Writing a new record
 
-Use the next number (0028) and the same layout as records 0005 onwards:
+Use the next number (0029) and the same layout as records 0005 onwards:
 
-- a title line, `# 0028: Title`
+- a title line, `# 0029: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`
