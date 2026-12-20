@@ -90,7 +90,7 @@ The rules that keep the layers apart:
 | `migrations.py` | The versioned schema and `open_database()`, which upgrades an older database after backing it up and refuses a newer one (ADR 0006). |
 | `database_errors.py` | Turns SQLite's errors into plain messages: busy, damaged, read-only, missing, disk full (ADR 0023). |
 | `import_backup.py` | The database copy made before an import; keeps the newest 5. |
-| `database_copy.py` | The shared SQLite copy helpers: `copy_database()` (SQLite's backup API, then a schema version check), `open_read_only()` for files that must never change, and `is_sqlite_file()`. Used by `import_backup.py` and `backup_service.py`. |
+| `database_copy.py` | The shared SQLite copy helpers: `copy_database()` (SQLite's backup API, then a schema version check), `open_read_only()` for files that must never change, `is_sqlite_file()`, and `give_up_when_busy()`, which stops a copy that another program's lock would keep waiting for ever. Used by `import_backup.py`, `backup_service.py` and `migrations.py`. |
 | `backup_service.py` | `BackupService` (Step 11, FR-34, FR-35): automatic, manual and safety backups in `~/.pennytrack/backups/`, listing all four kinds newest first, pruning, and restore. See [Backups and restore](#backups-and-restore). |
 | `json_migration.py` | `pennytrack migrate-json`: the one-time copy of 1.0 JSON data into SQLite, with a JSON backup, an all-or-nothing write and a read-back check (ADR 0009). `preview_json()` reads a file the same way without writing anything, for the Mac app's 1.0 import, which uses the same migration (FR-32). |
 | `storage.py` | The 1.0 `JsonExpenseRepository`, now only read by the migration. |
@@ -542,6 +542,15 @@ address-safe characters from Python's `secrets` module), kept in memory only:
 
 Built in Step 11 (`backup_service.py`). The caller holds the database's lock
 throughout (ADR 0026), so no other PennyTrack has the database open.
+
+Another program, such as a database browser, can still hold a lock on the
+file. Python's backup API would wait for ever then, so every copy (backups,
+the import backup and the backup before an upgrade) passes
+`give_up_when_busy` (`database_copy.py`): after the connection's 5 second
+timeout it stops with the plain "is busy: another program is using it"
+message and removes what it wrote. A restore checks for such a lock first
+and refuses with nothing changed, instead of treating the busy database as
+damaged and renaming a copy over it (Step 21).
 
 - Names: `pennytrack-<kind>-<YYYYMMDD-HHMMSS±HHMM>.db` in local time with
   its UTC offset, so the order is right when daylight saving time ends. Two

@@ -54,6 +54,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A backup no longer waits for ever while another program, such as a
+  database browser, holds a lock on the database: after 5 seconds it stops,
+  says the database is busy and leaves nothing behind. This covers the
+  backups before a CSV import and before a database upgrade too. A restore
+  in the app is refused, with nothing changed, instead of treating the busy
+  database as damaged and replacing the file.
 - `pennytrack serve` stops cleanly on Ctrl+C: a request that is still
   running gets its answer first, and pressing Ctrl+C again while it stops no
   longer ends it with a traceback.
