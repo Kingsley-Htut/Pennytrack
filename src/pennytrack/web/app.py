@@ -11,6 +11,7 @@ from flask_wtf.csrf import CSRFProtect
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
 from pennytrack.web.api import api
+from pennytrack.web.backups_pages import backups
 from pennytrack.web.desktop_pages import desktop_pages
 from pennytrack.web.errors import register_error_handlers
 from pennytrack.web.import_1_0 import import_1_0
@@ -66,6 +67,7 @@ def create_app(
         LOG_FILE=None,
         BACKUPS_FOLDER=None,
         JSON_DATA=None,
+        BACKUP_PROBLEM=None,
     )
     if config is not None:
         app.config.update(config)
@@ -82,6 +84,7 @@ def create_app(
     app.register_blueprint(pages)
     app.register_blueprint(desktop_pages)
     app.register_blueprint(import_1_0)
+    app.register_blueprint(backups)
     register_error_handlers(app)
     register_navigation(app)
     app.add_url_rule("/favicon.ico", "favicon", favicon)

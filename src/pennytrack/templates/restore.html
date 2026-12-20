@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, scroll_table %}
+{% block title %}{% if notice %}Error: {% endif %}Restore this backup?{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Restore this backup?</h1>
+</div>
+{% if notice %}{{ banner("error", notice) }}{% endif %}
+<p>Your current data will be replaced. A safety backup of it is made first.</p>
+<dl class="details">
+  <dt>Kind</dt>
+  <dd>{{ kind }}</dd>
+  <dt>Created</dt>
+  <dd>{{ made }}</dd>
+  <dt>File</dt>
+  <dd>{{ path }}</dd>
+</dl>
+{% call scroll_table("This backup and your data now") %}
+<table class="table">
+  <thead>
+    <tr>
+      <th scope="col">What</th>
+      <th scope="col">This backup</th>
+      <th scope="col">Your data now</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Expenses</th>
+      <td>{{ backup_count }}</td>
+      <td>{{ current_count }}</td>
+    </tr>
+    <tr>
+      <th scope="row">Total</th>
+      <td>{{ backup_total }}</td>
+      <td>{{ current_total }}</td>
+    </tr>
+  </tbody>
+</table>
+{% endcall %}
+<form method="post" action="{{ url_for('backups.restore') }}" data-busy-label="Restoring...">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="backup" value="{{ name }}">
+  <input type="hidden" name="sha256" value="{{ sha256 }}">
+  <div class="form-actions">
+    <button class="button button-danger" type="submit">Restore this backup</button>
+    <a class="button button-secondary" href="{{ url_for('backups.backups_page') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

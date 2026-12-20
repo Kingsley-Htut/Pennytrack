@@ -70,6 +70,7 @@ from pennytrack.web.context import (
 )
 from pennytrack.web.desktop import (
     DesktopActions,
+    backup_problem,
     desktop_actions,
     found_json_data,
     in_app,
@@ -842,10 +843,18 @@ def dashboard() -> ResponseReturnValue:
     except ValidationError as error:
         # The form keeps what was typed, so it can be corrected.
         form = {name: request.args.get(name, "") for name in DASHBOARD_FIELDS}
-        html = render_template("dashboard.html", error=str(error), form=form)
+        html = render_template(
+            "dashboard.html",
+            error=str(error),
+            form=form,
+            backup_problem=backup_problem(),
+        )
         return html, 400
     return render_template(
-        "dashboard.html", error=None, **dashboard_context(months, span)
+        "dashboard.html",
+        error=None,
+        backup_problem=backup_problem(),
+        **dashboard_context(months, span),
     )
 
 

@@ -42,6 +42,7 @@ def test_navigation_order_matches_the_design() -> None:
         "Reports",
         "Categories",
         "Import / Export",
+        "Backups",
         "Settings",
     ]
 

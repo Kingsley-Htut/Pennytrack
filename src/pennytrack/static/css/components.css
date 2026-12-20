@@ -192,6 +192,18 @@
   color: var(--color-bad);
 }
 
+/* A problem that does not stop anything, such as a failed automatic backup
+   (ui-design 13.7): the Approaching colours and the triangle shape. */
+.banner-warning {
+  border-color: var(--color-warn);
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.banner-warning a {
+  color: inherit;
+}
+
 .icon {
   flex: none;
   width: 1.25em;

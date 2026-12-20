@@ -17,9 +17,11 @@
 </svg>
 {%- endmacro %}
 
-{% macro banner(kind, message) -%}
+{% macro banner(kind, message, link_url=None, link_label=None) -%}
 {% if kind == "error" -%}
 <div class="banner banner-error" role="alert">{{ icon("cross") }}<p>{{ message }}</p></div>
+{%- elif kind == "warning" -%}
+<div class="banner banner-warning" role="status">{{ icon("warning") }}<p>{{ message }}{% if link_url %} <a href="{{ link_url }}">{{ link_label }}</a>{% endif %}</p></div>
 {%- else -%}
 <div class="banner banner-success" role="status">{{ icon("tick") }}<p>{{ message }}</p></div>
 {%- endif %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, scroll_table %}
+{% block title %}{% if error %}Error: {% endif %}Backups{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Backups</h1>
+  <form method="post" action="{{ url_for('backups.back_up_now') }}" data-busy-label="Backing up...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button-primary" type="submit">Back up now</button>
+  </form>
+</div>
+{% if error %}{{ banner("error", error) }}{% endif %}
+<p>Automatic backups are made once a day when PennyTrack opens, and the newest {{ automatic_kept }} are kept. Backups you make with "Back up now" are never deleted. Before every restore, a safety backup of your data is made, and the newest {{ safety_kept }} are kept.</p>
+<p class="muted">Backups folder: {{ folder }}</p>
+
+{% if rows %}
+{% call scroll_table("Backups") %}
+<table class="table">
+  <thead>
+    <tr>
+      <th scope="col">Kind</th>
+      <th scope="col">Created</th>
+      <th scope="col" class="amount">Size</th>
+      <th scope="col">Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.kind }}</td>
+      <td>{{ row.made }}</td>
+      <td class="amount">{{ row.size }}</td>
+      <td><a href="{{ url_for('backups.confirm', backup=row.name) }}">Restore<span class="visually-hidden"> the {{ row.kind|lower }} backup from {{ row.made }}</span></a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+{% else %}
+<p>There are no backups yet.</p>
+{% endif %}
+
+<section class="page-section" aria-labelledby="from-file-heading">
+  <h2 id="from-file-heading">Restore from a file</h2>
+  <p>Restore a backup kept somewhere else, such as a copy on an external drive. It is checked before anything changes.</p>
+  <form method="post" action="{{ url_for('backups.choose_file') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-actions">
+      <button class="button button-secondary" type="submit">Choose a backup file</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

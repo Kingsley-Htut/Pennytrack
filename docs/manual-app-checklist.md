@@ -141,14 +141,40 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-1-0
       `/tmp/pennytrack-dev-1-0/expenses.json`: the same preview appears.
       Press Cancel; nothing is imported.
 
-## 7. A second copy
+## 7. Backups and restore
+
+Start the app with the folder from section 2, which has expenses:
+
+```bash
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev
+```
+
+- [ ] The navigation has Backups between Import / Export and Settings.
+- [ ] Backups > "Back up now" shows a green banner with the backup's name,
+      and the table lists it as Manual with today's date and time and a size.
+- [ ] Add an expense. Then "Restore" on the manual backup shows "Restore
+      this backup?" with the backup's number of expenses and total next to
+      your data now, and a red "Restore this backup" button.
+- [ ] "Cancel" changes nothing. "Restore" again, then "Restore this backup":
+      the banner gives the new number of expenses and total and names the
+      safety backup. The expense added after the backup is gone.
+- [ ] "Restore" on that safety backup, then "Restore this backup", brings
+      the expense back (the undo).
+- [ ] "Choose a backup file" opens the Mac's open dialog, which only offers
+      `.db` files. Choose a backup from the backups folder (Cmd+Shift+G,
+      `/tmp/pennytrack-dev/backups`): the confirmation page shows "Chosen
+      file". Press Cancel.
+- [ ] Tab through the Backups page: every Restore link and button can be
+      reached, and VoiceOver reads each Restore link with its kind and time.
+
+## 8. A second copy
 
 - [ ] Start the app as in section 2. In a third Terminal tab, run the same
       three commands. An alert says "PennyTrack is already running." and
       tells you to switch to it in the Dock. Press Quit. The first window
       still works. Quit it.
 
-## 8. The log file
+## 9. The log file
 
 - [ ] In Finder, choose Go > Go to Folder, enter
       `~/Library/Logs/PennyTrack` and open `pennytrack.log` (it opens in
@@ -156,7 +182,7 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-dev-1-0
       after a normal quit, a line ending "PennyTrack stopped.". No line
       contains an amount, a description or a category.
 
-## 9. When the app cannot start
+## 10. When the app cannot start
 
 In Terminal:
 

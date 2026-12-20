@@ -1,12 +1,15 @@
 """The site navigation shared by every page (docs/ui-design.md, section 3).
 
 The navigation only lists pages whose routes exist, so a link never leads to
-a missing page, even in an app built without some pages.
+a missing page, even in an app built without some pages. Backups is listed
+only in the Mac app (docs/ui-design.md, section 13.4).
 """
 
 from dataclasses import dataclass
 
 from flask import Flask, current_app, request, url_for
+
+from pennytrack.web.desktop import in_app
 
 NAVIGATION = (
     ("pages.dashboard", "Dashboard"),
@@ -15,8 +18,11 @@ NAVIGATION = (
     ("pages.reports", "Reports"),
     ("pages.categories", "Categories"),
     ("pages.import_export", "Import / Export"),
+    ("backups.backups_page", "Backups"),
     ("pages.settings", "Settings"),
 )
+# Pages that only the Mac app shows.
+APP_ONLY = frozenset({"backups.backups_page"})
 HOME_ENDPOINT = "pages.dashboard"
 ADD_EXPENSE_ENDPOINT = "pages.new_expense"
 
@@ -41,6 +47,8 @@ def navigation_links() -> list[NavLink]:
     """Return links to the pages that exist, in the agreed order."""
     links = []
     for endpoint, label in NAVIGATION:
+        if endpoint in APP_ONLY and not in_app():
+            continue
         url = page_url(endpoint)
         if url is not None:
             links.append(NavLink(label, url, current=request.endpoint == endpoint))
