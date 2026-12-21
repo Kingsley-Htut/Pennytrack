@@ -44,6 +44,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_add_many.py` | Adding many expenses at once: ID assignment and failure handling |
 | | `tests/test_package.py` | The package version, and that the CHANGELOG, SECURITY.md and the example output in the docs show the same version |
 | | `tests/test_docs_links.py` | Every relative link and image in the Markdown docs leads to a file that exists, and every `#part` to a heading of that file, as GitHub writes heading anchors; links in code are skipped |
+| | `tests/test_decision_records.py` | Every decision record is listed once, in order, in `docs/decisions/README.md`, the records are numbered without gaps, the index names the next number, every record has a title and an accepted date, and the 3.1 requirement numbers carry on from 3.0 |
+| | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |
 | | `tests/test_desktop_dependencies.py` | The desktop extra is macOS only and holds pywebview; Briefcase and the desktop packages stay out of the core dependencies and CI; `requirements-desktop.txt` pins exact versions. Where the desktop dependencies are installed, also that the installed versions match the pins and the window toolkit imports |
 | | `tests/test_app_scripts.py` | The build and install scripts (ADR 0029), run against a copy of the project with stand-ins for Briefcase, codesign and the other Mac tools and a temporary Applications folder: a build recorded with its commit and state, every reason to stop before changing anything, a wrong built app; an install, a replacement only after "y" with one previous copy kept, every reason to stop with nothing changed, and that neither writes to the home folder. Also that the scripts never name the data folder, the log, preferences or the Dock, delete only their own folders and repeat no version. The runs need zsh and are skipped where it is not installed |
 | | `tests/test_app_packaging.py` | Briefcase's settings for PennyTrack.app (ADR 0025, ADR 0028): one app, the agreed bundle identifier and name, the package as its only source, the committed icon, Apple silicon only, the version from the package, the licence setting, exact versions of exactly the agreed packages that meet the `[project]` ranges and `requirements-desktop.txt`, no Briefcase inside the app, wheels from the ignored `build/wheels`, and Briefcase's folders (`build/`, `dist/`, `logs/`, `.briefcase/`) ignored by git. Where the desktop dependencies are installed, also that the installed versions match the pins |
@@ -358,7 +360,9 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-shots-app
 For each picture, show the page in the window (the Dashboard; Backups, with
 the automatic backup made at launch; then Restore on that backup, stopping
 at the confirmation page), and in the first tab run the matching line, then
-click the window:
+click inside the PennyTrack window. `screencapture` offers every window,
+Terminal's too, and highlights the one it will take, so check that it is
+PennyTrack's:
 
 ```bash
 screencapture -i -w -o -x docs/images/app-dashboard.png
@@ -375,8 +379,10 @@ repository stays small:
 sips --resampleWidth 1200 docs/images/app-dashboard.png docs/images/app-backups.png docs/images/app-restore.png
 ```
 
-Press Cancel on the confirmation page and quit the app with Cmd+Q. Look at
-every picture before you commit it.
+Press Cancel on the confirmation page and quit the app with Cmd+Q. Open
+every picture and look at it before you commit it: the three pictures
+first committed in 3.0 showed Terminal instead of the app, and were retaken
+in 3.1.
 
 ### The pages in Chrome
 
