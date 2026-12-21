@@ -133,7 +133,10 @@ copy a backup somewhere else if you might want it again (see
    Return. Move that folder to the Bin. It holds your data and backups.
 2. In the same way, go to `~/Library/Logs/PennyTrack` and move that folder
    to the Bin. It holds PennyTrack's log.
-3. The window's size and position are kept by macOS. To remove them too,
+3. In the same way, go to `~/Library/Caches` and to `~/Library/WebKit`. In
+   each, move the folder named `io.github.kingsley-htut.pennytrack` to the
+   Bin. They hold what macOS keeps for PennyTrack's window.
+4. The window's size and position are kept by macOS. To remove them too,
    paste this line into Terminal and press Return:
 
    ```bash
@@ -410,8 +413,10 @@ Open Settings from the navigation, or with Cmd+, from anywhere.
 
 - **The version** is under PennyTrack > About PennyTrack, and in Settings.
 - **The log file** records what PennyTrack did and any errors, with the time.
-  It never holds amounts, descriptions or categories, so it is safe to share.
-  Help > Show Log File in Finder shows it. It is at most 1 MB; older entries
+  It never holds amounts, descriptions or categories. It does show folder
+  paths such as `/Users/<name>/.pennytrack`, which include your Mac account
+  name, so replace the name before you share the log in public, for example
+  in a GitHub issue. Help > Show Log File in Finder shows it. It is at most 1 MB; older entries
   move to up to 4 older files beside it, `pennytrack.log.1` to
   `pennytrack.log.4`, and the oldest are then deleted.
 - **Reporting a problem:** Help > Reporting a Problem opens Settings at
@@ -424,7 +429,7 @@ Open Settings from the navigation, or with Cmd+, from anywhere.
 | "PennyTrack is already running." | Another PennyTrack is open: switch to it in the Dock, or quit it and open PennyTrack again. If it names the terminal menu or `pennytrack serve`, quit that first. |
 | "PennyTrack could not start." | The message says why and what to do, and whether your data was changed (it says "Your data was not changed." when it was not). **Show Log File** shows the details. |
 | "The database ... is damaged and cannot be used." | PennyTrack has not changed the file. Quit PennyTrack. In Finder, choose Go > Go to Folder, type `~/.pennytrack` and press Return. Rename `pennytrack.db` to `pennytrack-damaged.db`, copy the newest file from `backups`, rename the copy to `pennytrack.db`, and open PennyTrack again. |
-| "... was made by a newer version of PennyTrack" | The database or backup comes from a newer PennyTrack than the one you opened. Install the newer one again (see [installing.md](installing.md)). Your data was not changed. |
+| "... was made by a newer version of PennyTrack" | The database or backup comes from a newer PennyTrack than the one you opened. Install the newer version again (see [Updating to a new version](#updating-to-a-new-version)). Your data was not changed. |
 | "The database ... is busy" | Another program, such as a database browser, is using the file. Close it, wait a moment and try again. Nothing was saved. |
 | "PennyTrack cannot save changes: the database ... is read-only" | In Finder, choose File > Get Info on the file and check that it is not Locked and that you can Read & Write. |
 | "The disk is full, so nothing was saved" | Free some space on the Mac and try again. |
