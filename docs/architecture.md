@@ -1,9 +1,8 @@
 # PennyTrack architecture
 
 This document describes PennyTrack as it is built on `main`: the 2.0 web app
-and terminal menu, and the 3.0 Mac app around them (not released yet). If it
-ever disagrees with the source, the source is right and this file needs
-fixing.
+and terminal menu, and the 3.0 Mac app around them. If it ever disagrees with
+the source, the source is right and this file needs fixing.
 The reasons behind each design choice are in the
 [architecture decision records](decisions/README.md) (ADRs), which this file
 links to by number.

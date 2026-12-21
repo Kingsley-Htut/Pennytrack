@@ -1,8 +1,8 @@
 # PennyTrack UI design
 
 Sections 1 to 12 describe the pages, built for 2.0. Section 13 is the 3.0 Mac
-app, decided on 2026-12-20 (Step 6, issue #71) and built in Steps 12 to 21;
-3.0 is on `main` and not released yet.
+app, decided on 2026-12-20 (Step 6, issue #71), built in Steps 12 to 21 and
+released in 3.0.0.
 
 Status of sections 1 to 12: decided on 2026-12-16 (Step 9, issue #32) and
 built in 2.0 Steps 21 to 25, which updated this file in the same commit

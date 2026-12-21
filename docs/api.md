@@ -156,7 +156,7 @@ When there is nothing to import, `imported` is 0 and `backup` is `null`.
 
 `GET /api/settings` replies:
 
-    {"currency_symbol": "$", "database": "/path/to/pennytrack.db", "version": "2.0.0"}
+    {"currency_symbol": "$", "database": "/path/to/pennytrack.db", "version": "3.0.0"}
 
 `PATCH /api/settings` with `{"currency_symbol": "AUD"}` changes the symbol and
 replies with the same object. The symbol is trimmed and must be 1 to 5

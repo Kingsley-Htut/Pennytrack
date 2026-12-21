@@ -16,9 +16,10 @@ online service: there are no accounts, nothing is synced, and PennyTrack never
 connects to the internet. It is also a learning project that aims to show
 clean, tested and documented Python, built in small reviewed steps.
 
-> **Status:** version 3.0, the Mac app, is on `main` and not released yet.
-> The latest release is 2.0.0, which added the web app, SQLite storage,
-> budgets with alerts, charts and CSV import to the 1.0 terminal menu. The
+> **Status:** version 3.0.0 is released. It turns PennyTrack into a Mac app,
+> with backups and restore, the 1.0 import and your data in plain sight, all
+> without the terminal. 2.0 added the web app, SQLite storage, budgets with
+> alerts, charts and CSV import to the 1.0 terminal menu. The
 > [changelog](CHANGELOG.md) lists every change.
 
 ## Features
@@ -124,7 +125,7 @@ pennytrack serve
 ```
 
 ```text
-PennyTrack 2.0.0 web app
+PennyTrack 3.0.0 web app
 Database: /Users/you/.pennytrack/pennytrack.db
 Open http://127.0.0.1:8765/ in your browser.
 Only this computer can reach it, and there is no login.
@@ -278,7 +279,7 @@ and the [manual UI checklist](docs/manual-ui-checklist.md). See
 - [Building, installing, updating and removing PennyTrack.app](docs/installing.md)
 - [JSON API](docs/api.md)
 - [Known limitations](docs/known_limitations.md)
-- Requirements: [3.0 (not released yet)](docs/requirements-v3.md),
+- Requirements: [3.0](docs/requirements-v3.md),
   [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
 - [Architecture](docs/architecture.md) and the
   [architecture decision records](docs/decisions/README.md) (0001 to 0029)
