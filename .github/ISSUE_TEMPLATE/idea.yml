@@ -1,0 +1,23 @@
+name: Idea
+description: Suggest something PennyTrack could do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. PennyTrack is kept by one person in their
+        spare time, so not every idea can be taken up. Some things are left
+        out on purpose, such as accounts, syncing and online services: the
+        known limitations page lists them.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like PennyTrack to do
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help you
+    validations:
+      required: true

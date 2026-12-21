@@ -6,6 +6,31 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A download for Macs with Apple silicon: a zip file on GitHub's releases
+  page holding PennyTrack.app, with a `.sha256` checksum file next to it.
+  Unzip it, move PennyTrack to Applications and open it; no Terminal,
+  Python or Xcode is needed. The user guide's new "Getting PennyTrack" part
+  covers downloading, checking the download, the first open (with pictures
+  of each message macOS shows), updating and removing PennyTrack and its
+  data (ADR 0032).
+- `scripts/package_release.zsh` makes the release download from a built
+  app and checks it first (ADR 0032).
+- The app carries the licences of Python, Briefcase and every package
+  inside it, in `THIRD-PARTY-NOTICES.md`.
+- `LICENSE`: PennyTrack is under the MIT licence (ADR 0030).
+- Issue forms for bug reports and ideas, a contributing guide for the
+  public repository (ADR 0031), and private reporting of security problems
+  (SECURITY.md).
+
+### Changed
+
+- The README now starts with downloading and using the app; building from
+  the source is under "For developers".
+- The app no longer contains pip's command scripts, which held the path of
+  the Mac that built it.
+
 ## [3.0.0] - 2026-12-21
 
 ### Added

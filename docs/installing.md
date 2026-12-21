@@ -1,9 +1,13 @@
 # Building, installing, updating and removing PennyTrack.app
 
-PennyTrack.app is built on the Mac that uses it, from this project, and
-installed in that Mac's Applications folder (ADR 0025, ADR 0029). It is not
-made for other Macs, and there is no automatic update. Everyday use of the
-app needs no Terminal; only building and installing it do.
+This page is for developers. To use PennyTrack, download it instead: the
+[user guide](user_guide.md#getting-pennytrack) explains downloading,
+opening, updating and removing it, with no Terminal commands.
+
+PennyTrack.app can be built on your own Mac from this project and installed
+in its Applications folder (ADR 0025, ADR 0029); that is also how the
+release download is made (ADR 0032). There is no automatic update. Everyday
+use of the app needs no Terminal; only building and installing it do.
 
 Two scripts do the work. Both can be run from any folder, both stop with a
 clear "STOP: ... Nothing was changed." line when something is not right, and

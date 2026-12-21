@@ -100,6 +100,25 @@ The Mac app shows PennyTrack's pages from a local server inside the app;
   database. A program that can read the app's memory, or that runs with your
   full rights, can still do anything you can.
 
+## The download
+
+- **Signed ad hoc, not notarised.** The app on the releases page is signed
+  without an Apple developer identity, so macOS cannot tell who made it, and
+  Apple has not scanned it. macOS asks an administrator to allow it the
+  first time (ADR 0025, ADR 0032).
+- **A checksum for every download.** Each release has a `.sha256` file next
+  to the zip file. The user guide's "Checking the download" shows how to
+  check it. It shows that the download is complete and matches what was
+  published on the releases page, not who made it.
+- **Made from a tagged commit.** `scripts/package_release.zsh` makes the zip
+  file only from an app built from the release's tag with no uncommitted
+  changes, and checks the app first: its signature, that every program in
+  it is for Apple silicon, that it uses only macOS's own libraries and its
+  own, and that it contains no paths from the builder's folders. Anyone can build the same version from
+  the source instead (docs/installing.md).
+- **No updates from the internet.** PennyTrack never checks for or downloads
+  updates.
+
 ## Repository hygiene
 
 Never commit live expense data, databases, backups, exports, credentials,
@@ -111,12 +130,22 @@ screenshots in `docs/images/`.
 
 ## Supported versions
 
-Only the latest release, 3.0.0, is supported. Fixes are made on `main` and
-go into the next release. Versions 2.0.0 and 1.0.0 are not updated.
+Only the latest release, 3.0.0, is supported. Releases are listed on the
+[releases page](https://github.com/Kingsley-Htut/Pennytrack/releases). Fixes
+are made on `main` and go into the next release. Older versions are not
+updated.
 
 ## Reporting a vulnerability
 
-Please do not open a public issue containing exploit details. Use GitHub's
-private vulnerability reporting on the repository's **Security** tab if it is
-enabled. If it is not, open an issue titled "Security" that says only that you
-have a concern, and ask for a private way to share the details.
+Please do not report a security problem in a public issue. Report it
+privately instead, with GitHub's private vulnerability reporting:
+[report a vulnerability](https://github.com/Kingsley-Htut/Pennytrack/security/advisories/new)
+(you need a GitHub account). Only you and the owner can see the report.
+
+Please include what PennyTrack version and macOS version you used, what you
+did, and what happened. Do not include your own expense data.
+
+PennyTrack is kept by one person in their spare time, so there is no promise
+of a reply time, but every report is read. A confirmed problem is fixed in a
+new release, and the report is published as an advisory once the release is
+out.

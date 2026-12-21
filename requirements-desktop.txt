@@ -1,4 +1,4 @@
-# Desktop development on the owner's Mac: the app's window and the tool that
+# Desktop development on a Mac: the app's window and the tool that
 # builds PennyTrack.app (ADR 0024, ADR 0025). CI does not use this file; it
 # installs requirements-dev.txt only (ADR 0027).
 -r requirements-dev.txt

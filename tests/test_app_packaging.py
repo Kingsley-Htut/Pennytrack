@@ -128,13 +128,19 @@ def test_the_description_fits_briefcase_s_limit() -> None:
     assert len(description) <= 80
 
 
-def test_the_licence_setting_names_no_open_licence() -> None:
-    assert briefcase()["license"] == "LicenseRef-Proprietary"
-    assert canonicalize_license_expression(briefcase()["license"]) == (
-        "LicenseRef-Proprietary"
-    )
-    assert "license-files" not in briefcase()
-    assert "license" not in pyproject()["project"]
+def test_the_project_and_the_app_are_under_the_mit_licence() -> None:
+    # ADR 0030: the same SPDX expression and licence file in both places.
+    for settings in (pyproject()["project"], briefcase()):
+        assert settings["license"] == "MIT"
+        assert canonicalize_license_expression(settings["license"]) == "MIT"
+        assert settings["license-files"] == ["LICENSE"]
+    assert (ROOT / "LICENSE").is_file()
+
+
+def test_the_build_tool_can_read_the_licence_expression() -> None:
+    # setuptools reads a licence expression and license-files from 77.0.3.
+    requires = pyproject()["build-system"]["requires"]
+    assert requires == ["setuptools>=77.0.3"]
 
 
 def test_every_requirement_is_one_exact_version() -> None:
