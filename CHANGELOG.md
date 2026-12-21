@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-21
+
 ### Added
 
 - PennyTrack.app, a real Mac app: PennyTrack in its own window, opened from
@@ -158,6 +160,7 @@ See [docs/known_limitations.md](docs/known_limitations.md). In particular,
 data and exports are unencrypted, there is no file locking, and the interface
 cannot be scripted.
 
-[Unreleased]: https://github.com/Kingsley-Htut/Pennytrack/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Kingsley-Htut/Pennytrack/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/Kingsley-Htut/Pennytrack/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/Kingsley-Htut/Pennytrack/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Kingsley-Htut/Pennytrack/releases/tag/v1.0.0

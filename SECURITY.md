@@ -111,9 +111,8 @@ screenshots in `docs/images/`.
 
 ## Supported versions
 
-Only the latest release, 2.0.0, is supported. Fixes are made on `main` and
-go into the next release. Version 1.0.0 is not updated. The 3.0 Mac app is
-on `main` and not released yet.
+Only the latest release, 3.0.0, is supported. Fixes are made on `main` and
+go into the next release. Versions 2.0.0 and 1.0.0 are not updated.
 
 ## Reporting a vulnerability
 

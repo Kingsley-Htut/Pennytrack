@@ -1,8 +1,7 @@
 # Known limitations
 
-These are the deliberate trade-offs and known gaps in PennyTrack: the 3.0
-Mac app on `main` (not released yet), and the 2.0 web app and terminal menu
-it builds on. Most are explained in an architecture decision record (ADR, see
+These are the deliberate trade-offs and known gaps in PennyTrack 3.0: the
+Mac app, and the 2.0 web app and terminal menu it builds on. Most are explained in an architecture decision record (ADR, see
 [decisions/README.md](decisions/README.md)) or pinned down by a test.
 
 ## Scope

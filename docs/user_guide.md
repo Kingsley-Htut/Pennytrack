@@ -9,9 +9,8 @@ parts:
   app, and the terminal menu, browser mode and commands that come with the
   project.
 
-> **Status:** the Mac app is PennyTrack 3.0. It is on `main` and not released
-> yet; the latest release is 2.0.0. The [changelog](../CHANGELOG.md) lists
-> what 3.0 adds.
+> This guide is for PennyTrack 3.0.0, the first version that is a Mac app.
+> The [changelog](../CHANGELOG.md) lists what 3.0 adds.
 
 ## Everyday use
 
@@ -450,7 +449,7 @@ pennytrack serve
 then prints:
 
 ```text
-PennyTrack 2.0.0 web app
+PennyTrack 3.0.0 web app
 Database: /Users/you/.pennytrack/pennytrack.db
 Open http://127.0.0.1:8765/ in your browser.
 Only this computer can reach it, and there is no login.

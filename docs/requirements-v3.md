@@ -7,8 +7,8 @@
 the record of 2.0 and still applies, except where this document says otherwise.
 [requirements.md](requirements.md) remains the record of 1.0.
 
-This document describes what 3.0 does. It is built on `main` and not
-released yet; the [changelog](../CHANGELOG.md) lists what changed.
+This document describes what 3.0 does. It was released as 3.0.0 on
+2026-12-21; the [changelog](../CHANGELOG.md) lists what changed.
 
 ## 1. Purpose
 
