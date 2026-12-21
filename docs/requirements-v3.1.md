@@ -163,7 +163,7 @@ build-it-yourself script for non-developers, and any new app features.
 |----------|----------------------|--------|
 | Licence | ADR 0030 | Decided (2026-12-22): MIT, copyright Kingsley Htut |
 | Contributions and support | ADR 0031 | Decided (2026-12-22): issues and pull requests welcome, no promised reply time, security reported privately |
-| Release packaging (zip tool, checks, file names) | An ADR in Step 6 | To decide |
+| Release packaging (zip tool, checks, file names) | ADR 0032 | Decided (2026-12-22): `scripts/package_release.zsh`, a checked `ditto` zip and its SHA-256 file |
 
 ## 8. Rules confirmed with the project owner (2026-12-22)
 

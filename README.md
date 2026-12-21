@@ -282,7 +282,7 @@ and the [manual UI checklist](docs/manual-ui-checklist.md). See
 - Requirements: [3.1](docs/requirements-v3.1.md), [3.0](docs/requirements-v3.md),
   [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
 - [Architecture](docs/architecture.md) and the
-  [architecture decision records](docs/decisions/README.md) (0001 to 0031)
+  [architecture decision records](docs/decisions/README.md) (0001 to 0032)
 - [UI design](docs/ui-design.md)
 - [Testing](docs/testing.md), the
   [manual app checklist](docs/manual-app-checklist.md) and the
