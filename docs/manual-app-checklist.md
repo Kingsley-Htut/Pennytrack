@@ -14,10 +14,16 @@ section 13 uses that installed app. Record each run in the log at the end.
 
 ## 1. Set up
 
-The app runs from `.venv`, with the desktop dependencies installed
-(`requirements-desktop.txt`). Until the app is built (Step 19), it is started
-from Terminal, and macOS may show it with Python's name and icon in the Dock
-and the menu bar instead of PennyTrack's.
+Sections 2 to 10 run the app from `.venv`, with the desktop dependencies
+installed (`requirements-desktop.txt`), started from Terminal with
+`python -m pennytrack.desktop` on throwaway folders in `/tmp`. macOS may show
+it there with Python's name and icon in the Dock and the menu bar instead of
+PennyTrack's. Sections 11 to 13 use the built app.
+
+Start sections 5 and 6 with folders that do not exist yet: delete the
+`/tmp/pennytrack-dev*` folders left by an earlier run first. Items marked
+"First time only" change `~/.pennytrack` or need an empty Applications
+folder; a later run skips them and says so in the run log.
 
 ## 2. Open and quit
 
@@ -237,12 +243,15 @@ open build/pennytrack/macos/app/PennyTrack.app --args --data-folder /tmp/pennytr
 - [ ] Help > Show Log File in Finder: the log has this run's "is starting."
       line. Quit.
 
-Then the first real run. This creates `~/.pennytrack`; only do it when it
-does not hold data you would not want PennyTrack to use.
+Then the first real run. First time only: it creates `~/.pennytrack`, so
+only do it when that folder does not hold data you would not want
+PennyTrack to use. A later run only checks that the app opens on your data
+and that Your data (Settings > Show your files in Finder) shows
+`~/.pennytrack`, without adding anything.
 
 - [ ] Double-click `PennyTrack.app` in Finder. It opens on the welcome page,
-      and Help > Show Log File in Finder works. Your data (in the navigation)
-      shows the data folder `~/.pennytrack`.
+      and Help > Show Log File in Finder works. Your data (Settings > Show
+      your files in Finder) shows the data folder `~/.pennytrack`.
 - [ ] Add an expense, quit, and open it again from Finder: the expense is
       still there. Quit.
 
@@ -255,7 +264,8 @@ This uses the real `/Applications` folder, and the installed app opens on
       `zsh scripts/install_app.zsh` ends with "STOP: PennyTrack is running.
       Quit it first (Cmd+Q), then run this again. Nothing was changed."
       Quit it.
-- [ ] Run `zsh scripts/install_app.zsh` with no PennyTrack in Applications.
+- [ ] First time only: run `zsh scripts/install_app.zsh` with no PennyTrack
+      in Applications.
       It shows the new version and "Installed: none", ends with
       `DONE: installed PennyTrack ... in /Applications.`, and PennyTrack
       opens. Applications in Finder shows PennyTrack with its icon.
@@ -330,3 +340,4 @@ that can be automated; these are the parts only a person on a Mac can see.
 |---|---|---|---|---|
 | 2026-12-21 | 26.3.1 | 11 (build), 12 | Pass | Step 20: built from b8b7378 with the Step 20 files not yet committed. The install stopped while PennyTrack ran, installed it, changed nothing after "n" and replaced it after "y", keeping the old copy. No App Management prompt. |
 | 2026-12-21 | 26.3.1 | 11 (build), 12 (replace), 13 | Pass | Step 21: built from 98c808b (clean) and installed. Force quit and reopen, sleep and wake, a taken port (and a clean Ctrl+C in `serve`), `curl` refused with 403 and Safari's "Not this window", keyboard only and VoiceOver on the new pages. |
+| 2026-12-21 | 26.3.1 (a) | 2 to 13 | Pass | Step 23: built from 7cb1b9d (clean), signature ad hoc and verified, arm64; installed with `y`, the replaced copy kept in `build/installed-previous`, and `diff` confirmed the installed app is that build. Sections 2 to 13 run by the owner's team on this Mac against that build and reported as all passing, with nothing out of place. The first-time-only items (section 11's first real run and section 12's install into an empty Applications) were not repeated, to keep `~/.pennytrack` and the installed app as they were. |
