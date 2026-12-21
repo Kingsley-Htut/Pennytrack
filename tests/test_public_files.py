@@ -145,6 +145,26 @@ def test_removing_pennytrack_names_every_place_it_keeps_something() -> None:
     assert "~/.pennytrack" in removing
     assert "~/Library/Logs/PennyTrack" in removing
     assert "defaults delete io.github.kingsley-htut.pennytrack" in removing
+    # Found in ~/Library on the owner's Mac in Step 9.
+    assert "`~/Library/Caches` and to `~/Library/WebKit`" in removing
+    assert "`io.github.kingsley-htut.pennytrack`" in removing
+
+
+def test_the_newer_version_message_points_to_updating() -> None:
+    messages = section(read("docs/user_guide.md"), "### Messages and what to do")
+    newer = next(line for line in messages.splitlines() if "newer version" in line)
+    assert "(#updating-to-a-new-version)" in newer
+    assert "installing.md" not in newer
+
+
+@pytest.mark.parametrize(
+    "relative",
+    ["docs/user_guide.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/bug_report.yml"],
+)
+def test_sharing_the_log_warns_about_the_account_name(relative: str) -> None:
+    text = flat(read(relative))
+    assert "Mac account name" in text
+    assert "safe to share" not in text
 
 
 def test_the_bundle_identifier_in_the_guide_is_the_app_s() -> None:
@@ -189,6 +209,10 @@ def test_contributing_sets_expectations_and_points_to_the_forms() -> None:
     assert f"{REPO_URL}/issues/new/choose" in text
     assert "[MIT licence](LICENSE)" in text
     assert "[SECURITY.md](SECURITY.md)" in text
+    headings = re.findall(r"^## (.+)$", read("CONTRIBUTING.md"), re.MULTILINE)
+    assert len(headings) == len(set(headings))
+    assert "Fork the repository" in text
+    assert "3.0 Mac app" not in text
 
 
 def test_security_problems_are_reported_privately() -> None:

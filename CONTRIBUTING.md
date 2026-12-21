@@ -11,7 +11,8 @@ Open a [new issue](https://github.com/Kingsley-Htut/Pennytrack/issues/new/choose
 and choose **Bug report**. It asks for your macOS version, your PennyTrack
 version (PennyTrack > About PennyTrack) and, if you can, PennyTrack's log
 file (Help > Show Log File in Finder). The log holds events and errors,
-never your expenses.
+never your expenses, but its folder paths show your Mac account name:
+replace the name before you paste the log.
 
 Never paste expense data, a database, a backup, an export or a screenshot
 of your own expenses into an issue: issues are public.
@@ -40,8 +41,11 @@ The rest of this page is for people changing the code.
 
 ## Local setup
 
+Fork the repository on GitHub, then clone your fork (replace `YOUR-NAME`
+with your GitHub user name):
+
 ```bash
-git clone https://github.com/Kingsley-Htut/Pennytrack.git
+git clone https://github.com/YOUR-NAME/Pennytrack.git
 cd Pennytrack
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -50,7 +54,7 @@ python -m pip install -r requirements-dev.txt
 
 You need Python 3.11 or newer.
 
-To work on the 3.0 Mac app, on a Mac, install the desktop tools as well:
+To work on the Mac app, on a Mac, install the desktop tools as well:
 pywebview for the window and Briefcase to build the app (ADR 0024, ADR 0025).
 
 ```bash
@@ -60,20 +64,21 @@ python -m pip install -r requirements-desktop.txt
 `requirements-desktop.txt` includes everything in `requirements-dev.txt`, so
 this one command is enough. CI does not install it (ADR 0027).
 
-## Workflow
+## Making a change
 
-1. Open an issue describing the feature or bug, with context, scope and
-   acceptance criteria, and wait for a reply before starting work.
-2. Create a focused branch from `main` named `<area>/<issue>-<slug>`, for
-   example `fix/44-security-accessibility-hardening` or
-   `docs/45-documentation`.
-3. Make the smallest complete change, with tests.
-4. Run the checks (below), then push and open a pull request into `main`
-   whose description says `Closes #N` for its issue.
-5. Merge only when the checks pass and the diff has been reviewed. Pull
-   requests are squash-merged.
-
-Keep `main` in a working state.
+1. Open an issue describing the bug or idea, and wait for a reply before
+   starting work (see [Pull requests](#pull-requests)).
+2. In your fork, create a focused branch from `main` named
+   `<area>/<issue>-<slug>`, for example `fix/44-backup-message` or
+   `docs/45-csv-guide`.
+3. Make the smallest complete change, with tests, and update the
+   documentation in the same change when behaviour, setup or design
+   changes. Do not include unrelated changes.
+4. Run the checks (below), push the branch to your fork and open a pull
+   request into `main`. Say what changed and why, and write `Closes #N` for
+   its issue.
+5. GitHub Actions runs the checks on your pull request. The owner reviews
+   it and, if it is accepted, squash-merges it.
 
 ## Checks
 
@@ -123,12 +128,6 @@ docs: explain local data directory
 refactor: separate report calculations from CLI
 chore: configure Ruff and GitHub Actions
 ```
-
-## Pull requests
-
-A pull request should explain what changed and why, stay within the agreed
-scope, update the documentation in the same change when behaviour, setup or
-design changes, and pass CI. Do not include unrelated changes.
 
 ## Data and privacy
 

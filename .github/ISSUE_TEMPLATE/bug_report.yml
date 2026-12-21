@@ -59,6 +59,8 @@ body:
       label: The log (optional)
       description: >-
         Help > Show Log File in Finder shows PennyTrack's log. It holds
-        events and errors, never amounts, descriptions or categories. Paste
-        the lines from around the time of the problem.
+        events and errors, never amounts, descriptions or categories, but
+        its folder paths show your Mac account name: replace the name
+        before you paste. Paste the lines from around the time of the
+        problem.
       render: text

@@ -242,6 +242,8 @@ def test_settings_in_the_app_show_the_files_backups_version_and_help(
     assert '<h2 id="about-heading">About PennyTrack</h2>' in page
     assert 'id="report-a-problem"' in page
     assert "never amounts, descriptions or categories" in page
+    assert "which include your Mac account name" in page
+    assert "safe to attach" not in page
     assert f'href="{ISSUES_URL}" target="_blank" rel="noopener noreferrer"' in page
     assert 'href="/data"' in page
     assert "stop PennyTrack and copy the file" not in page

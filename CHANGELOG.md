@@ -30,6 +30,9 @@ follow [Semantic Versioning](https://semver.org/).
   the source is under "For developers".
 - The app no longer contains pip's command scripts, which held the path of
   the Mac that built it.
+- Settings' "Report a problem" no longer calls the log safe to attach: it
+  never holds expenses, but its folder paths show your Mac account name, so
+  it says to replace the name before sharing the log in public.
 
 ## [3.0.0] - 2026-12-21
 
