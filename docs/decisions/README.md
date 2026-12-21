@@ -38,12 +38,14 @@ Every record listed here has the status Accepted.
 | [0027](0027-desktop-testing-and-ci.md) | Desktop tests with a fake window, CI on Linux only | 3.0 |
 | [0028](0028-how-the-app-starts.md) | PennyTrack.app starts through `python -m pennytrack` | 3.0 |
 | [0029](0029-build-and-install-scripts.md) | Committed scripts build and install PennyTrack.app | 3.0 |
+| [0030](0030-mit-licence.md) | PennyTrack is released under the MIT licence | 3.1 |
+| [0031](0031-contributions-and-support.md) | Issues and pull requests are welcome, with no promised reply time | 3.1 |
 
 ## Writing a new record
 
-Use the next number (0030) and the same layout as records 0005 onwards:
+Use the next number (0032) and the same layout as records 0005 onwards:
 
-- a title line, `# 0030: Title`
+- a title line, `# 0032: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`
