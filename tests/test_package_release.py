@@ -117,7 +117,9 @@ def test_zsh_can_read_the_script() -> None:
 
 # A program file in the stand-in app starts with "MACHO <archs>", for example
 # "MACHO arm64 x86_64". "LIB <path>" and "RPATH <path>" lines add a linked
-# library or a library search path. The Info.plist is "key=value" lines.
+# library or a library search path. The Info.plist is "key=value" lines. The
+# stand-in file pads the names with spaces, as macOS's file does when it is
+# given several files.
 STAND_INS = {
     "uname": """
 echo "${FAKE_SYSTEM:-Darwin}"
@@ -141,14 +143,14 @@ for f in "$@"; do
     archs=$(head -n 1 "$f" | cut -d' ' -f2-)
     case "$archs" in
       *" "*)
-        echo "$f: Mach-O universal binary with 2 architectures: [$archs]"
+        echo "$f:        Mach-O universal binary with 2 architectures: [$archs]"
         for a in $archs; do
           echo "$f (for architecture $a):	Mach-O 64-bit"
         done ;;
-      *) echo "$f: Mach-O 64-bit dynamically linked shared library $archs" ;;
+      *) echo "$f:        Mach-O 64-bit dynamically linked shared library $archs" ;;
     esac
   else
-    echo "$f: ASCII text"
+    echo "$f:        ASCII text"
   fi
 done
 """,
@@ -293,8 +295,9 @@ class Mac:
         (python / "lib/python3.12").mkdir(parents=True)
         (python / "Python").write_text("MACHO x86_64 arm64\n")
         (python / "lib/python3.12/LICENSE.txt").write_text("PSF\n")
+        (contents / "Frameworks/Python.framework/Versions/Current").symlink_to("3.12")
         (contents / "Frameworks/Python.framework/Python").symlink_to(
-            "Versions/3.12/Python"
+            "Versions/Current/Python"
         )
         resources = contents / "Resources"
         (resources / "app/pennytrack").mkdir(parents=True)
@@ -371,7 +374,7 @@ def test_a_release_package_is_the_zip_and_its_checksum(mac: Mac) -> None:
         "check: the current commit carries the tag v3.1.0",
         "check: signature valid (strict), ad hoc",
         "check: main program arm64 only; all 3 program files contain arm64",
-        "check: all 1 symbolic links stay inside the app",
+        "check: all 2 symbolic links stay inside the app",
         f"check: SHA-256 {digest}",
     ):
         assert expected in result.stdout

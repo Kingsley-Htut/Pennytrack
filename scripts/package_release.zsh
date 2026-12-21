@@ -106,9 +106,10 @@ trap 'rm -rf -- "$work"' EXIT
 
 main_archs=$(lipo -archs "$built_app/Contents/MacOS/$app_name" 2>/dev/null)
 [[ "$main_archs" == arm64 ]] || stop "The main program is built for '$main_archs', not arm64 only."
+# file pads the names with spaces when it is given several files.
 find "$built_app" -type f -exec file {} + 2>/dev/null \
-  | grep ': Mach-O' | grep -v ' (for architecture ' | sed 's/: Mach-O.*$//' \
-  | LC_ALL=C sort -u > "$work/programs.txt"
+  | grep -E ':[[:space:]]+Mach-O' | grep -v ' (for architecture ' \
+  | sed -E 's/:[[:space:]]+Mach-O.*$//' | LC_ALL=C sort -u > "$work/programs.txt"
 programs=$(wc -l < "$work/programs.txt" | tr -d ' ')
 (( programs > 0 )) || stop "No program files were found in the app."
 while IFS= read -r program; do
@@ -158,8 +159,9 @@ check "no pip scripts in the app"
 # --- Third-party notices ----------------------------------------------------------
 [[ -f "$built_app/$notices_in_app" ]] || stop "The app has no $notices_in_app."
 cmp -s "$built_app/$notices_in_app" "$notices_source" || stop "The notices in the app differ from $notices_source. Build again."
+# Versions/Current is a link to the real version folder, so it may be found twice.
 python_licence=("$built_app"/Contents/Frameworks/Python.framework/Versions/*/lib/python*/LICENSE.txt(N))
-(( ${#python_licence} == 1 )) || stop "Python's LICENSE.txt is not in the app."
+(( ${#python_licence} > 0 )) || stop "Python's LICENSE.txt is not in the app."
 normal() { print -r -- "${(L)1}" | sed 's/[-_.][-_.]*/-/g'; }
 grep '^### ' "$notices_source" | sed 's/^### //' | while IFS= read -r line; do
   print -r -- "$(normal "${line% *}") ${line##* }"
