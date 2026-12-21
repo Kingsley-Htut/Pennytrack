@@ -332,6 +332,78 @@ python scripts/make_demo_database.py /tmp/other-demo.db --today 2026-12-17
 The first command writes `/tmp/pennytrack-demo.db`. The second writes
 another file, dated as if today were 17 December 2026.
 
+## The download checklist
+
+What a person who downloads PennyTrack sees cannot be tested in CI: it
+depends on macOS's Gatekeeper, on Archive Utility and on the person's
+account. These checks are run by hand on a Mac before each release
+(requirements-v3.1 FR-40 to FR-44, ADR 0032). The messages below are the
+ones macOS 26.3.1 showed on the owner's Mac on 22 December 2026; write down
+any difference, because the user guide quotes them.
+
+### Making the download to check
+
+Build and package from a clean commit (`docs/installing.md`, "Making the
+release download"): `zsh scripts/package_release.zsh --test` before the
+release, or the release zip itself, downloaded from the release page in
+Safari. To simulate a download on the build Mac, copy the zip and its
+`.sha256` file into a new folder that iCloud does not sync (not the Desktop
+or Documents when "Desktop & Documents Folders" is on), mark the zip as
+downloaded the way a browser does, and open it with Archive Utility, as a
+double-click in Finder does:
+
+```bash
+xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" PennyTrack-*.zip
+open -a "Archive Utility" PennyTrack-*.zip
+```
+
+Quit any PennyTrack that is running first: a second copy would only bring
+the running one's window to the front.
+
+### Checks
+
+1. **Checksum.** `shasum -a 256 -c` on the `.sha256` file prints the zip's
+   name and `OK`.
+2. **Unpacked app.** Archive Utility puts `PennyTrack.app` next to the zip.
+   `xattr -p com.apple.quarantine PennyTrack.app` shows the quarantine
+   mark, `codesign --verify --deep --verbose PennyTrack.app` says "valid on
+   disk" and "satisfies its Designated Requirement", and
+   `spctl --assess --type execute PennyTrack.app` says `rejected` (the app
+   is not notarised). Unpacked in a folder that iCloud syncs, the app had
+   `com.apple.FinderInfo` and a `com.apple.fileprovider` attribute, and the
+   `--strict` verification failed with "resource fork, Finder information,
+   or similar detritus not allowed" while the plain one passed; write down
+   what `--strict` says in a folder iCloud does not sync.
+3. **First double-click.** A message "“PennyTrack.app” Not Opened" says
+   "Apple could not verify “PennyTrack.app” is free of malware that may harm
+   your Mac or compromise your privacy." with the buttons **Done** and
+   **Move to Bin**. Click **Done**.
+4. **System Settings.** In System Settings > Privacy & Security, the
+   Security section shows "“PennyTrack.app” was blocked to protect your
+   Mac." with an **Open Anyway** button. Click **Open Anyway**.
+5. **Confirm.** A message "Open “PennyTrack.app”?" says "Apple is not able
+   to verify that it is free from malware that could harm your Mac or
+   compromise your privacy. Don’t open this unless you are certain it is
+   from a trustworthy source." with **Move to Bin** (the highlighted button), **Open Anyway** and
+   **Done**. Click **Open Anyway** with the mouse.
+6. **Approve.** A Privacy & Security prompt asks to approve with an
+   administrator's Touch ID or password (**Use Password…**, **Cancel**).
+   Approve it. A standard account needs an administrator to do this.
+7. **PennyTrack opens** in its window.
+8. **Second open.** Quit with Cmd+Q, double-click PennyTrack again: it
+   opens with no message.
+
+In a clean macOS user account with no `~/.pennytrack`, before a release,
+also: add a synthetic expense, quit, open again and see it; replace the app
+with a newer test build as the user guide says and see the expense still
+there; and remove the app as the user guide says.
+
+### Run log
+
+| Date | macOS | Download | Checks | Result | Notes |
+|---|---|---|---|---|---|
+| 2026-12-22 | 26.3.1 (a) | Test package from 67ecbc2, simulated (quarantine set as above, Archive Utility) | 1 to 8 | Pass | Step 7 of 3.1, the owner's account, run twice with a fresh copy, with pictures of the messages in checks 3 to 6. Unpacked on a Desktop synced with iCloud, so check 2's `--strict` verification failed on Finder's `com.apple.FinderInfo` while the plain verification passed; the same zip unpacked with `ditto` passed `--strict` in the packaging script. The clean-account checks were not run (Step 11). |
+
 ## Retaking the screenshots
 
 The screenshots in `docs/images/` are used by the README and the user guide.
