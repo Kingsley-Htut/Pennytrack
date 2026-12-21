@@ -17,7 +17,7 @@ from pennytrack.desktop.bundle import running_in_app_bundle
 
 IN_APP = Path("/Applications/PennyTrack.app/Contents/Resources/app/pennytrack")
 IN_BUILD = Path(
-    "/Users/kingsley/Developer/Pennytrack/build/pennytrack/macos/app/"
+    "/Users/someone/Developer/Pennytrack/build/pennytrack/macos/app/"
     "PennyTrack.app/Contents/Resources/app/pennytrack"
 )
 
@@ -40,11 +40,11 @@ def test_a_file_of_the_package_inside_an_app_counts(package_file) -> None:
 @pytest.mark.parametrize(
     "package_file",
     [
-        "/Users/kingsley/Developer/Pennytrack/src/pennytrack/__main__.py",
-        "/Users/kingsley/Developer/Pennytrack/.venv/lib/python3.12/"
+        "/Users/someone/Developer/Pennytrack/src/pennytrack/__main__.py",
+        "/Users/someone/Developer/Pennytrack/.venv/lib/python3.12/"
         "site-packages/pennytrack/__main__.py",
         # The same folders, but not inside an app.
-        "/Users/kingsley/Contents/Resources/app/pennytrack/__main__.py",
+        "/Users/someone/Contents/Resources/app/pennytrack/__main__.py",
         # A folder named only ".app".
         "/.app/Contents/Resources/app/pennytrack/__main__.py",
         # Installed as a requirement of another app, not as the app's code.
