@@ -1,16 +1,17 @@
 # Known limitations
 
-These are the deliberate trade-offs and known gaps in PennyTrack 2.0. Most
-are explained in an architecture decision record (ADR, see
+These are the deliberate trade-offs and known gaps in PennyTrack: the 3.0
+Mac app on `main` (not released yet), and the 2.0 web app and terminal menu
+it builds on. Most are explained in an architecture decision record (ADR, see
 [decisions/README.md](decisions/README.md)) or pinned down by a test.
 
 ## Scope
 
 - **One person on one computer.** There are no accounts, no login, no sync
   between computers and no mobile app (requirements-v2, section 2).
-- **The web app has no login.** It listens only on 127.0.0.1, so other
-  computers cannot reach it, but anyone using your computer account can open
-  it while it runs (ADR 0019).
+- **No login.** PennyTrack listens only on 127.0.0.1, so other computers
+  cannot reach it, but anyone using your computer account can open the app,
+  or `pennytrack serve` while it runs (ADR 0019).
 - **Alerts appear only on PennyTrack's pages.** There are no emails or
   notifications.
 - **No recurring expenses, bank imports, receipt scanning or predictions.**
@@ -23,16 +24,43 @@ are explained in an architecture decision record (ADR, see
   `scripts/install_app.zsh` (docs/installing.md). Only one previous copy of
   the app is kept, in the project's `build/` folder (ADR 0029).
 
+## The Mac app
+
+- **Checked by hand on one Mac.** The real window, menus, dialogs, Dock and
+  VoiceOver are checked with the manual app checklist
+  ([manual-app-checklist.md](manual-app-checklist.md)) on macOS 26.3.1. CI
+  runs on Linux without the window toolkit, so the tests that need it run
+  only on the Mac (ADR 0027).
+- **Some pages are app only.** Backups and the 1.0 import exist only in the
+  app; browser mode keeps the 2.0 way (copy the database yourself, and
+  `pennytrack migrate-json`).
+- **No undo for a delete or a restore,** except by restoring a backup. A
+  restore makes a safety backup first, so it can itself be undone that way.
+- **A restore replaces everything.** There is no way to bring back only some
+  expenses from a backup.
+- **A force quit leaves the lock behind.** The next launch takes it over and
+  notes it in the log; nothing needs to be done.
+- **One copy at a time, through macOS.** In development
+  (`python -m pennytrack.desktop`), deleting the data folder while one copy
+  runs lets a second copy start on a new, empty database. The installed app
+  does not have this problem, because macOS opens only one copy of it.
+
 ## Data and storage
 
 - **Not encrypted.** The database, its backup copies and CSV exports are
   ordinary files. Anyone who can read your user folder can read them.
   PennyTrack does not set special file permissions.
-- **No scheduled backups.** PennyTrack copies the database before it upgrades
-  the database's format and before each CSV import (the newest 5 import
-  copies are kept), but it never makes regular backups. Copy
-  `pennytrack.db` yourself while PennyTrack is stopped. The user guide lists
-  every backup file.
+- **Backups stay on the same disk.** The Mac app backs up the database once
+  a day when it opens (the newest 10 automatic backups are kept), when you
+  press "Back up now" (never deleted) and before every restore (the newest
+  10). They are in `~/.pennytrack/backups`, on the same disk as the data, so
+  copy one elsewhere now and then. The automatic backup is made only when
+  the app opens, so an app left open for days makes one only on the day it
+  opened. The terminal menu and `pennytrack serve` make no regular backups;
+  they copy the database only before an upgrade and before each import (the
+  newest 5 import copies are kept). The user guide lists every backup file.
+- **Manual backups are never deleted.** "Back up now" backups add up until
+  you delete old ones yourself in Finder.
 - **One PennyTrack per database.** The menu, `pennytrack serve`,
   `migrate-json` and `import-csv --apply` take a lock on the database, so
   only one of them uses it at a time; a second one stops and says which one

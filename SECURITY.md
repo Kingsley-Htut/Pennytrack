@@ -2,11 +2,13 @@
 
 ## Scope
 
-PennyTrack is a local, single-user expense tracker: a terminal menu and a web
-app that both run on your own computer. It never connects to the internet and
-has no accounts or login. Its security is about two things: protecting the
-data files on your computer, and keeping other websites open in your browser
-away from the web app.
+PennyTrack is a local, single-user expense tracker: a Mac app,
+PennyTrack.app, and, for development, the same pages in a web browser
+(`pennytrack serve`) and a terminal menu, all running on your own computer.
+It never connects to the internet and has no accounts or login. Its security
+is about three things: protecting the data files on your computer, keeping
+other websites open in your browser away from PennyTrack, and, in the Mac
+app, keeping other programs on your Mac away from its local server.
 
 ## Your data
 
@@ -14,12 +16,20 @@ away from the web app.
   stored in a SQLite database, by default `~/.pennytrack/pennytrack.db`.
   Anyone who can read that file can read your expenses. PennyTrack does not
   encrypt data and does not set special file permissions.
-- **Safety copies, not regular backups.** Before PennyTrack upgrades the
-  database's format, and before each CSV import, it copies the database next
-  to itself. `pennytrack migrate-json` copies the 1.0 JSON file before reading
-  it and never changes the original. These copies are as readable as the
-  database. The user guide lists their names. To back up your data, stop
-  PennyTrack and copy the database yourself.
+- **Backups, on the same disk.** The Mac app backs up the database once a
+  day when it opens, when you press "Back up now", and before every restore,
+  into `~/.pennytrack/backups`. Before PennyTrack upgrades the database's
+  format, and before each import, it copies the database next to itself. A
+  1.0 import, in the app or with `pennytrack migrate-json`, copies the JSON
+  file before reading it and never changes the original. Backups use
+  SQLite's backup API and are checked before they count, so a backup is
+  never half written. They are as readable as the database, and they are on
+  the same disk: copy one elsewhere to survive losing the disk. The user
+  guide lists their names.
+- **Restores check first.** A restore in the app refuses a backup that fails
+  SQLite's integrity check, comes from a newer PennyTrack or lacks
+  PennyTrack's tables, asks for confirmation, and makes a safety backup of the
+  current data before it replaces anything.
 - **Changes are all or nothing.** Every change that touches several rows is
   one SQLite transaction, so a failure leaves the database as it was. A CSV
   import with any invalid row imports nothing.
@@ -35,18 +45,32 @@ away from the web app.
   `+`, `-`, `@`, tab or carriage return gets a leading apostrophe so
   spreadsheets treat it as text.
 - **Exports cannot overwrite your data.** The menu writes only files ending in
-  `.csv`, and replaces an existing file only after you confirm. The web app
-  sends exports to your browser as downloads and never writes to a path the
-  browser chooses.
+  `.csv`, and replaces an existing file only after you confirm. In the Mac
+  app, you choose where an export goes in the Mac's save dialog, which asks
+  before replacing a file. In browser mode exports are downloads, and the web
+  app never writes to a path the browser chooses.
+- **Pages never name paths.** In the Mac app, files to import or restore are
+  chosen in the Mac's open dialog and kept by the app; "Show in Finder"
+  buttons send only a key that names one of PennyTrack's own files. A page cannot
+  make PennyTrack read, write or show any other path.
+- **The log holds no expense data.** The Mac app's log,
+  `~/Library/Logs/PennyTrack/pennytrack.log`, records events and errors:
+  for an unexpected error, its kind and where in the code it happened, never
+  its message, which could hold what you typed. It never records amounts,
+  descriptions or categories.
 - **Imports stay in memory.** A CSV file uploaded to the web app is at most
   5 MiB and is never written to disk. Its preview is forgotten after one hour
   or when PennyTrack stops (ADR 0017).
 
-## The web app
+## The local server
 
-- `pennytrack serve` listens on 127.0.0.1 only, so other computers cannot
-  connect. There is no login: anyone using your computer account can open it
-  while it runs.
+The Mac app shows PennyTrack's pages from a local server inside the app;
+`pennytrack serve` runs the same server for a browser.
+
+- The server listens on 127.0.0.1 only, so other computers cannot connect.
+  The app picks a free port at each launch; `pennytrack serve` uses 8765
+  unless told otherwise. There is no login: anyone using your computer
+  account can open PennyTrack.
 - Forms and the JSON API need a CSRF token, so other websites cannot make
   changes through your browser.
 - The web app only answers requests sent to 127.0.0.1 or localhost. A request
@@ -62,8 +86,9 @@ away from the web app.
 - Each port has its own session cookie, named `pennytrack_<port>`. It holds
   only the CSRF token and any message for the next page, and it is signed with
   a key that changes every time the web app starts.
-- An unexpected error shows only a general message in the browser. Its
-  details are written to the Terminal window that runs `pennytrack serve`.
+- An unexpected error shows only a general message on the page. In the Mac
+  app its kind and place go to the log file; with `pennytrack serve` the
+  details are written to its Terminal window.
 - Other programs on your Mac can reach the port too, and send the right
   address. In browser mode (`pennytrack serve`) nothing stops them from
   reading or changing your data, as in 2.0.
@@ -78,15 +103,17 @@ away from the web app.
 ## Repository hygiene
 
 Never commit live expense data, databases, backups, exports, credentials,
-`.env` files or tokens. `.gitignore` excludes `*.db`, `*.bak*`, `*.csv`,
-`.pennytrack/`, `exports/` and `.env`. The only data in the repository is
-synthetic: the sample file in `examples/`, the demo database script in
-`scripts/` and the screenshots in `docs/images/`.
+`.env` files, tokens, logs or build output. `.gitignore` excludes `*.db`,
+`*.bak*`, `*.csv`, `.pennytrack/`, `exports/`, `.env`, `build/`, `dist/`,
+`logs/` and `.briefcase/`. The only data in the repository is synthetic: the
+sample file in `examples/`, the demo database script in `scripts/` and the
+screenshots in `docs/images/`.
 
 ## Supported versions
 
 Only the latest release, 2.0.0, is supported. Fixes are made on `main` and
-go into the next release. Version 1.0.0 is not updated.
+go into the next release. Version 1.0.0 is not updated. The 3.0 Mac app is
+on `main` and not released yet.
 
 ## Reporting a vulnerability
 

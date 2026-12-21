@@ -1,8 +1,9 @@
 # PennyTrack JSON API
 
 The JSON API is part of PennyTrack's local web app. It is only reachable from
-your own computer, and it has no login, because PennyTrack 2.0 is for a single
-local user. It covers expenses, categories, budgets, reports, settings, CSV
+your own computer, and it has no login, because PennyTrack is for a single
+local user. In the Mac app only the app's own window can use it (ADR 0026), so
+scripts use the API through `pennytrack serve`. It covers expenses, categories, budgets, reports, settings, CSV
 export and CSV import. Design decisions: ADR 0013, ADR 0014, ADR 0015 and
 ADR 0018.
 

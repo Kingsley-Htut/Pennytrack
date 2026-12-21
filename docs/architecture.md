@@ -1,20 +1,22 @@
 # PennyTrack architecture
 
-This document describes PennyTrack 2.0 as it is built on `main`. If it ever
-disagrees with the source, the source is right and this file needs fixing.
+This document describes PennyTrack as it is built on `main`: the 2.0 web app
+and terminal menu, and the 3.0 Mac app around them (not released yet). If it
+ever disagrees with the source, the source is right and this file needs
+fixing.
 The reasons behind each design choice are in the
 [architecture decision records](decisions/README.md) (ADRs), which this file
 links to by number.
 
-The last section, [The 3.0 desktop app](#the-30-desktop-app-design), is a
-design, not a description of built code. 3.0 is being built in steps; each
-step that builds part of it moves that part into the sections above in the
-same commit.
+The last section, [The 3.0 desktop app](#the-30-desktop-app), shows how the
+Mac app fits around the rest: its layers, how it is built and installed, and
+what happens at launch, during use and at quit.
 
-PennyTrack is a local, single-user expense tracker with two front ends on one
-core: a web app in the browser (`pennytrack serve`) and the terminal menu
-(`pennytrack`). Both use the same services and the same SQLite database
-(ADR 0005, ADR 0012).
+PennyTrack is a local, single-user expense tracker with front ends on one
+core: the Mac app (PennyTrack.app), which shows the web app's pages in its
+own window, the web app in a browser (`pennytrack serve`) and the terminal
+menu (`pennytrack`). All of them use the same services and the same SQLite
+database (ADR 0005, ADR 0012, ADR 0024).
 
 ## Layers
 
@@ -200,7 +202,7 @@ One file, by default `~/.pennytrack/pennytrack.db` (ADR 0006, ADR 0008):
   `create=False` (ADR 0023).
 
 The backup files are listed in the user guide's
-[Backup and migration files](user_guide.md#backup-and-migration-files).
+[Your data and where it lives](user_guide.md#your-data-and-where-it-lives).
 
 ### The 1.0 JSON file
 
@@ -360,14 +362,12 @@ describes this for users.
   it easier to work on. This was left for after 2.0 to avoid a large move just
   before the release (issue #46).
 
-## The 3.0 desktop app (design)
+## The 3.0 desktop app
 
-Status: designed on 2026-12-20 (Step 6, issue #71), from the
-[3.0 requirements](requirements-v3.md) and ADRs 0024 to 0027. Steps 8 to 12
-have built parts of it; each built part is described in the main sections
-above, and "Planned modules" says which. The names of the modules still to
-come are the plan; a step that builds one under another name updates this
-section in the same commit.
+Designed on 2026-12-20 (Step 6, issue #71), from the
+[3.0 requirements](requirements-v3.md) and ADRs 0024 to 0027, and built in
+Steps 8 to 21. Each module is described in the main sections above;
+"Where each part is built" says where.
 
 3.0 wraps the 2.0 web app in a Mac app, PennyTrack.app. The web layer,
 services, repository and database stay as they are, and the 1.0 menu and
@@ -412,7 +412,7 @@ The 2.0 layer rules still hold, and 3.0 adds three:
   `create_app()` a small `DesktopActions` object (`web/desktop.py`). In
   browser mode there is none, and those buttons are not shown.
 
-### Planned modules
+### Where each part is built
 
 | Where | Responsibility | Step |
 |---|---|---|
