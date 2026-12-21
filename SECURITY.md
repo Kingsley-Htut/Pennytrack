@@ -130,7 +130,7 @@ screenshots in `docs/images/`.
 
 ## Supported versions
 
-Only the latest release, 3.0.0, is supported. Releases are listed on the
+Only the latest release, 3.1.0, is supported. Releases are listed on the
 [releases page](https://github.com/Kingsley-Htut/Pennytrack/releases). Fixes
 are made on `main` and go into the next release. Older versions are not
 updated.

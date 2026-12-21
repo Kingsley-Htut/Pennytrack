@@ -250,7 +250,7 @@ pennytrack serve
 ```
 
 ```text
-PennyTrack 3.0.0 web app
+PennyTrack 3.1.0 web app
 Database: /Users/you/.pennytrack/pennytrack.db
 Open http://127.0.0.1:8765/ in your browser.
 Only this computer can reach it, and there is no login.

@@ -259,8 +259,8 @@ def test_the_bug_report_asks_for_versions_and_warns_about_data() -> None:
     assert "label: macOS version" in text
 
 
-def test_the_changelog_lists_the_download_before_it_is_released() -> None:
-    unreleased = section(read("CHANGELOG.md"), "## [Unreleased]")
-    assert "### Added" in unreleased
-    assert "ADR 0032" in unreleased
-    assert "ADR 0030" in unreleased
+def test_the_changelog_lists_the_download_in_3_1_0() -> None:
+    release = section(read("CHANGELOG.md"), "## [3.1.0] - 2026-12-22")
+    assert "### Added" in release
+    assert "ADR 0032" in release
+    assert "ADR 0030" in release
