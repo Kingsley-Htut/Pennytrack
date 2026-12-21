@@ -112,6 +112,14 @@ def test_the_version_comes_from_the_package() -> None:
     assert "version" in pyproject()["project"]["dynamic"]
 
 
+def test_the_description_fits_briefcase_s_limit() -> None:
+    # Briefcase takes the app's description from [project] and warns when it
+    # is longer than 80 characters, because some formats cut it off.
+    description = pyproject()["project"]["description"]
+    assert "Mac app" in description
+    assert len(description) <= 80
+
+
 def test_the_licence_setting_names_no_open_licence() -> None:
     assert briefcase()["license"] == "LicenseRef-Proprietary"
     assert canonicalize_license_expression(briefcase()["license"]) == (

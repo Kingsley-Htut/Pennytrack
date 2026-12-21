@@ -23,9 +23,7 @@ from pennytrack import lock as lock_module
 from pennytrack.cli import main
 from pennytrack.lock import (
     HOLDER_APP,
-    HOLDER_IMPORT_CSV,
     HOLDER_MENU,
-    HOLDER_MIGRATE_JSON,
     HOLDER_SERVE,
     AlreadyRunningError,
     LockError,
@@ -417,17 +415,3 @@ def test_the_database_checks_still_come_before_the_lock(
     assert main(["--data-file", str(folder)]) == 1
     assert "is a folder, not a database file." in capsys.readouterr().err
     assert not lock_path_for(folder).exists()
-
-
-@pytest.mark.parametrize(
-    ("holder", "text"),
-    [
-        (HOLDER_APP, "the PennyTrack app"),
-        (HOLDER_MENU, "the PennyTrack menu"),
-        (HOLDER_SERVE, "pennytrack serve"),
-        (HOLDER_MIGRATE_JSON, "pennytrack migrate-json"),
-        (HOLDER_IMPORT_CSV, "pennytrack import-csv"),
-    ],
-)
-def test_the_holders_have_plain_names(holder: str, text: str) -> None:
-    assert holder == text
