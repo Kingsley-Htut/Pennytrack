@@ -360,7 +360,9 @@ python -m pennytrack.desktop --data-folder /tmp/pennytrack-shots-app
 For each picture, show the page in the window (the Dashboard; Backups, with
 the automatic backup made at launch; then Restore on that backup, stopping
 at the confirmation page), and in the first tab run the matching line, then
-click the window:
+click inside the PennyTrack window. `screencapture` offers every window,
+Terminal's too, and highlights the one it will take, so check that it is
+PennyTrack's:
 
 ```bash
 screencapture -i -w -o -x docs/images/app-dashboard.png
@@ -377,8 +379,10 @@ repository stays small:
 sips --resampleWidth 1200 docs/images/app-dashboard.png docs/images/app-backups.png docs/images/app-restore.png
 ```
 
-Press Cancel on the confirmation page and quit the app with Cmd+Q. Look at
-every picture before you commit it.
+Press Cancel on the confirmation page and quit the app with Cmd+Q. Open
+every picture and look at it before you commit it: the three pictures
+first committed in 3.0 showed Terminal instead of the app, and were retaken
+in 3.1.
 
 ### The pages in Chrome
 
