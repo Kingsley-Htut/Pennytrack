@@ -40,12 +40,13 @@ Every record listed here has the status Accepted.
 | [0029](0029-build-and-install-scripts.md) | Committed scripts build and install PennyTrack.app | 3.0 |
 | [0030](0030-mit-licence.md) | PennyTrack is released under the MIT licence | 3.1 |
 | [0031](0031-contributions-and-support.md) | Issues and pull requests are welcome, with no promised reply time | 3.1 |
+| [0032](0032-release-packaging.md) | A script zips a checked build as the release download | 3.1 |
 
 ## Writing a new record
 
-Use the next number (0032) and the same layout as records 0005 onwards:
+Use the next number (0033) and the same layout as records 0005 onwards:
 
-- a title line, `# 0032: Title`
+- a title line, `# 0033: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

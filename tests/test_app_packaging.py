@@ -106,6 +106,14 @@ def test_the_app_is_built_for_apple_silicon_only() -> None:
     assert app()["macOS"]["universal_build"] is False
 
 
+def test_pip_s_scripts_are_left_out_of_the_app() -> None:
+    # Their first line names the build folder on the Mac that built the app
+    # (ADR 0032); scripts/package_release.zsh refuses an app that has them.
+    assert app()["macOS"]["cleanup_paths"] == [
+        "{app.formal_name}.app/Contents/Resources/app_packages/bin"
+    ]
+
+
 def test_the_version_comes_from_the_package() -> None:
     assert "version" not in briefcase()
     assert "version" not in app()

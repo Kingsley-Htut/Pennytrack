@@ -150,6 +150,26 @@ Go > Go to Folder, type `~/.pennytrack` and move that folder to the Bin. The
 log folder can go the same way. The window position can be removed in
 Terminal with `defaults delete io.github.kingsley-htut.pennytrack`.
 
+## Making the release download
+
+For maintainers: the file people download from the GitHub release page is
+made from a build with `scripts/package_release.zsh` (ADR 0032). It never
+builds and never changes the build or the installed app.
+
+```bash
+zsh scripts/build_app.zsh
+zsh scripts/package_release.zsh
+```
+
+Build first, from a clean project at the commit to release. For a release
+the commit must carry the annotated tag `v<version>`; before the release,
+`zsh scripts/package_release.zsh --test` makes a test package named after
+the commit. The script prints each check it makes (signature, identifier,
+version, Apple silicon, nothing pointing outside the app, none of this Mac's
+paths, the third-party notices), zips the app, unpacks the zip into a
+temporary folder to check it again, and writes the zip and its `.sha256`
+file into the project's `dist/` folder, which git ignores.
+
 ## When a script stops
 
 | Message | What to do |

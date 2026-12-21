@@ -487,6 +487,13 @@ scripts/install_app.zsh
   -> installed copy -> build/installed-previous/PennyTrack.app
   -> new copy -> /Applications/PennyTrack.app (old one put back on failure)
   -> open
+
+scripts/package_release.zsh [--test]        (ADR 0032, Step 6 of 3.1)
+  checks: clean project, build from the current commit, tag v<version>
+  -> checks the app: signature, id, version, arm64, nothing outside it,
+     no build paths of this Mac, third-party notices
+  -> ditto zip, unpacked and checked again (signature, diff -rq)
+  -> dist/PennyTrack-<version>-macOS-arm64.zip and .sha256
 ```
 
 The versions the build needs come from `requirements-desktop.txt`,

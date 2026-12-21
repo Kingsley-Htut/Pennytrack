@@ -80,8 +80,13 @@ requires = [
 requirement_installer_args = ["--find-links", "build/wheels"]
 
 [tool.briefcase.app.pennytrack.macOS]
-# Apple silicon only: the app runs on the Mac that builds it.
+# Apple silicon only (ADR 0025).
 universal_build = false
+# Paths Briefcase removes from the built app, relative to
+# build/pennytrack/macos/app. pip puts the command scripts of Flask, waitress
+# and bottle in app_packages/bin; the app never runs them, and their first
+# line names this Mac's build folder (ADR 0032).
+cleanup_paths = ["{app.formal_name}.app/Contents/Resources/app_packages/bin"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
