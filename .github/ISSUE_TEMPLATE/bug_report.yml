@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in PennyTrack does not work as the user guide says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Issues are public: never include your
+        own expenses, a database, a backup, an export or a screenshot of your
+        own data. For a security problem, use the Security link instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, and what PennyTrack did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: input
+    id: pennytrack-version
+    attributes:
+      label: PennyTrack version
+      description: In the app, PennyTrack > About PennyTrack.
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Apple menu > About This Mac.
+    validations:
+      required: true
+  - type: dropdown
+    id: how-installed
+    attributes:
+      label: How you got PennyTrack
+      options:
+        - Downloaded from the releases page
+        - Built from the source code
+        - The terminal menu or browser mode
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The log (optional)
+      description: >-
+        Help > Show Log File in Finder shows PennyTrack's log. It holds
+        events and errors, never amounts, descriptions or categories. Paste
+        the lines from around the time of the problem.
+      render: text

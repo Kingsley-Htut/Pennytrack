@@ -1,7 +1,42 @@
 # Contributing to PennyTrack
 
-Thanks for your interest. PennyTrack is a small learning project, so changes
-are kept small and reviewable.
+Thank you for your interest. PennyTrack is a small project kept by one
+person, Kingsley Htut, in their spare time. Issues and pull requests are
+welcome, but there is no promise of a reply time, and any pull request may
+be declined (ADR 0031).
+
+## Reporting a problem
+
+Open a [new issue](https://github.com/Kingsley-Htut/Pennytrack/issues/new/choose)
+and choose **Bug report**. It asks for your macOS version, your PennyTrack
+version (PennyTrack > About PennyTrack) and, if you can, PennyTrack's log
+file (Help > Show Log File in Finder). The log holds events and errors,
+never your expenses.
+
+Never paste expense data, a database, a backup, an export or a screenshot
+of your own expenses into an issue: issues are public.
+
+Security problems are different: please report them privately, as
+[SECURITY.md](SECURITY.md) explains, not in an issue.
+
+## Suggesting an idea
+
+Open a [new issue](https://github.com/Kingsley-Htut/Pennytrack/issues/new/choose)
+and choose **Idea**. Say what you would like PennyTrack to do and why. Some
+ideas are out of scope on purpose, such as accounts, syncing and online
+services; [known limitations](docs/known_limitations.md) lists them.
+
+## Pull requests
+
+- Open an issue first and wait for a reply, so no work is wasted on a change
+  that will not be accepted.
+- Keep the change small and focused, with tests and documentation, and make
+  sure the checks below pass.
+- Contributions are accepted under the [MIT licence](LICENSE), the same as
+  the rest of PennyTrack.
+- The owner may decline any pull request, or take a different approach.
+
+The rest of this page is for people changing the code.
 
 ## Local setup
 
@@ -28,7 +63,7 @@ this one command is enough. CI does not install it (ADR 0027).
 ## Workflow
 
 1. Open an issue describing the feature or bug, with context, scope and
-   acceptance criteria.
+   acceptance criteria, and wait for a reply before starting work.
 2. Create a focused branch from `main` named `<area>/<issue>-<slug>`, for
    example `fix/44-security-accessibility-hardening` or
    `docs/45-documentation`.

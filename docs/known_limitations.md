@@ -1,7 +1,7 @@
 # Known limitations
 
-These are the deliberate trade-offs and known gaps in PennyTrack 3.0: the
-Mac app, and the 2.0 web app and terminal menu it builds on. Most are explained in an architecture decision record (ADR, see
+These are the deliberate trade-offs and known gaps in PennyTrack: the Mac
+app, its download, and the 2.0 web app and terminal menu it builds on. Most are explained in an architecture decision record (ADR, see
 [decisions/README.md](decisions/README.md)) or pinned down by a test.
 
 ## Scope
@@ -14,14 +14,23 @@ Mac app, and the 2.0 web app and terminal menu it builds on. Most are explained 
 - **Alerts appear only on PennyTrack's pages.** There are no emails or
   notifications.
 - **No recurring expenses, bank imports, receipt scanning or predictions.**
-- **PennyTrack.app is built for one Mac.** It is built on the Mac that uses
-  it, for Apple silicon only, and signed ad hoc, not notarised. It is not
-  made to be copied to another Mac, and building it needs an internet
-  connection (ADR 0025).
-- **Updates are by hand.** There is no automatic update: update `main`, then
-  build and install again with `scripts/build_app.zsh` and
-  `scripts/install_app.zsh` (docs/installing.md). Only one previous copy of
-  the app is kept, in the project's `build/` folder (ADR 0029).
+- **Apple silicon only.** The download runs on Macs with Apple silicon (M1
+  or newer). Macs with an Intel processor are not supported (ADR 0025,
+  ADR 0032). PennyTrack has been tested on macOS 26 only.
+- **Not notarised.** PennyTrack is signed ad hoc, without a paid Apple
+  developer membership, so macOS cannot check it. The first time it opens,
+  macOS stops it, and an administrator of the Mac allows it once in
+  System Settings > Privacy & Security (the
+  [user guide](user_guide.md#opening-it-the-first-time) shows each step).
+  A new version may need allowing again.
+- **Updates are by hand.** There is no automatic update and no update
+  check: download each new version from the releases page and replace the
+  app. Building from the source is updated by updating `main`, then building
+  and installing again (docs/installing.md); only one previous copy of the
+  built app is kept, in the project's `build/` folder (ADR 0029).
+- **The download is large for what it does.** The zip is about 33 MB and the
+  app about 115 MB, because it carries its own Python, including code for
+  Intel Macs that is never used (ADR 0032).
 
 ## The Mac app
 

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=62.3"]
+requires = ["setuptools>=77.0.3"]  # 77.0.3 reads a licence expression (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "pennytrack"
 dynamic = ["version"]
 description = "Local-first personal expense tracker: a Mac app, a web app and a terminal menu"
 readme = "README.md"
+license = "MIT"  # ADR 0030
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "Flask>=3.1,<4",  # web framework with Jinja2 templates (ADR 0005)
@@ -16,8 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # The Mac app (ADR 0024). Only on macOS: elsewhere pywebview would need GTK or
-# Qt, and the app is built for the owner's Mac only. requirements-desktop.txt
-# pins the exact versions used.
+# Qt, and the app is for Macs only. requirements-desktop.txt pins the exact
+# versions used.
 desktop = [
     "pywebview>=6.2.1,<7; sys_platform == 'darwin'",  # native window (WKWebView)
 ]
@@ -35,13 +37,14 @@ pennytrack = ["static/**/*", "templates/**/*"]
 version = { attr = "pennytrack.__version__" }
 
 [tool.briefcase]
-# Briefcase builds PennyTrack.app for the owner's Mac (ADR 0025, ADR 0028).
+# Briefcase builds PennyTrack.app (ADR 0025, ADR 0028); the release download
+# is made from it (ADR 0032).
 # The description and the version come from [project]; the version from
 # pennytrack.__version__.
 bundle = "io.github.kingsley-htut"
-# Briefcase needs a licence setting. PennyTrack has no open licence: the code
-# is private and the app is built for the owner's Mac only.
-license = "LicenseRef-Proprietary"
+# Briefcase needs a licence setting: the same as [project] (ADR 0030).
+license = "MIT"
+license-files = ["LICENSE"]
 
 # The app is named pennytrack, so its bundle identifier is
 # io.github.kingsley-htut.pennytrack. Briefcase starts it by running

@@ -1,16 +1,146 @@
 # PennyTrack user guide
 
-PennyTrack keeps track of your spending on your own Mac. This guide is in two
-parts:
+PennyTrack keeps track of your spending on your own Mac. This guide is in
+three parts:
 
-- **[Everyday use](#everyday-use)** covers PennyTrack.app, the Mac app.
-  Nothing in it needs Terminal.
-- **[For developers](#for-developers)** covers building and installing the
-  app, and the terminal menu, browser mode and commands that come with the
-  project.
+- **[Getting PennyTrack](#getting-pennytrack)** covers downloading the app,
+  opening it the first time, updating it and removing it.
+- **[Everyday use](#everyday-use)** covers using PennyTrack.app. Nothing in
+  it needs Terminal.
+- **[For developers](#for-developers)** covers building the app from its
+  source code, and the terminal menu, browser mode and commands that come
+  with the project.
 
-> This guide is for PennyTrack 3.0.0, the first version that is a Mac app.
-> The [changelog](../CHANGELOG.md) lists what 3.0 adds.
+The [changelog](../CHANGELOG.md) lists what each version adds.
+
+## Getting PennyTrack
+
+### What you need
+
+- A Mac with Apple silicon (an M1 chip or newer). Macs with an Intel
+  processor are not supported. PennyTrack has been tested on macOS 26 Tahoe.
+- An administrator of the Mac, once, to allow PennyTrack the first time it
+  opens (see [Opening it the first time](#opening-it-the-first-time)).
+
+PennyTrack does not need an internet connection, an account or any other
+software.
+
+### Downloading
+
+1. Open PennyTrack's
+   [latest release](https://github.com/Kingsley-Htut/Pennytrack/releases/latest)
+   on GitHub.
+2. Under **Assets**, click the zip file whose name starts with `PennyTrack`
+   and ends with `macOS-arm64.zip`. The numbers in its name are the
+   version, for example `PennyTrack-3.1.0-macOS-arm64.zip`. Your browser
+   saves it, usually in your Downloads folder.
+3. Open your Downloads folder in Finder. If you see the zip file rather than
+   PennyTrack, double-click the zip file: PennyTrack appears next to it.
+4. Drag **PennyTrack** onto **Applications** in the Finder sidebar.
+5. Open PennyTrack from Applications. The first time, macOS asks you to allow
+   it, as described next.
+
+### Opening it the first time
+
+PennyTrack is not notarised: Apple has not checked it, because that needs a
+paid Apple developer membership. So the first time you open it, macOS stops
+it and you allow it once. These are the messages on macOS 26:
+
+1. macOS says **“PennyTrack.app” Not Opened**: "Apple could not verify
+   “PennyTrack.app” is free of malware that may harm your Mac or compromise
+   your privacy." Click **Done** (not Move to Bin).
+
+   ![The message “PennyTrack.app” Not Opened, with the buttons Done and Move
+   to Bin](images/first-open-not-opened.png)
+
+2. Open **System Settings** (from the Apple menu), click **Privacy &
+   Security** and scroll down to **Security**. It says "“PennyTrack.app” was
+   blocked to protect your Mac." Click **Open Anyway** next to it.
+
+   ![Privacy & Security in System Settings: “PennyTrack.app” was blocked to
+   protect your Mac, with an Open Anyway button](images/first-open-privacy-security.png)
+
+3. macOS asks **Open “PennyTrack.app”?**. Click **Open Anyway**. Click it
+   with the mouse: the highlighted button is **Move to Bin**, so pressing
+   Return would move PennyTrack to the Bin.
+
+   ![The message Open “PennyTrack.app”?, with the buttons Move to Bin, Open
+   Anyway and Done](images/first-open-confirm.png)
+
+4. macOS asks for an administrator's Touch ID or password. Use Touch ID, or
+   click **Use Password…** and type your Mac's password. If your account is
+   not an administrator, ask the person who is to do this step.
+
+   ![Privacy & Security asks to approve with an administrator's Touch ID or
+   password](images/first-open-approve.png)
+
+PennyTrack opens. From then on it opens like any other app, with no
+messages. The first time, it shows a welcome page (see
+[The first time you open it](#the-first-time-you-open-it)).
+
+If you clicked Move to Bin by mistake, take PennyTrack out of the Bin (or
+download it again) and start again.
+
+### Checking the download
+
+This is optional. The release page also has a file ending in `.sha256` that
+holds the zip file's checksum, a fingerprint that changes if even one byte of
+the download is different. Checking it shows that your download is complete
+and is the file that was published.
+
+1. From the release page, download the `.sha256` file as well, into the same
+   folder as the zip file (usually Downloads).
+2. Open Terminal: press Cmd+Space, type `Terminal` and press Return.
+3. Paste this line and press Return:
+
+   ```bash
+   cd ~/Downloads && shasum -a 256 -c PennyTrack-*-macOS-arm64.zip.sha256
+   ```
+
+4. It prints the zip file's name followed by `OK`. If it prints `FAILED`,
+   delete both files and download them again. If it says the zip file does
+   not exist, your browser has unpacked and removed it: download the zip
+   file again and check it before you unpack it. If it says
+   `no matches found`, the `.sha256` file is not in your Downloads folder.
+
+### Updating to a new version
+
+PennyTrack does not update itself. To install a newer version:
+
+1. Quit PennyTrack (Cmd+Q).
+2. Download the newer zip file as in [Downloading](#downloading).
+3. Drag the new **PennyTrack** onto **Applications** and choose **Replace**.
+4. Open PennyTrack. macOS may ask you to allow the new copy, as in
+   [Opening it the first time](#opening-it-the-first-time).
+
+Your expenses, budgets, settings and backups are kept, because they are not
+inside the app. If you go back to an older version, it refuses to open data
+that a newer version has already upgraded, and says so; your data is not
+changed.
+
+### Removing PennyTrack
+
+To remove the app only: quit PennyTrack, open Applications in Finder and
+drag PennyTrack to the Bin. If it is in the Dock, Control-click its icon and
+choose Options > Remove from Dock. Your data stays on your Mac, so
+installing PennyTrack again brings everything back.
+
+To remove your data as well, which deletes every expense for good: first
+copy a backup somewhere else if you might want it again (see
+[Backups and restoring](#backups-and-restoring)). Then:
+
+1. In Finder choose Go > Go to Folder, type `~/.pennytrack` and press
+   Return. Move that folder to the Bin. It holds your data and backups.
+2. In the same way, go to `~/Library/Logs/PennyTrack` and move that folder
+   to the Bin. It holds PennyTrack's log.
+3. The window's size and position are kept by macOS. To remove them too,
+   paste this line into Terminal and press Return:
+
+   ```bash
+   defaults delete io.github.kingsley-htut.pennytrack
+   ```
+
+Then empty the Bin.
 
 ## Everyday use
 
@@ -312,8 +442,9 @@ needed for everyday use.
 
 ### Building, installing and updating the app
 
-PennyTrack.app is built on your Mac from this project and installed in
-Applications by two scripts. [installing.md](installing.md) explains
+Instead of [downloading](#downloading) PennyTrack, you can build
+PennyTrack.app on your Mac from this project; two scripts build it and
+install it in Applications. [installing.md](installing.md) explains
 building, installing, keeping it in the Dock, updating, going back to the
 previous copy and removing it. In short, from the project folder:
 

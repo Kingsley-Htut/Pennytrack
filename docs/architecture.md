@@ -457,8 +457,8 @@ Added in Step 19 (ADR 0025, ADR 0028). Briefcase's settings are in
   wheel of `proxy_tools`, which is published as source only, in
   `build/wheels`, and `requirement_installer_args` points there.
 - `universal_build = false`: Apple silicon only.
-- `license = "LicenseRef-Proprietary"`: Briefcase needs a licence setting,
-  and PennyTrack has no open licence.
+- `license = "MIT"` and `license-files = ["LICENSE"]`: Briefcase needs a
+  licence setting, the same as `[project]`'s (ADR 0030).
 
 `briefcase create macOS app` makes the app in
 `build/pennytrack/macos/app/PennyTrack.app` with BeeWare's Python 3.12 and
