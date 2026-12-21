@@ -125,6 +125,41 @@ fixed, seeding a database, reading CSRF tokens, sending forms and JSON, a free
 port and a stand-in for Waitress. A helper needed by more than one file goes
 there, not into a copy.
 
+## 3.0 requirements coverage
+
+Where each 3.0 requirement ([requirements-v3.md](requirements-v3.md)) is
+checked: by the tests, by the
+[manual app checklist](manual-app-checklist.md) (numbers are its sections),
+or both. The window, menus, dialogs, Dock and built app cannot be tested
+automatically (ADR 0027), so those parts rest on the checklist.
+
+| Requirement | Tests | Checklist |
+|---|---|---|
+| FR-24 The Mac app | `test_app_packaging.py`, `test_app_bundle.py` | 11 |
+| FR-25 Starting the app | `test_desktop_shell.py`, `test_journey_desktop.py` | 2, 10 |
+| FR-26 One running copy | `test_lock.py`, `test_desktop_shell.py`, `test_journey_desktop.py` | 8, 13 |
+| FR-27 Window size and position | `test_desktop_window.py` | 2, 3 |
+| FR-28 Closing and quitting | `test_desktop_shell.py`, `test_journey_desktop.py` | 2, 3 |
+| FR-29 Menu bar | `test_desktop_window.py` | 3 |
+| FR-30 Links to other sites | `test_outside_links.py` | 5 |
+| FR-31 First run and the data folder | `test_data_folder.py`, `test_desktop_pages.py`, `test_desktop_shell.py` | 5 |
+| FR-32 Importing 1.0 data in the app | `test_import_1_0.py`, `test_journey_desktop.py` | 6 |
+| FR-33 CSV files in the window | `test_export_in_app.py`, `test_web_pages_import_export.py` | 4 |
+| FR-34 Backups | `test_backup_service.py`, `test_backups_page.py`, `test_desktop_shell.py` | 7 |
+| FR-35 Restore | `test_backup_service.py`, `test_backups_page.py`, `test_journey_desktop.py`, `test_hardening.py` | 7 |
+| FR-36 Logs and error windows | `test_app_log.py`, `test_app_errors.py`, `test_desktop_shell.py` | 9, 10 |
+| FR-37 Settings and About | `test_desktop_pages.py`, `test_desktop_window.py` | 3, 5 |
+| FR-38 Installing, updating and removing | `test_app_scripts.py` | 12 |
+| FR-39 Terminal commands in 3.0 | `test_lock.py`, `test_serve.py`, `test_cli.py` | 13 |
+| NFR-15 Local server protection | `test_launch_secret.py`, `test_web_security.py`, `test_hardening.py` | 13 |
+| NFR-16 Self-contained app | `test_app_packaging.py`, `test_app_bundle.py` | 11 |
+| NFR-17 Signing | `test_app_scripts.py` (the build's signature checks, with stand-ins) | 11 |
+| NFR-18 Clean shutdown | `test_desktop_shell.py`, `test_local_server.py`, `test_journey_desktop.py` | 2, 13 |
+| NFR-19 Architecture | `test_desktop_shell.py` (only the window module imports pywebview), `test_export_in_app.py` (the web app never imports the desktop package) | |
+| NFR-20 Mac conventions | `test_desktop_window.py`, `test_web_pages_expenses.py` (delete asks first), `test_backups_page.py` (restore asks first) | 3 |
+| NFR-21 Log privacy | `test_app_log.py`, `test_app_errors.py` | 9 |
+| NFR-22 Testability | `test_desktop_shell.py` (a fake window and a real local server) | all |
+
 ## How the tests are written
 
 - **Unit tests** check one function or class at a time with small, made-up
