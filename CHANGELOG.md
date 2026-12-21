@@ -8,49 +8,55 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The Mac app, PennyTrack.app, being built: PennyTrack in its own window
-  with a Mac menu bar (About, Settings, Edit, Reload, full screen, Minimize,
-  Zoom, Close, Help), remembered window size and position, and a clean quit.
-  During development it runs from `.venv` with
-  `python -m pennytrack.desktop`.
-- PennyTrack.app, built for your own Mac with Briefcase: it carries its own
-  Python 3.12 and every package it needs at exact versions, so it does not
-  need `.venv`; it is for Apple silicon, signed ad hoc, with the Harbour coin
-  icon (ADR 0025). Inside the app, `python -m pennytrack` opens the window;
-  everywhere else it is still the menu (ADR 0028).
-- `scripts/build_app.zsh` builds PennyTrack.app and checks it, and
-  `scripts/install_app.zsh` installs it in `/Applications`: it asks before
-  replacing an installed copy, keeps that copy until the new one is in place
-  (then in `build/installed-previous`), and never touches your data, log or
-  window position. `docs/installing.md` covers updating and removing the
-  app (ADR 0029).
-- In the app: CSV export saves with the Mac's save dialog, and CSV import
-  uses the Mac's open dialog.
-- In the app: a welcome page for new users, a Your data page with "Show in
-  Finder" for the data folder, the database and the log file, and Settings
-  sections for backups, the version and how to report a problem.
-- In the app: importing PennyTrack 1.0 data (`expenses.json`) with a
-  preview, a backup first and a check of the result, using the same
-  migration as `pennytrack migrate-json`.
-- In the app: backups. An automatic backup once a day at launch (the newest
-  10 kept), "Back up now" (never deleted), a list of every backup, and
-  restore with a confirmation page and a safety backup first, which can be
+- PennyTrack.app, a real Mac app: PennyTrack in its own window, opened from
+  the Dock or Applications, with the Harbour coin icon and a Mac menu bar
+  (About, Settings with Cmd+,, Edit, Reload, full screen, Minimize, Zoom,
+  Close, and Help with Reporting a Problem and Show Log File in Finder). The
+  window remembers its size and position, follows the Mac's light or dark
+  appearance, and opens links to websites in your browser. Closing the window
+  or Cmd+Q quits cleanly. Opening it again while it runs brings its window to
+  the front (ADR 0024, ADR 0026).
+- The app carries its own Python 3.12 and every package it needs at exact
+  versions, so it does not need the project's `.venv`. It is built on your
+  own Mac with Briefcase, for Apple silicon, signed ad hoc (ADR 0025,
+  ADR 0028). `scripts/build_app.zsh` builds and checks it, and
+  `scripts/install_app.zsh` installs it in `/Applications`, asking before it
+  replaces an installed copy and keeping that copy until the new one is in
+  place; neither touches your data, log or window position.
+  `docs/installing.md` covers updating and removing the app (ADR 0029).
+- A welcome page on first use that says where your data lives, and a Your
+  data page with "Show in Finder" for the data folder, the database and the
+  log file. Settings in the app also shows the backup rules, the version and
+  how to report a problem.
+- CSV export saves where you choose with the Mac's save dialog, and CSV
+  import uses the Mac's open dialog.
+- Importing PennyTrack 1.0 data (`expenses.json`) from inside the app, with a
+  preview, a backup first and a check that every expense arrived, using the
+  same migration as `pennytrack migrate-json`.
+- Backups: an automatic backup once a day when the app opens (the newest 10
+  kept), "Back up now" (never deleted), a list of every backup, and restore
+  with checks, a confirmation page and a safety backup first, which can be
   restored to undo it. A failed automatic backup is shown on the dashboard.
-- The app writes a log file, `~/Library/Logs/PennyTrack/pennytrack.log`,
-  with events and errors only, never expense data. In the app, the
-  "Something went wrong" page says the details are in that log file (Help >
-  Show Log File in Finder), and the log records the kind of error and where
-  it happened, without its message.
+- A log file, `~/Library/Logs/PennyTrack/pennytrack.log`, with events and
+  errors only, never expense data. In the app, the "Something went wrong"
+  page points to it, and the log records the kind of error and where it
+  happened, without its message.
+- Clear alerts when the app cannot start, is already running or stops
+  because of an error, saying whether your data was changed, with a button
+  to show the log file.
 
 ### Changed
 
-- Only one PennyTrack can use a database at a time. The menu,
+- Only one PennyTrack can use a database at a time. The app, the menu,
   `pennytrack serve`, `pennytrack migrate-json` and
   `pennytrack import-csv --apply` take a lock on the database
   (`pennytrack.db.lock` beside it); a second one stops with "PennyTrack is
   already using ... Quit it first, then try again." and changes nothing. In
   2.0 the menu and the web app could run on one database at the same time.
   An import preview takes no lock. On Windows there is no lock (ADR 0026).
+- The user guide is now written for everyday use of the app, with no
+  Terminal commands; building the app, the terminal menu, browser mode and
+  the commands are in its "For developers" part.
 
 ### Fixed
 
@@ -66,10 +72,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 
-- The web app can require a secret made at each launch, so that only the
-  Mac app's own window can use its server. Other programs on the Mac and
-  web pages get "Not this window". `pennytrack serve` is unchanged
-  (ADR 0026).
+- Only the Mac app's own window can use its local server: a secret made at
+  each launch, kept only in memory, is needed for every request, so other
+  programs on the Mac and web pages get "Not this window". The server uses a
+  new free port at each launch. `pennytrack serve` is unchanged (ADR 0026).
 
 ## [2.0.0] - 2026-12-19
 

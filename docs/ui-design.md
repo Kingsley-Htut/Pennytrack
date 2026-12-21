@@ -1,14 +1,13 @@
-# PennyTrack 2.0 UI design
+# PennyTrack UI design
 
-Section 13 is the design for the 3.0 desktop app, decided on 2026-12-20
-(Step 6, issue #71). It is a plan, not working code, and the 3.0 steps that
-build it update it in the same commit. Sections 1 to 12 describe 2.0.
+Sections 1 to 12 describe the pages, built for 2.0. Section 13 is the 3.0 Mac
+app, decided on 2026-12-20 (Step 6, issue #71) and built in Steps 12 to 21;
+3.0 is on `main` and not released yet.
 
-Status: decided on 2026-12-16 (Step 9, issue #32). This is the plan for the
-2.0 interface, not working code. Nothing here exists until Steps 21 to 25
-build it, and each of those steps updates this file in the same commit if the
-build differs from the plan. It follows [the 2.0 requirements](requirements-v2.md)
-and ADRs [0005](decisions/0005-flask-server-rendered-web-app.md) and
+Status of sections 1 to 12: decided on 2026-12-16 (Step 9, issue #32) and
+built in 2.0 Steps 21 to 25, which updated this file in the same commit
+wherever the build differed from the plan. They follow
+[the 2.0 requirements](requirements-v2.md) and ADRs [0005](decisions/0005-flask-server-rendered-web-app.md) and
 [0007](decisions/0007-charts-and-offline-assets.md). Where they disagree, the
 ADRs win.
 
@@ -826,11 +825,11 @@ Still open:
 ## 13. The 3.0 desktop app
 
 Status: decided on 2026-12-20 (Step 6, issue #71), from the
-[3.0 requirements](requirements-v3.md) (FR-24 to FR-39) and ADRs 0024 to 0027.
-Nothing in this section is built yet. Sections 1 to 12 still apply inside the
-window: the same Harbour palette, components, accessibility checklist and
-rules (no inline styles or scripts, status always a word and a shape, light
-and dark following the system).
+[3.0 requirements](requirements-v3.md) (FR-24 to FR-39) and ADRs 0024 to 0027,
+and built in Steps 12 to 21, which updated it wherever the build differed.
+Sections 1 to 12 still apply inside the window: the same Harbour palette,
+components, accessibility checklist and rules (no inline styles or scripts,
+status always a word and a shape, light and dark following the system).
 
 ### 13.1 Principles
 

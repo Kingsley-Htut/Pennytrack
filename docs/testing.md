@@ -43,6 +43,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_queries.py` | Search, filter, sort and the combined `find_expenses` |
 | | `tests/test_add_many.py` | Adding many expenses at once: ID assignment and failure handling |
 | | `tests/test_package.py` | The package version, and that the CHANGELOG, SECURITY.md and the example output in the docs show the same version |
+| | `tests/test_docs_links.py` | Every relative link and image in the Markdown docs leads to a file that exists, and every `#part` to a heading of that file, as GitHub writes heading anchors; links in code are skipped |
 | | `tests/test_desktop_dependencies.py` | The desktop extra is macOS only and holds pywebview; Briefcase and the desktop packages stay out of the core dependencies and CI; `requirements-desktop.txt` pins exact versions. Where the desktop dependencies are installed, also that the installed versions match the pins and the window toolkit imports |
 | | `tests/test_app_scripts.py` | The build and install scripts (ADR 0029), run against a copy of the project with stand-ins for Briefcase, codesign and the other Mac tools and a temporary Applications folder: a build recorded with its commit and state, every reason to stop before changing anything, a wrong built app; an install, a replacement only after "y" with one previous copy kept, every reason to stop with nothing changed, and that neither writes to the home folder. Also that the scripts never name the data folder, the log, preferences or the Dock, delete only their own folders and repeat no version. The runs need zsh and are skipped where it is not installed |
 | | `tests/test_app_packaging.py` | Briefcase's settings for PennyTrack.app (ADR 0025, ADR 0028): one app, the agreed bundle identifier and name, the package as its only source, the committed icon, Apple silicon only, the version from the package, the licence setting, exact versions of exactly the agreed packages that meet the `[project]` ranges and `requirements-desktop.txt`, no Briefcase inside the app, wheels from the ignored `build/wheels`, and Briefcase's folders (`build/`, `dist/`, `logs/`, `.briefcase/`) ignored by git. Where the desktop dependencies are installed, also that the installed versions match the pins |
@@ -161,6 +162,14 @@ All test data is synthetic. No real financial data is used anywhere.
   are checked by hand with the manual UI checklist,
   `docs/manual-ui-checklist.md`. Its first full run, on 2026-12-19 in Safari
   26.3.1 and Chrome 159, is recorded at the end of that file.
+- Nothing drives the real Mac app automatically. The tests run its shell
+  with a fake window, and the window, menus, dialogs, Dock, build, install
+  and VoiceOver are checked by hand on the Mac with the manual app
+  checklist, `docs/manual-app-checklist.md`, whose run log is at the end of
+  that file (ADR 0027).
+- CI runs on Linux without the desktop dependencies, so the tests that need
+  pywebview or PyObjC, and the checks of the installed versions, run only on
+  the Mac. The suite is run on the Mac before every commit.
 
 ## Hardening tests
 
@@ -287,11 +296,59 @@ another file, dated as if today were 17 December 2026.
 ## Retaking the screenshots
 
 The screenshots in `docs/images/` are used by the README and the user guide.
-They are made from the demo database, dated as if today were 17 December 2026,
-with Google Chrome running headless (without a window) on a Mac. Retake them
-after a change to how the pages look, then look at every image before you
-commit it: a picture of the right size can still show a page that does not
-fit.
+They are all made from the demo database, dated as if today were 17 December
+2026, and in light appearance unless the name says dark. The three
+`app-*.png` images show the Mac app's window; the others show the pages in
+Google Chrome.
+
+### The Mac app's window
+
+`app-dashboard.png`, `app-backups.png` and `app-restore.png` are pictures of
+the real window, taken with `screencapture`, which comes with macOS. Set the
+Mac to Light in System Settings > Appearance, then in the project folder
+make a throwaway demo data folder:
+
+```bash
+rm -rf /tmp/pennytrack-shots-app
+mkdir -p /tmp/pennytrack-shots-app
+python scripts/make_demo_database.py /tmp/pennytrack-shots-app/pennytrack.db --today 2026-12-17
+```
+
+Open the app on it in a second Terminal tab:
+
+```bash
+python -m pennytrack.desktop --data-folder /tmp/pennytrack-shots-app
+```
+
+For each picture, show the page in the window (the Dashboard; Backups, with
+the automatic backup made at launch; then Restore on that backup, stopping
+at the confirmation page), and in the first tab run the matching line, then
+click the window:
+
+```bash
+screencapture -i -w -o -x docs/images/app-dashboard.png
+screencapture -i -w -o -x docs/images/app-backups.png
+screencapture -i -w -o -x docs/images/app-restore.png
+```
+
+`-w` takes one window, `-o` leaves out its shadow and `-x` makes no sound.
+macOS may ask to let Terminal record the screen. The pictures are taken at
+the screen's full resolution; make each at most 1200 pixels wide, so the
+repository stays small:
+
+```bash
+sips --resampleWidth 1200 docs/images/app-dashboard.png docs/images/app-backups.png docs/images/app-restore.png
+```
+
+Press Cancel on the confirmation page and quit the app with Cmd+Q. Look at
+every picture before you commit it.
+
+### The pages in Chrome
+
+These are taken with Google Chrome running headless (without a window) on a
+Mac. Retake them after a change to how the pages look, then look at every
+image before you commit it: a picture of the right size can still show a page
+that does not fit.
 
 Make a fresh demo database and start the web app on port 8799 in a second
 Terminal tab. The script refuses to overwrite an existing file, so the first
