@@ -11,7 +11,7 @@ import psycopg
 import pytest
 from fake_google import FakeGoogle
 from postgres import as_operator
-from test_sign_in import create, get, new_browser, settings_for, sign_in
+from test_sign_in import create, new_browser, settings_for, sign_in
 
 from pennytrack.repository import StorageError
 from pennytrack_hosted.accounts import PostgresAccounts
@@ -321,8 +321,12 @@ def test_from_the_invitation_to_the_account(
     assert sign_in(browser, google).headers["Location"] == "/sign-in/new-account"
     assert count(operator, "accounts") == 0
     assert create(browser).headers["Location"] == "/"
-    assert b"sam@example.com" in get(browser, "/").data
     assert count(operator, "accounts") == 1
+    rows = operator.execute(
+        "SELECT i.email, s.key, s.value FROM pennytrack.settings s "
+        "JOIN pennytrack.google_identities i USING (account_id)"
+    ).fetchall()
+    assert rows == [(SAM, "time_zone", "Australia/Melbourne")]
     # Another day, in another browser.
     assert sign_in(new_browser(site), google).headers["Location"] == "/"
 

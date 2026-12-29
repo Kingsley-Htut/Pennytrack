@@ -1,12 +1,13 @@
 """The hosted edition: closed by default, its own address, nothing from a Mac.
 
-Its storage comes in a later step, so these tests give it a temporary SQLite
-database, and say who is signed in through ``create_hosted_app()``.
+These tests give it a temporary SQLite database, and say who is signed in through
+``create_hosted_app()``. ``test_member_pages_database.py`` uses the real ones.
 """
 
 import io
 import logging
 import re
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from pennytrack_hosted.security import (
     SHARED_ENDPOINTS,
     SIGN_IN_MESSAGE,
 )
+from pennytrack_hosted.sessions import Member
 from pennytrack_hosted.settings import HostedSettings
 
 ADDRESS = "pennytrack.example"
@@ -36,6 +38,7 @@ SETTINGS = HostedSettings(
     CLIENT_ID,
     CLIENT_SECRET,
 )
+SAM = Member(uuid.uuid4(), "sam@example.com")
 MAC_ONLY = {"backups", "desktop_pages", "import_1_0"}
 MAC_WORDS = (
     "this computer",
@@ -61,7 +64,7 @@ def build(tmp_path: Path, *, signed_in: bool = True, **config: object) -> Flask:
         SETTINGS,
         {"TESTING": True, **config},
         open_storage=lambda: SqliteExpenseRepository(tmp_path / "test.db"),
-        signed_in=lambda: signed_in,
+        current_member=lambda: SAM if signed_in else None,
     )
 
 
@@ -210,7 +213,8 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     }
     hosted = {rule.endpoint for rule in build(tmp_path).url_map.iter_rules()}
     missing = local - hosted
-    assert hosted - local == PUBLIC_ENDPOINTS - {"static", "favicon"}
+    own = PUBLIC_ENDPOINTS - {"static", "favicon"} | {"member.welcome"}
+    assert hosted - local == own
     assert LIVE_ENDPOINT in hosted
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY
     assert not {endpoint for endpoint in hosted if endpoint.split(".")[0] in MAC_ONLY}
@@ -226,6 +230,10 @@ def test_every_page_works_and_says_nothing_about_a_mac(
         if method != "GET" or endpoint == "static" or "sign_in" in endpoint:
             continue
         reply = member.get(path, base_url=BASE)
+        if path == "/welcome":
+            # Only for an account with nothing in it (test_member_pages.py).
+            assert reply.headers["Location"] == "/"
+            continue
         assert reply.status_code == 200, path
         if not reply.content_type.startswith(("text/html", "application/json")):
             continue
@@ -351,7 +359,7 @@ def test_an_unexpected_error_is_logged_without_its_message(
     app = create_hosted_app(
         SETTINGS,
         open_storage=failing(RuntimeError("Made-up lunch 12.50")),
-        signed_in=lambda: True,
+        current_member=lambda: SAM,
     )
     with caplog.at_level(logging.ERROR):
         reply = client_for(app).get("/expenses", base_url=BASE)
@@ -362,7 +370,7 @@ def test_an_unexpected_error_is_logged_without_its_message(
 
 
 def test_without_storage_a_member_gets_a_clear_message() -> None:
-    app = create_hosted_app(SETTINGS, signed_in=lambda: True)
+    app = create_hosted_app(SETTINGS, current_member=lambda: SAM)
     reply = client_for(app).get("/expenses", base_url=BASE)
     assert reply.status_code == 503
     assert b"PennyTrack has no online storage yet." in reply.data

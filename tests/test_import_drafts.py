@@ -71,6 +71,24 @@ def test_only_the_newest_drafts_are_kept() -> None:
     assert drafts.take(third) == DRAFT
 
 
+def test_a_draft_belongs_to_its_owner() -> None:
+    drafts = ImportDrafts()
+    code = drafts.store(DRAFT, "sam")
+    assert drafts.take(code, "kim") is None
+    assert drafts.take(code) is None
+    # The wrong person's try does not use it up.
+    assert drafts.take(code, "sam") == DRAFT
+
+
+def test_nobody_s_drafts_push_out_another_owner_s() -> None:
+    drafts = ImportDrafts(keep=2)
+    first = drafts.store(DRAFT, "sam")
+    codes = [drafts.store(DRAFT, "kim") for _ in range(3)]
+    second = drafts.store(DRAFT, "sam")
+    assert [drafts.take(code, "kim") for code in codes] == [None, DRAFT, DRAFT]
+    assert drafts.take(first, "sam") == drafts.take(second, "sam") == DRAFT
+
+
 def test_codes_are_long_random_and_safe_in_a_form() -> None:
     drafts = ImportDrafts(keep=50)
     codes = {drafts.store(DRAFT) for _ in range(50)}

@@ -8,10 +8,12 @@ Two checks run before anything else, in this order:
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from flask import Flask, Response, request
 from flask.typing import ResponseReturnValue
 
+from pennytrack.repository import StorageError
 from pennytrack.web.errors import error_response, wants_json
 
 # Says only that the website is running (app.py).
@@ -48,9 +50,16 @@ SIGN_IN_MESSAGE = (
 )
 
 
-def nobody() -> bool:
-    """Say that nobody may use the pages for expenses, which a later step opens."""
-    return False
+@dataclass(frozen=True)
+class VisitorPages:
+    """What people see who are not signed in, or may be but nobody can tell."""
+
+    # At the website's own address.
+    front: Callable[[], ResponseReturnValue]
+    # Instead of any other page.
+    other: Callable[[], ResponseReturnValue]
+    # When the database does not say who is asking.
+    not_ready: Callable[[], ResponseReturnValue]
 
 
 def register_hosted_headers(app: Flask) -> None:
@@ -87,26 +96,24 @@ def register_host_check(app: Flask, address: str) -> None:
 
 
 def register_sign_in_check(
-    app: Flask,
-    signed_in: Callable[[], bool],
-    front_page: Callable[[], ResponseReturnValue],
-    visitor_page: Callable[[], ResponseReturnValue],
+    app: Flask, signed_in: Callable[[], bool], visitors: VisitorPages
 ) -> None:
-    """Refuse every page that is not public unless ``signed_in()`` is true.
-
-    A visitor gets ``front_page()`` at the website's own address, and
-    ``visitor_page()`` instead of any other page.
-    """
+    """Refuse every page that is not public unless ``signed_in()`` is true."""
 
     @app.before_request
     def refuse_visitors() -> ResponseReturnValue | None:
         # Without an endpoint there is no such page, and Flask says so.
         if request.endpoint is None or request.endpoint in PUBLIC_ENDPOINTS:
             return None
-        if signed_in():
-            return None
+        try:
+            if signed_in():
+                return None
+        except StorageError as error:
+            if wants_json():
+                return error_response(503, "Database unavailable", str(error))
+            return visitors.not_ready()
         if wants_json():
             return error_response(401, SIGN_IN_TITLE, SIGN_IN_MESSAGE)
         if request.endpoint == HOME_ENDPOINT and request.method in ("GET", "HEAD"):
-            return front_page()
-        return visitor_page()
+            return visitors.front()
+        return visitors.other()

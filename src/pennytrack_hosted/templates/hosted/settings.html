@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field %}
+{% from "hosted/parts.html" import time_zone_select %}
+{% block title %}{% if errors %}Error: {% endif %}Settings{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Settings</h1>
+</div>
+{{ error_summary(error_list) }}
+
+<section class="setting-group" aria-labelledby="display-heading">
+  <div class="setting-words">
+    <h2 id="display-heading">Display</h2>
+    <p class="muted">How amounts and dates look to you.</p>
+  </div>
+  <form class="setting-card" method="post" action="{{ url_for('pages.settings') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% call(described_by) field("currency_symbol", "Currency symbol", errors.currency_symbol, "Amounts look like " ~ example ~ ". They are never converted. " ~ symbol_hint) %}
+    <input class="input input-short" type="text" id="currency_symbol" name="currency_symbol" value="{{ values.currency_symbol }}" autocomplete="off" spellcheck="false" required aria-describedby="{{ described_by }}"{% if errors.currency_symbol %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    {% call(described_by) field("time_zone", "Time zone", errors.time_zone, "It is " ~ today ~ " there now." if today else "PennyTrack uses the day in UTC until you choose one.") %}
+    {{ time_zone_select(time_zones, values.time_zone, described_by, errors.time_zone) }}
+    {% endcall %}
+    <button class="button button-primary" type="submit">Save changes</button>
+  </form>
+</section>
+
+<section class="setting-group" aria-labelledby="account-heading">
+  <div class="setting-words">
+    <h2 id="account-heading">Account</h2>
+    <p class="muted">You sign in with Google. PennyTrack has no password of yours.</p>
+  </div>
+  <div class="setting-card setting-row">
+    <strong class="address">{{ email }}</strong>
+    <form method="post" action="{{ url_for('sign_in.sign_out') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-secondary" type="submit">Sign out</button>
+    </form>
+  </div>
+</section>
+
+<section class="setting-group" aria-labelledby="data-heading">
+  <div class="setting-words">
+    <h2 id="data-heading">Your data</h2>
+    <p class="muted">Take a copy, or bring expenses in.</p>
+  </div>
+  <div class="setting-card setting-row">
+    <p>Your expenses as a CSV file. Budgets, categories and settings are not in it.</p>
+    <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import or export</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('sign_in.static', filename='time-zone.js') }}" defer></script>{% endblock %}

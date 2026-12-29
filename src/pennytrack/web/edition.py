@@ -46,6 +46,20 @@ class PageWarning:
     link_text: str
 
 
+@dataclass(frozen=True)
+class PageParts:
+    """What an edition adds to the frame of every page.
+
+    ``brand`` and ``account`` are templates for the header, and ``style`` is the
+    address of a style sheet. ``account`` is None for someone without one.
+    """
+
+    brand: str
+    style: str
+    account: str | None
+    email: str | None
+
+
 class Edition(Protocol):
     """What the shared pages need to know about where PennyTrack runs."""
 
@@ -79,13 +93,22 @@ class Edition(Protocol):
     def dashboard_warning(self) -> PageWarning | None:
         """Return a warning for the top of the dashboard, or None."""
 
+    def page_parts(self) -> PageParts | None:
+        """Return what this edition adds to every page's frame, or None."""
+
+    def settings_page(self) -> ResponseReturnValue | None:
+        """Answer for the Settings page, or None for the shared one."""
+
+    def draft_owner(self) -> str:
+        """Say whose previewed imports this request may use."""
+
     def settings_context(self) -> dict[str, Any]:
         """Return the values that ``settings_template`` needs."""
 
     def import_context(self) -> dict[str, Any]:
         """Return the values that ``import_template`` needs."""
 
-    def api_settings(self) -> dict[str, str]:
+    def api_settings(self) -> dict[str, str | None]:
         """Return what the JSON API's settings add for information."""
 
     def api_import_result(self, result: ImportResult) -> dict[str, Any]:

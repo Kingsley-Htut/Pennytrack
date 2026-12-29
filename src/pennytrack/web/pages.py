@@ -1075,7 +1075,7 @@ def store_preview(plan: ImportPlan, text: str, file_name: str) -> ImportPreview:
         draft = ImportDraft(
             text, file_name, len(plan.new_rows), duplicate_numbers(plan)
         )
-        code = import_drafts().store(draft)
+        code = import_drafts().store(draft, edition().draft_owner())
     return describe_preview(plan, file_name, code)
 
 
@@ -1138,7 +1138,8 @@ def import_expenses() -> ResponseReturnValue:
     include = parse_flag(
         request.form.get("include_duplicates", "false"), "include_duplicates"
     )
-    draft = import_drafts().take(request.form.get("draft", ""))
+    owner = edition().draft_owner()
+    draft = import_drafts().take(request.form.get("draft", ""), owner)
     if draft is None:
         return render_import_export(notice=edition().preview_gone_message), 400
     plan = plan_import(draft.text, expense_service().list_expenses())
@@ -1183,7 +1184,13 @@ def render_settings(
 
 @pages.route("/settings", methods=["GET", "POST"])
 def settings() -> ResponseReturnValue:
-    """Show the settings, and change the currency symbol the form sends (FR-21)."""
+    """Show the settings, and change the currency symbol the form sends (FR-21).
+
+    The hosted edition has a page of its own, with a time zone (FR-51).
+    """
+    own_page = edition().settings_page()
+    if own_page is not None:
+        return own_page
     if request.method == "GET":
         return render_settings()
     values = {"currency_symbol": request.form.get("currency_symbol", "")}

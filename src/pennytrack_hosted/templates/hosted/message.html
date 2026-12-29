@@ -7,5 +7,7 @@
 <p class="muted">{{ advice }}</p>
 {% if button %}
 <div class="card-action">{{ google_button() }}</div>
+{% elif again %}
+<div class="card-action"><a class="button button-primary wide-button" href="{{ again }}">Try again</a></div>
 {% endif %}
 {% endblock %}

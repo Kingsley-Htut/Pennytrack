@@ -38,8 +38,12 @@ def test_every_other_colour_is_a_token() -> None:
 @pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.name)
 def test_templates_fit_the_security_policy(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    for forbidden in ("style=", "<style", "<script", "http://", "https://", "|safe"):
+    for forbidden in ("style=", "<style", "http://", "https://", "|safe"):
         assert forbidden not in text
+    # A script comes from a file of the website, never from the page itself.
+    file = r"\{\{ url_for\('(?:sign_in\.)?static', filename='[\w/-]+\.js'\) \}\}"
+    allowed = re.findall(rf'<script src="{file}" defer></script>', text)
+    assert text.count("<script") == len(allowed)
 
 
 def test_every_picture_is_described_and_small() -> None:

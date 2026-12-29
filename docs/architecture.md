@@ -150,7 +150,7 @@ imports this package.
 | `web/charts.py`, `web/budget_bar.py` | Pure chart and budget-bar measurements, and the one-sentence chart findings (ADR 0016). |
 | `web/formatting.py` | How amounts, months and dates are written on the pages. |
 | `web/paging.py` | Pages of 25: `find_page()` asks for one page of the expenses that match, and `paginate()` splits a list. |
-| `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, and what the Import / Export page says about them (ADR 0017). |
+| `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, each for its owner, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
 | `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
 | `web/backups_pages.py` | The Backups page (Step 17, FR-34, FR-35), app only: "Back up now" (a manual backup), every backup newest first with its kind, time and size, and restore with a confirmation page that shows the backup next to the current data. A listed backup is named by its file name, which must be in the list; a file chosen with the open dialog is kept by the app; the confirmation sends the SHA-256 it showed, so a backup that changed is checked again. `BackupService.restore()` does the work, with its safety backup first. "Back up now" also clears the dashboard's warning about a failed automatic backup. |
@@ -684,10 +684,10 @@ Added in Step 7; see [Dependencies](#dependencies).
 
 ## The hosted edition so far
 
-**Not released.** It keeps its data in Postgres. Invited people can sign in with
-Google, stay signed in and sign out, but the pages with expenses are not connected
-to their accounts yet, so those are closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
-#124), built on the shared part of the web app.
+**Not released.** It keeps its data in Postgres. Invited people sign in with Google
+and use the same pages and JSON API as the Mac app, each with their own data and
+their own day. It is the package `src/pennytrack_hosted` (ADR 0033, issue #124),
+built on the shared part of the web app.
 
 | File | Responsibility |
 |---|---|
@@ -696,8 +696,10 @@ to their accounts yet, so those are closed. It is the package `src/pennytrack_ho
 | `sign_in.py` | The front page and the steps of signing in and out, with their screens in `templates/hosted/` (ADR 0036). Someone who is still reading what is stored is kept in their own browser only. |
 | `google.py` | Sends people to Google through Authlib and reads the signed answer: state, nonce, PKCE, the exact return address and a checked email address. Never stores Google's tokens. |
 | `sessions.py` | Remembers who is signed in: a random code in a signed cookie of its own, and only its fingerprint in Postgres, which decides when a session ends (migration 0004). |
+| `member_pages.py` | What only a member has: their day, which follows the time zone in their settings (FR-51), the Settings page and the page for a new account. |
+| `time_zones.py` | The list of time zones and the day in each. Names and rules come from the pinned `tzdata` package, so an incomplete list on a computer does not matter, and older names that browsers send are understood. |
 | `accounts.py` | Asks three functions in Postgres who has an account or an invitation. The website cannot read those tables itself (ADR 0035). |
-| `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
+| `edition.py` | `HostedEdition`: its wording, the coin and the account menu in every page's header, whose a previewed import is, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
 | `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). Refuses a login that could go around the rules that keep accounts apart (ADR 0035). Makes sure that a database on another computer is always reached encrypted. |
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |

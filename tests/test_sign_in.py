@@ -7,6 +7,7 @@ checks run for real. ``test_sign_in_database.py`` does the same with Postgres.
 import logging
 import re
 import uuid
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -18,6 +19,7 @@ from made_up_google import CLIENT_ID, CLIENT_SECRET
 from werkzeug.test import TestResponse
 
 from pennytrack.repository import StorageError
+from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.google import SignInFailedError, read_identity
 from pennytrack_hosted.sessions import Member, Use
@@ -27,6 +29,7 @@ from pennytrack_hosted.sign_in import READING_SECONDS, return_address
 ADDRESS = "pennytrack.example"
 BASE = f"https://{ADDRESS}"
 COOKIE = "__Host-pennytrack"
+ZONE = "Australia/Melbourne"
 
 
 class FakeAccounts:
@@ -35,7 +38,9 @@ class FakeAccounts:
     def __init__(self) -> None:
         self.invited: set[str] = set()
         self.accounts: dict[str, uuid.UUID] = {}
+        self.settings: dict[tuple[uuid.UUID, str], str] = {}
         self.asleep = False
+        self.keeps_settings = True
 
     def _wake(self) -> None:
         if self.asleep:
@@ -57,6 +62,11 @@ class FakeAccounts:
             self.invited.remove(email.lower())
             self.accounts[google_id] = uuid.uuid4()
         return self.accounts[google_id]
+
+    def save_setting(self, account_id: uuid.UUID, key: str, value: str) -> None:
+        if not self.keeps_settings:
+            raise StorageError("Made-up database trouble.")
+        self.settings[account_id, key] = value
 
 
 class FakeSessions:
@@ -112,10 +122,14 @@ def settings_for(database: str) -> HostedSettings:
 
 
 @pytest.fixture
-def app(accounts: FakeAccounts, store: FakeSessions) -> Flask:
+def app(accounts: FakeAccounts, store: FakeSessions, tmp_path: Path) -> Flask:
     settings = settings_for("postgresql://db.example/pennytrack")
     return create_hosted_app(
-        settings, {"TESTING": True}, accounts=accounts, session_store=store
+        settings,
+        {"TESTING": True},
+        open_storage=lambda: SqliteExpenseRepository(tmp_path / "test.db"),
+        accounts=accounts,
+        session_store=store,
     )
 
 
@@ -154,7 +168,7 @@ def create(browser: FlaskClient, **changes: str) -> TestResponse:
     """Press "Create account" on the page that is open."""
     page = get(browser, "/sign-in/new-account").get_data(as_text=True)
     found = re.search(r'name="csrf_token" value="([^"]+)"', page)
-    form = {"csrf_token": found[1] if found else "", **changes}
+    form = {"csrf_token": found[1] if found else "", "time_zone": ZONE, **changes}
     return browser.post("/sign-in/new-account", data=form, base_url=BASE)
 
 
@@ -185,7 +199,42 @@ def test_an_invited_person_reads_first_and_then_gets_an_account(
     assert (reply.status_code, reply.headers["Location"]) == (303, "/")
     assert list(accounts.accounts) == ["1000000000001"]
     assert accounts.invited == set()
-    assert b"You are signed in" in get(browser, "/").data
+    (account,) = accounts.accounts.values()
+    assert accounts.settings == {(account, "time_zone"): ZONE}
+    assert get(browser, "/").headers["Location"] == "/welcome"
+    assert b"Your account is ready" in get(browser, "/welcome").data
+
+
+@pytest.mark.parametrize("zone", ["", "Mars/Base", "../../etc/passwd", "a\x00b"])
+def test_no_account_is_made_without_a_time_zone(
+    browser: FlaskClient, google: FakeGoogle, accounts: FakeAccounts, zone: str
+) -> None:
+    accounts.invited.add("sam@example.com")
+    sign_in(browser, google)
+    reply = create(browser, time_zone=zone)
+    assert reply.status_code == 400
+    assert 'href="#time_zone">Choose your time zone from the list.' in reply.text
+    assert "<title>Error: You are invited" in reply.text
+    assert accounts.accounts == {}
+    assert accounts.invited == {"sam@example.com"}
+    assert create(browser).status_code == 303
+
+
+def test_an_account_works_even_if_its_time_zone_was_not_saved(
+    browser: FlaskClient,
+    google: FakeGoogle,
+    accounts: FakeAccounts,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    accounts.invited.add("sam@example.com")
+    accounts.keeps_settings = False
+    sign_in(browser, google)
+    assert create(browser).headers["Location"] == "/"
+    assert "time zone was not saved" in caplog.text
+    assert "sam@example.com" not in caplog.text
+    page = get(browser, "/welcome").text
+    assert "PennyTrack does not know your time zone" in page
+    assert 'href="/settings#time_zone"' in page
 
 
 def test_a_member_is_recognised_by_google_s_id_with_another_address(
@@ -259,13 +308,13 @@ def test_reading_for_too_long_means_starting_again(
     assert accounts.accounts == {}
 
 
-def test_nobody_gets_further_than_that_yet(
+def test_a_member_gets_to_the_pages_and_the_api(
     browser: FlaskClient, google: FakeGoogle, accounts: FakeAccounts
 ) -> None:
     accounts.accounts["1000000000001"] = uuid.uuid4()
     sign_in(browser, google)
-    assert get(browser, "/expenses").headers["Location"] == "/"
-    assert get(browser, "/api/expenses").status_code == 401
+    assert get(browser, "/expenses").status_code == 200
+    assert get(browser, "/api/expenses").get_json()["expenses"] == []
 
 
 # What Google is asked for

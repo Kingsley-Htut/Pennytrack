@@ -41,9 +41,9 @@ zsh scripts/hosted_invite.zsh add
 
 `list` shows members and invitations, and `remove` takes an invitation back.
 `block` signs a member out at once and keeps them out until `unblock`. No email is
-sent. Signing in ends at "You are signed in", because the pages with expenses are
-still closed. The website's cookies need HTTPS. Chrome and Safari make
-an exception for `localhost`, but other browsers may not.
+sent. After signing in, the pages work as in the Mac app, with your own data. Use
+made-up expenses only. The website's cookies need HTTPS. Chrome and Safari make an
+exception for `localhost`, but other browsers may not.
 
 ```bash
 zsh scripts/hosted_stop.zsh
@@ -154,4 +154,6 @@ The tests run it forward, back and forward with about 2,000 made-up expenses.
   The versions match the Mac app's, and a test compares them.
 - **Base images:** `Dockerfile` and `compose.yaml` name them by fingerprint.
   Raise the version and the fingerprint together.
+- **Time zones:** governments change their clocks, and `tzdata` has the rules. Raise
+  it when a new version comes out, usually a few times a year.
 - **Files:** `.dockerignore` leaves out everything that it does not name.

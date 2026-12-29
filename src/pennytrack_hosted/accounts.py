@@ -26,6 +26,9 @@ class Accounts(Protocol):
         Asking twice gives the same account.
         """
 
+    def save_setting(self, account_id: uuid.UUID, key: str, value: str) -> None:
+        """Save a setting of an account that has just been made."""
+
 
 class NoAccounts:
     """Stands in for an app that is built without a database."""
@@ -39,6 +42,10 @@ class NoAccounts:
         raise StorageError("PennyTrack has no accounts yet.")
 
     def create(self, google_id: str, email: str) -> uuid.UUID | None:
+        """There is nowhere to keep it."""
+        raise StorageError("PennyTrack has no accounts yet.")
+
+    def save_setting(self, account_id: uuid.UUID, key: str, value: str) -> None:
         """There is nowhere to keep it."""
         raise StorageError("PennyTrack has no accounts yet.")
 
@@ -60,6 +67,11 @@ class PostgresAccounts:
     def create(self, google_id: str, email: str) -> uuid.UUID | None:
         """Use up the invitation and make the account in one change."""
         return self._ask("SELECT pennytrack.create_account(%s, %s)", google_id, email)
+
+    def save_setting(self, account_id: uuid.UUID, key: str, value: str) -> None:
+        """Save it as the account itself, so Postgres checks whose it is."""
+        with self._database.for_account(account_id) as storage:
+            storage.save_setting(key, value)
 
     def _ask(self, question: str, *values: str):  # type: ignore[no-untyped-def]
         with self._database.without_account() as connection:

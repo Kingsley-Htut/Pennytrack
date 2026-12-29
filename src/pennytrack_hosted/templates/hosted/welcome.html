@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "components.html" import banner %}
+{% block title %}Your account is ready{% endblock %}
+{% block content %}
+{% if warning %}{{ banner("warning", warning.message, warning.url, warning.link_text) }}{% endif %}
+<div class="welcome-words">
+  <h1>Your account is ready</h1>
+  <p class="lead muted">This is where your month will appear. How do you want to start?</p>
+</div>
+<div class="welcome-ways">
+  <section class="welcome-way">
+    <h2>Add an expense</h2>
+    <p class="muted">Type in something you bought today. You need a date, an amount, a category and a few words.</p>
+    <a class="button button-primary" href="{{ url_for('pages.new_expense') }}">Add your first expense</a>
+  </section>
+  <section class="welcome-way">
+    <h2>Bring what you have</h2>
+    <p class="muted">Import a CSV file with expenses. You see a preview first.</p>
+    <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import a file</a>
+  </section>
+</div>
+{% endblock %}

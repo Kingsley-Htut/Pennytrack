@@ -83,6 +83,18 @@ class LocalEdition:
             return None
         return PageWarning(problem, url_for("backups.backups_page"), "Go to Backups")
 
+    def page_parts(self) -> None:
+        """Nothing: the pages look as before 4.0."""
+        return None
+
+    def settings_page(self) -> None:
+        """The shared Settings page is the right one."""
+        return None
+
+    def draft_owner(self) -> str:
+        """Everything belongs to the one person at this computer."""
+        return ""
+
     def settings_context(self) -> dict[str, Any]:
         """Return where the data is and, in the app, its files and backups."""
         database = database_path().absolute()
@@ -96,7 +108,7 @@ class LocalEdition:
         """Return whether the 1.0 import is offered, and any 1.0 data found."""
         return {"in_app": in_app(), "found_1_0": found_json_data()}
 
-    def api_settings(self) -> dict[str, str]:
+    def api_settings(self) -> dict[str, str | None]:
         """Say where the database is."""
         return {"database": str(database_path().absolute())}
 

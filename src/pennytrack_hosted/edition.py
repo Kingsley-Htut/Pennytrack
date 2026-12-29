@@ -4,13 +4,17 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol, runtime_checkable
 
+from flask import request, url_for
 from flask.typing import ResponseReturnValue
 
 from pennytrack.csv_import import ImportPlan, apply_import
 from pennytrack.import_service import ImportResult
 from pennytrack.models import Expense
+from pennytrack.repository import StorageError
 from pennytrack.web.downloads import csv_download
-from pennytrack.web.edition import PageWarning, Storage
+from pennytrack.web.edition import PageParts, PageWarning, Storage
+from pennytrack_hosted import member_pages
+from pennytrack_hosted.sessions import Member
 
 
 @runtime_checkable
@@ -41,10 +45,32 @@ class HostedEdition:
     import_template = None
 
     def __init__(
-        self, open_storage: Callable[[], Storage], signed_in: Callable[[], bool]
+        self,
+        open_storage: Callable[[], Storage],
+        current_member: Callable[[], Member | None],
     ) -> None:
         self._open_storage = open_storage
-        self._signed_in = signed_in
+        self._current_member = current_member
+
+    def _member(self) -> Member | None:
+        """Return whose page this is, for its frame.
+
+        The steps of signing in have no menu, so they do not ask. An error page
+        about a sleeping database must not fail because of that database.
+        """
+        if request.blueprint == "sign_in":
+            return None
+        try:
+            return self._current_member()
+        except StorageError:
+            return None
+
+    def _known_member(self) -> Member:
+        """Return the member. Nobody else gets this far (security.py)."""
+        member = self._current_member()
+        if member is None:
+            raise RuntimeError("A page for members was asked for without one.")
+        return member
 
     def open_storage(self) -> Storage:
         """Return the storage for one request."""
@@ -60,27 +86,45 @@ class HostedEdition:
 
     def shows_navigation(self) -> bool:
         """Only to someone who can open the pages it links to."""
-        return self._signed_in()
+        return self._member() is not None
 
     def start_page(self) -> str | None:
-        """There is no page before the dashboard."""
-        return None
+        """Show a new account its own page first."""
+        return member_pages.start_page()
 
     def dashboard_warning(self) -> PageWarning | None:
-        """There is nothing to warn about."""
-        return None
+        """Ask for the time zone if there is none."""
+        return member_pages.time_zone_warning()
+
+    def page_parts(self) -> PageParts:
+        """Return the coin, the account menu and their style sheet."""
+        member = self._member()
+        return PageParts(
+            brand="hosted/brand.html",
+            style=url_for("sign_in.static", filename="hosted.css"),
+            account=None if member is None else "hosted/account_menu.html",
+            email=None if member is None else member.email,
+        )
+
+    def settings_page(self) -> ResponseReturnValue:
+        """Answer with the page that also has the time zone and the account."""
+        return member_pages.settings_page(self._known_member())
+
+    def draft_owner(self) -> str:
+        """A previewed import belongs to the account that sent it."""
+        return str(self._known_member().account_id)
 
     def settings_context(self) -> dict[str, Any]:
-        """There are no extra settings sections yet."""
+        """There is nothing to add: the whole page is this edition's own."""
         return {}
 
     def import_context(self) -> dict[str, Any]:
         """There is no extra import section."""
         return {}
 
-    def api_settings(self) -> dict[str, str]:
-        """The local edition names its database here. A website must not."""
-        return {}
+    def api_settings(self) -> dict[str, str | None]:
+        """Name the time zone. The local edition names its database here."""
+        return {member_pages.TIME_ZONE: member_pages.member_time_zone()}
 
     def api_import_result(self, result: ImportResult) -> dict[str, Any]:
         """The local edition names a backup here. There is none."""

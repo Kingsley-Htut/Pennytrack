@@ -41,6 +41,18 @@ class Use:
     renewed: bool
 
 
+def signed_in_account() -> uuid.UUID:
+    """Return the account of the member who is asking.
+
+    ``Sessions.member()`` found them before the page began. Without a member
+    this is an error, so a mistake can never open somebody's data.
+    """
+    member = g.get("member")
+    if member is None:
+        raise RuntimeError("Nobody is signed in.")
+    return member.account_id
+
+
 class SessionStore(Protocol):
     """Where sessions are kept. It only ever sees fingerprints."""
 
