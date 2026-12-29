@@ -5,11 +5,10 @@ The database blocks a duplicate custom name only for the letters A to Z
 """
 
 import enum
-from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from pennytrack.models import Expense
+from pennytrack.queries import CategoryCount, queries_of
 from pennytrack.repository import CategoryRepository, ExpenseRepository
 from pennytrack.services import DEFAULT_CATEGORIES
 from pennytrack.validation import ValidationError, require_plain_text
@@ -48,7 +47,8 @@ class CategoryService:
         the spelling of the first source: defaults, then custom, then used.
         """
         return _merge(
-            self._categories.list_custom_categories(), self._expenses.list_all()
+            self._categories.list_custom_categories(),
+            queries_of(self._expenses).category_counts(),
         )
 
     def category_usage(self) -> list[CategoryUsage]:
@@ -59,12 +59,12 @@ class CategoryService:
         rule budgets use (FR-14).
         """
         custom = self._categories.list_custom_categories()
-        expenses = self._expenses.list_all()
-        counts = Counter(expense.category.casefold() for expense in expenses)
+        used = queries_of(self._expenses).category_counts()
+        counts = {item.name.casefold(): item.expenses for item in used}
         defaults = {name.casefold() for name in DEFAULT_CATEGORIES}
         custom_names = {name.casefold() for name in custom}
         usage = []
-        for name in _merge(custom, expenses):
+        for name in _merge(custom, used):
             key = name.casefold()
             if key in defaults:
                 source = CategorySource.DEFAULT
@@ -72,7 +72,7 @@ class CategoryService:
                 source = CategorySource.CUSTOM
             else:
                 source = CategorySource.EXPENSES
-            usage.append(CategoryUsage(name, source, counts[key]))
+            usage.append(CategoryUsage(name, source, counts.get(key, 0)))
         return usage
 
     def add_category(self, name: str) -> str:
@@ -87,9 +87,9 @@ class CategoryService:
         return clean
 
 
-def _merge(custom: Sequence[str], expenses: Iterable[Expense]) -> list[str]:
+def _merge(custom: Sequence[str], used: Iterable[CategoryCount]) -> list[str]:
     """Return defaults, custom names and names in use, once each ignoring case."""
-    names = [*DEFAULT_CATEGORIES, *custom, *(expense.category for expense in expenses)]
+    names = [*DEFAULT_CATEGORIES, *custom, *(item.name for item in used)]
     unique: dict[str, str] = {}
     for name in names:
         unique.setdefault(name.casefold(), name)

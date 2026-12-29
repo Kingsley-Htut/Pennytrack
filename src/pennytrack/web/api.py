@@ -13,12 +13,13 @@ from flask_wtf.csrf import generate_csrf
 from pennytrack import __version__
 from pennytrack.csv_import import MAX_IMPORT_BYTES, decode_import_bytes, plan_import
 from pennytrack.models import Expense
-from pennytrack.reporting import summarise, totals_by_category, totals_by_month
+from pennytrack.queries import ExpenseQuestion
 from pennytrack.repository import ExpenseChangedError
 from pennytrack.validation import ValidationError
 from pennytrack.web.context import (
     budget_service,
     category_service,
+    expense_queries,
     expense_service,
     repository,
     settings_service,
@@ -26,7 +27,7 @@ from pennytrack.web.context import (
 )
 from pennytrack.web.downloads import csv_download
 from pennytrack.web.edition import edition
-from pennytrack.web.paging import paginate
+from pennytrack.web.paging import find_page
 from pennytrack.web.schemas import (
     budget_change_to_json,
     budget_status_to_json,
@@ -114,7 +115,7 @@ def csrf_token() -> ResponseReturnValue:
 def list_expenses() -> ResponseReturnValue:
     """List expenses with optional search, filters, sort and paging."""
     query = parse_list_query(request.args)
-    page = paginate(expense_service().find_expenses(**query.filters), query.page)
+    page = find_page(expense_queries(), ExpenseQuestion(**query.filters), query.page)
     return jsonify(
         expenses=[expense_json(expense) for expense in page.items],
         page=page.number,
@@ -231,11 +232,11 @@ def stop_budget() -> ResponseReturnValue:
 @api.get("/reports")
 def report() -> ResponseReturnValue:
     """Return the summary, category totals and monthly totals for a date range."""
-    expenses = expense_service().find_expenses(**parse_date_range(request.args))
+    figures = expense_queries().report(**parse_date_range(request.args))
     return jsonify(
-        summary=summary_to_json(summarise(expenses)),
-        by_category=groups_to_json(totals_by_category(expenses), "category"),
-        by_month=groups_to_json(totals_by_month(expenses), "month"),
+        summary=summary_to_json(figures.summary),
+        by_category=groups_to_json(figures.categories, "category"),
+        by_month=groups_to_json(figures.months, "month"),
     )
 
 

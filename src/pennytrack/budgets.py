@@ -4,6 +4,7 @@ Everything here is pure: it takes data and returns data. The month is always
 passed in, never read from the clock. Saving budgets belongs to another layer.
 """
 
+import calendar
 import datetime
 import re
 from collections.abc import Iterable
@@ -12,7 +13,7 @@ from decimal import Decimal
 from enum import Enum
 
 from pennytrack.models import Expense
-from pennytrack.reporting import summarise, totals_by_category
+from pennytrack.reporting import GroupTotal, summarise, totals_by_category
 from pennytrack.validation import ValidationError, parse_amount, require_text
 
 APPROACHING_FROM = Decimal("0.80")
@@ -43,6 +44,17 @@ class Month:
     def of(cls, day: datetime.date) -> "Month":
         """Return the month a date falls in."""
         return cls(day.year, day.month)
+
+    @property
+    def first_day(self) -> datetime.date:
+        """Return the first day of the month."""
+        return datetime.date(self.year, self.month, 1)
+
+    @property
+    def last_day(self) -> datetime.date:
+        """Return the last day of the month."""
+        days = calendar.monthrange(self.year, self.month)[1]
+        return datetime.date(self.year, self.month, days)
 
     def plus(self, months: int) -> "Month":
         """Return the month ``months`` later, or earlier when negative.
@@ -152,10 +164,19 @@ def budget_statuses(
 ) -> list[BudgetStatus]:
     """Return the status of every budget that applies in the month."""
     in_month = [e for e in expenses if Month.of(e.date) == month]
-    by_category = {
-        group.label.casefold(): group.total for group in totals_by_category(in_month)
-    }
-    overall = summarise(in_month).total
+    return statuses_from_totals(
+        changes, summarise(in_month).total, totals_by_category(in_month), month
+    )
+
+
+def statuses_from_totals(
+    changes: Iterable[BudgetChange],
+    overall: Decimal,
+    categories: Iterable[GroupTotal],
+    month: Month,
+) -> list[BudgetStatus]:
+    """Return the statuses when the month's totals are already known."""
+    by_category = {group.label.casefold(): group.total for group in categories}
     statuses = []
     for change in budgets_in_effect(changes, month):
         if change.category is None:

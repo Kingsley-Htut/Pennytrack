@@ -1,6 +1,7 @@
 """Everything PennyTrack keeps for one account, in Postgres (ADR 0039).
 
-``PostgresExpenses`` holds the expenses. This class adds the budgets, the
+``PostgresExpenses`` holds the expenses, and ``PostgresQueries`` answers
+questions about many of them. This class adds the budgets, the
 custom categories and the settings, so one request needs one storage.
 
 When two requests change the same budget or setting at once, the last one is
@@ -13,7 +14,8 @@ from pennytrack.budgets import BudgetChange, Month
 from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import StorageError
 from pennytrack.validation import ValidationError
-from pennytrack_hosted.postgres_repository import NOT_SAVED, PostgresExpenses
+from pennytrack_hosted.postgres_queries import PostgresQueries
+from pennytrack_hosted.postgres_repository import NOT_SAVED
 
 _SELECT_BUDGETS = """
     SELECT category, effective_from, amount_cents FROM pennytrack.budget_changes
@@ -47,7 +49,7 @@ _SAVE_SETTING = """
 """
 
 
-class PostgresStorage(PostgresExpenses):
+class PostgresStorage(PostgresQueries):
     """One account's expenses, budgets, categories and settings."""
 
     # BudgetRepository

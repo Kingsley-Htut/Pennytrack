@@ -14,6 +14,7 @@ from flask import current_app, g
 
 from pennytrack.budget_service import BudgetService
 from pennytrack.category_service import CategoryService
+from pennytrack.queries import ExpenseQueries, queries_of
 from pennytrack.services import ExpenseService
 from pennytrack.settings_service import SettingsService
 from pennytrack.web.edition import Storage, edition
@@ -40,6 +41,11 @@ def repository() -> Storage:
 def expense_service() -> ExpenseService:
     """Return an expense service on this request's repository."""
     return ExpenseService(repository())
+
+
+def expense_queries() -> ExpenseQueries:
+    """Return what answers questions about many expenses, for this request."""
+    return queries_of(repository())
 
 
 def category_service() -> CategoryService:

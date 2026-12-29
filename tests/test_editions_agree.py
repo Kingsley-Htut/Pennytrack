@@ -87,6 +87,11 @@ STEPS = (
     ("GET", "/api/expenses?category=strasse&sort=amount&order=asc", None),
     ("GET", "/api/expenses?min=1&max=50&start=2026-11-04", None),
     ("GET", "/api/expenses?page=2", None),
+    ("GET", "/api/expenses?page=99999999999999999999", None),
+    ("GET", "/api/expenses?q=a%00b", None),
+    ("GET", "/api/expenses?q=%25&order=asc", None),
+    ("GET", "/api/expenses?q=exp-000", None),
+    ("GET", "/api/expenses?sort=amount&order=desc", None),
     ("GET", "/api/reports", None),
     ("GET", "/api/reports?start=2026-12-01&end=2026-11-01", None),
     ("GET", "/api/export", None),
@@ -155,6 +160,30 @@ def test_every_answer_is_the_same(editions: tuple[FlaskClient, FlaskClient]) -> 
             replies.append((reply.status_code, comparable(told)))
         assert replies[0] == replies[1], (method, path, body)
         assert replies[0][0] < 500, (method, path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        *(path for path in PAGES if "EXP-" not in path),
+        "/api/expenses?q=made-up",
+        "/api/budgets",
+        "/api/categories",
+        "/api/reports",
+        "/api/health",
+    ],
+)
+def test_no_hosted_page_loads_every_expense(
+    editions: tuple[FlaskClient, FlaskClient],
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+) -> None:
+    def refuse(self: PostgresStorage) -> None:
+        raise AssertionError(f"{path} loads every expense.")
+
+    monkeypatch.setattr(PostgresStorage, "list_all", refuse)
+    reply = editions[1].get(path, base_url=f"https://{ADDRESS}")
+    assert reply.status_code == 200
 
 
 def words(page: str) -> list[str]:

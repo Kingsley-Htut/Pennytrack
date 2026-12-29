@@ -79,6 +79,7 @@ The rules that keep the layers apart:
 
 | File | Responsibility |
 |---|---|
+| `queries.py` | `ExpenseQueries`: what the pages ask about many expenses at once, such as one page of a list or the totals of a month. `LoadedQueries` answers for any storage by reading everything (ADR 0040). |
 | `services.py` | `ExpenseService`: add, get, list, find (search, filter, sort), update and delete expenses. Also `DEFAULT_CATEGORIES`. |
 | `category_service.py` | `CategoryService`: the category list (defaults, custom and in use, once each ignoring case), where each comes from and how many expenses use it, and adding custom categories. The menu and the web app both use it. |
 | `budget_service.py` | `BudgetService`: set and stop budgets from a month onward, list the changes and report each budget's status (ADR 0011). |
@@ -148,7 +149,7 @@ imports this package.
 | `web/navigation.py` | The navigation links shared by every page. Backups is listed only in the Mac app (`APP_ONLY`). |
 | `web/charts.py`, `web/budget_bar.py` | Pure chart and budget-bar measurements, and the one-sentence chart findings (ADR 0016). |
 | `web/formatting.py` | How amounts, months and dates are written on the pages. |
-| `web/paging.py` | Splits a list into pages of 25. |
+| `web/paging.py` | Pages of 25: `find_page()` asks for one page of the expenses that match, and `paginate()` splits a list. |
 | `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
 | `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
@@ -256,12 +257,12 @@ checking each answer in `cli.py`.
 
 ### Budget status for a month
 
-1. `BudgetService.statuses(month)` reads every budget change and every
-   expense from the repository.
+1. `BudgetService.statuses(month)` reads every budget change and asks
+   `queries.py` for the month's totals.
 2. `budgets_in_effect()` picks, for each budget, the latest change made in or
    before that month, and leaves out stopped budgets.
-3. `budget_statuses()` totals that month's spending with `reporting.py`,
-   matching categories ignoring case, and compares each total with its budget.
+3. `statuses_from_totals()` compares each total with its budget, matching
+   categories ignoring case.
 4. The pages show each level as a word and a shape, never by colour alone.
 
 ### CSV import
@@ -695,6 +696,7 @@ every page is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
 | `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). Makes sure that a database on another computer is always reached encrypted. |
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
+| `postgres_queries.py` | `PostgresQueries`: searches, sorts and adds up inside Postgres, with the same answers as Python (ADR 0040). |
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
 | `request_database.py` | `RequestDatabase`: one transaction for each request, saved only after a success, and a few connections kept ready (ADR 0034). |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |

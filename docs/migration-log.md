@@ -37,6 +37,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M17 | 10 | The fast way to add many rows (`COPY`) does not work with row-level security, so imports would have broken in step 13. | No | Checking Postgres's rules, then a trial | Rows are added with one `INSERT`. |
 | M18 | 11 | The Mac's database itself would accept both "Café" and "CAFÉ" as custom categories, because SQLite ignores upper and lower case only for A to Z. The page refuses the second one, but an old or edited database could hold both, and Postgres cannot. | No, no test asked the database directly | Trying the same names in both | Postgres refuses it, and the Mac import (step 25) has to handle it. |
 | M19 | 11 | A connection to Postgres on another computer goes on without encryption, and says nothing, if the server does not offer it. A file on a Mac has no such journey. | No | Reading the connection library's rules | Such a database is always reached encrypted, and the website refuses settings that ask for less. |
+| M20 | 12 | Every page loaded all expenses, and the dashboard did so four times. With 10,000 expenses that is an estimated 3 MB for one view, and the free database allows 5 GB a month. | No, no test has that many or measures traffic | Measuring | Postgres answers, and a test fails if a page loads everything (ADR 0040). |
+| M21 | 12 | Searching for a hidden NUL character, or opening a page with a number of 20 digits, would be an error in Postgres. In Python both find nothing. | No | Asking both the same odd questions | They still find nothing, and never reach Postgres. |
 
 ## What the existing tests protected
 
@@ -59,6 +61,11 @@ says honestly whether an existing test caught it. The write-up at the end of
   categories and settings only used SQLite, so new shared tests were written on
   today's behaviour first and then run on Postgres. A further test sends the same
   requests to both editions and compares every answer.
+- **Step 12:** the shared pages now ask for a part or a total instead of every
+  expense. No existing check was removed or weakened, and all passed. The 168 pages
+  and API replies of the Mac edition were compared before and after. They are
+  the same, apart from random form tokens, file times and the order of the
+  words in one header.
 
 ## To check on the real host
 

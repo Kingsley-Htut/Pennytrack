@@ -38,6 +38,11 @@ class GroupTotal:
     total: Decimal
 
 
+def average(total: Decimal, count: int) -> Decimal:
+    """Return the average, rounded half-up to two decimal places."""
+    return (total / count).quantize(_CENT, rounding=ROUND_HALF_UP)
+
+
 def summarise(expenses: Iterable[Expense]) -> Summary:
     """Return count, total, average, smallest and largest amount.
 
@@ -48,8 +53,8 @@ def summarise(expenses: Iterable[Expense]) -> Summary:
         return Summary(0, _ZERO, None, None, None)
     # Starting from 0.00 keeps the total at two decimal places.
     total = sum(amounts, _ZERO)
-    average = (total / len(amounts)).quantize(_CENT, rounding=ROUND_HALF_UP)
-    return Summary(len(amounts), total, average, min(amounts), max(amounts))
+    mean = average(total, len(amounts))
+    return Summary(len(amounts), total, mean, min(amounts), max(amounts))
 
 
 def totals_by_category(expenses: Iterable[Expense]) -> list[GroupTotal]:
