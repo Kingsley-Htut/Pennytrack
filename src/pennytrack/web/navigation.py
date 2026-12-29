@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from flask import Flask, current_app, request, url_for
 
 from pennytrack.web.desktop import in_app
+from pennytrack.web.edition import edition
 
 NAVIGATION = (
     ("pages.dashboard", "Dashboard"),
@@ -56,11 +57,20 @@ def navigation_links() -> list[NavLink]:
 
 
 def navigation_context() -> dict[str, object]:
-    """Give every template the navigation, home link and Add expense link."""
+    """Give every template the navigation, home link, Add expense link and footer."""
+    footer = edition().footer
+    if not edition().shows_navigation():
+        return {
+            "navigation": [],
+            "home_url": None,
+            "add_expense_url": None,
+            "footer": footer,
+        }
     return {
         "navigation": navigation_links(),
         "home_url": page_url(HOME_ENDPOINT),
         "add_expense_url": page_url(ADD_EXPENSE_ENDPOINT),
+        "footer": footer,
     }
 
 

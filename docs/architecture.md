@@ -11,7 +11,8 @@ The section [The 3.0 desktop app](#the-30-desktop-app), shows how the
 Mac app fits around the rest: its layers, how it is built and installed, and
 what happens at launch, during use and at quit.
 
-One part describes something that is not built yet:
+Two parts are about 4.0, which is not released:
+[The hosted edition so far](#the-hosted-edition-so-far) and
 [The planned hosted edition](#the-planned-hosted-edition).
 
 PennyTrack is a local, single-user expense tracker with front ends on one
@@ -133,10 +134,13 @@ imports this package.
 
 | File | Responsibility |
 |---|---|
-| `web/app.py` | `create_app(database_path, config)`: builds the Flask app. A new secret key at every start (ADR 0013). `LAUNCH_SECRET` in `config` turns on the launch-secret check; without it the app works as in 2.0. |
+| `web/shared_app.py` | `build_shared_app(edition, config, guards)`: the part of the app that every edition shares: the pages, the JSON API, the error handlers, the form protection and the security headers. The guards are checks that run before everything else (ADR 0033). |
+| `web/edition.py` | `Edition`: what the shared pages ask about where PennyTrack runs, such as its storage, its wording and extra page sections. `edition()` returns the current one (ADR 0033). |
+| `web/local_edition.py` | `LocalEdition`: the Mac app and `pennytrack serve`, with SQLite, file paths and the Mac-only sections. |
+| `web/app.py` | `create_app(database_path, config)`: builds the local Flask app and adds the Mac-only pages. A new secret key at every start (ADR 0013). `LAUNCH_SECRET` in `config` turns on the launch-secret check; without it the app works as in 2.0. |
 | `web/server.py` | `LocalServer`: takes a given or free port on 127.0.0.1 and runs Waitress on a background thread. `pennytrack serve` waits until Ctrl+C (ADR 0019), which only asks the server to stop; the Mac app waits until `/api/health` answers (ADR 0026). Both stop it with `stop()`, so running requests finish first (Step 21). |
 | `web/security.py` | The Host check, the per-port cookie name and the security headers (ADR 0021, ADR 0022), and the launch-secret check for the Mac app: the start address, the launch cookie and `LaunchGate` (ADR 0026). |
-| `web/context.py` | One repository per request, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
+| `web/context.py` | One repository per request, opened by the edition, kept in `flask.g`, and the services built on it. Also today's date, which tests can fix. |
 | `web/errors.py` | Turns errors into a JSON error under `/api/` or a small HTML page elsewhere. |
 | `web/pages.py` | Every page route: dashboard, expenses, categories, budgets, reports, Import / Export and settings. |
 | `web/api.py` | The JSON API, documented in [api.md](api.md) (ADR 0014, ADR 0015). |
@@ -670,12 +674,27 @@ what to do, with "Show Log File" when there is a log, and quits (FR-25).
 
 Added in Step 7; see [Dependencies](#dependencies).
 
+## The hosted edition so far
+
+**Not released.** Nobody can sign in yet and it has no storage of its own, so
+every page is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
+#124), built on the shared part of the web app.
+
+| File | Responsibility |
+|---|---|
+| `settings.py` | Reads the address, the secret key and the database address from the host's environment. Refuses to start if one is missing or weak, and never shows its value. |
+| `security.py` | Refuses every address except its own, and closes every page that is not on a short public list. Adds the headers a website needs. |
+| `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
+| `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. |
+
+Problems found on the way are in the [migration log](migration-log.md).
+
 ## The planned hosted edition
 
 **This part is a plan. None of it is built or released yet.** It comes from the
 [4.0 requirements](requirements-v4.md), the
 [security threats](security-threats.md) and ADRs 0033 to 0038. Each step of 4.0
-moves what it builds into the sections above.
+moves what it builds into the section above.
 
 ```text
 Browser --HTTPS--> Render: the website --encrypted SQL--> Neon: Postgres 18

@@ -27,9 +27,7 @@ from pennytrack.csv_import import (
     decode_import_bytes,
     plan_import,
 )
-from pennytrack.export import DEFAULT_EXPORT_NAME, ExportError
-from pennytrack.export import export_expenses as write_export
-from pennytrack.import_service import run_import
+from pennytrack.export import ExportError
 from pennytrack.models import Expense
 from pennytrack.reporting import (
     GroupTotal,
@@ -61,22 +59,13 @@ from pennytrack.web.context import (
     budget_service,
     category_service,
     currency_symbol,
-    database_path,
     expense_service,
     import_drafts,
     repository,
     settings_service,
     today,
 )
-from pennytrack.web.desktop import (
-    DesktopActions,
-    backup_problem,
-    desktop_actions,
-    found_json_data,
-    in_app,
-)
-from pennytrack.web.desktop_pages import app_settings, welcome_due
-from pennytrack.web.downloads import csv_download
+from pennytrack.web.edition import edition
 from pennytrack.web.formatting import date_label, format_amount, month_label
 from pennytrack.web.import_drafts import ImportDraft
 from pennytrack.web.import_view import (
@@ -833,10 +822,12 @@ def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[st
 def dashboard() -> ResponseReturnValue:
     """Show how a month is going: figures, alerts and four charts (FR-18, FR-19).
 
-    In the Mac app, a new user is shown the welcome page first (FR-31).
+    An edition may send a new user to another page first, as the Mac app does
+    with its welcome page (FR-31).
     """
-    if welcome_due():
-        return redirect(url_for("desktop_pages.welcome"), code=303)
+    start_page = edition().start_page()
+    if start_page is not None:
+        return redirect(start_page, code=303)
     try:
         months = dashboard_months(request.args, Month.of(today()))
         span = month_span(months.first, months.last)
@@ -847,13 +838,13 @@ def dashboard() -> ResponseReturnValue:
             "dashboard.html",
             error=str(error),
             form=form,
-            backup_problem=backup_problem(),
+            warning=edition().dashboard_warning(),
         )
         return html, 400
     return render_template(
         "dashboard.html",
         error=None,
-        backup_problem=backup_problem(),
+        warning=edition().dashboard_warning(),
         **dashboard_context(months, span),
     )
 
@@ -954,11 +945,6 @@ IMPORT_FILE_HINT = (
 )
 CHOOSE_FILE = "Choose a CSV file to preview."
 NO_ROWS = "The file has a header but no rows to import."
-PREVIEW_GONE = (
-    "This preview is no longer available, so nothing was imported. A preview "
-    "can be imported once, within an hour, while PennyTrack keeps running. "
-    "Choose the file again to preview it."
-)
 EXPENSES_CHANGED = (
     "Your expenses changed after the preview, so nothing was imported. Check "
     "this new preview, then choose again."
@@ -976,8 +962,8 @@ def render_import_export(**context: Any) -> str:
         "notice": None,
         "preview": None,
         "expense_count": len(expense_service().list_expenses()),
-        "in_app": in_app(),
-        "found_1_0": found_json_data(),
+        "extra_section": edition().import_template,
+        **edition().import_context(),
     }
     values.update(context)
     return render_template("import_export.html", **values)
@@ -1004,9 +990,8 @@ def import_export() -> ResponseReturnValue:
 def export_expenses() -> ResponseReturnValue:
     """Export all expenses, or those in a date range, as CSV (FR-10, FR-33).
 
-    In a browser the file is a download. In the Mac app, whose window cannot
-    download files, the Mac's save dialog asks where to save it and the app
-    writes it there itself.
+    The edition decides how the person gets the file: as a download, or in the
+    Mac app through the Mac's save dialog.
     """
     form = {name: request.args.get(name, "").strip() for name in EXPORT_FIELDS}
     try:
@@ -1014,31 +999,11 @@ def export_expenses() -> ResponseReturnValue:
     except ValidationError as error:
         # The form keeps what was typed, so it can be corrected.
         return render_import_export(export_form=form, export_error=str(error)), 400
-    actions = desktop_actions()
-    if actions is None:
-        return csv_download(expenses)
-    return save_export(actions, expenses, form)
-
-
-def save_export(
-    actions: DesktopActions, expenses: Sequence[Expense], form: Mapping[str, str]
-) -> ResponseReturnValue:
-    """Ask where to save the export, write it there and say so (the Mac app).
-
-    Cancelling the dialog goes back to the page and saves nothing. The file
-    is written in full before it replaces anything (export.py), so a failure
-    leaves no half-written file.
-    """
-    path = actions.choose_save_path(DEFAULT_EXPORT_NAME)
-    if path is not None:
-        try:
-            count = write_export(path, expenses, overwrite=True)
-        except ExportError as error:
-            message = f"{error} Nothing was saved."
-            return render_import_export(export_form=form, export_error=message), 500
-        noun = "expense" if count == 1 else "expenses"
-        flash(f"Exported {count} {noun} to {path}.", "success")
-    return redirect(url_for("pages.import_export"), code=303)
+    try:
+        return edition().send_export(expenses)
+    except ExportError as error:
+        message = f"{error} Nothing was saved."
+        return render_import_export(export_form=form, export_error=message), 500
 
 
 @pages.post("/import-export/preview")
@@ -1065,7 +1030,7 @@ def preview_import() -> ResponseReturnValue:
 
 @pages.post("/import-export/import")
 def import_expenses() -> ResponseReturnValue:
-    """Import a previewed file: every row or none, after a backup (FR-20).
+    """Import a previewed file: every row or none (FR-20).
 
     The file comes from the preview's one-time draft and is checked again
     against the expenses stored now. If the result differs from what the
@@ -1076,12 +1041,12 @@ def import_expenses() -> ResponseReturnValue:
     )
     draft = import_drafts().take(request.form.get("draft", ""))
     if draft is None:
-        return render_import_export(notice=PREVIEW_GONE), 400
+        return render_import_export(notice=edition().preview_gone_message), 400
     plan = plan_import(draft.text, expense_service().list_expenses())
     if not same_as_preview(draft, plan):
         preview = store_preview(plan, draft.text, draft.file_name)
         return render_import_export(notice=EXPENSES_CHANGED, preview=preview), 409
-    result = run_import(repository(), database_path(), plan, include_duplicates=include)
+    result = edition().import_expenses(repository(), plan, include_duplicates=include)
     if not result.imported:
         return render_import_export(notice=NOTHING_TO_IMPORT), 400
     flash(import_message(result, len(plan.duplicate_rows), include), "success")
@@ -1102,7 +1067,6 @@ def render_settings(
 ) -> ResponseReturnValue:
     """Render the Settings page; a form with an error gets status 400."""
     symbol = currency_symbol()
-    database = database_path().absolute()
     page = render_template(
         "settings.html",
         values=values or {"currency_symbol": symbol},
@@ -1110,10 +1074,10 @@ def render_settings(
         error=error,
         error_list=[("currency_symbol", error)] if error else [],
         hint=SYMBOL_HINT,
-        data_folder=database.parent,
-        database_file=database,
         version=__version__,
-        **app_settings(),
+        plain_number_places=edition().plain_number_places,
+        extra_sections=edition().settings_template,
+        **edition().settings_context(),
     )
     return page, 400 if error else 200
 

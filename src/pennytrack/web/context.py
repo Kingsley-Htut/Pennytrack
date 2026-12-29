@@ -16,12 +16,12 @@ from pennytrack.budget_service import BudgetService
 from pennytrack.category_service import CategoryService
 from pennytrack.services import ExpenseService
 from pennytrack.settings_service import SettingsService
-from pennytrack.sqlite_repository import SqliteExpenseRepository
+from pennytrack.web.edition import Storage, edition
 from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 
 
 def database_path() -> Path:
-    """Return the path of the app's SQLite database."""
+    """Return the path of the local edition's SQLite database."""
     return current_app.config["DATABASE_PATH"]
 
 
@@ -30,16 +30,10 @@ def today() -> datetime.date:
     return current_app.config["TODAY"]()
 
 
-def repository() -> SqliteExpenseRepository:
-    """Return this request's repository, opening it on first use.
-
-    Under "pennytrack serve", CREATE_MISSING_DATABASE is False: the database
-    was made before the server started, so a missing one is reported and
-    never replaced by an empty one (ADR 0023).
-    """
+def repository() -> Storage:
+    """Return this request's storage, which its edition opens on first use."""
     if "repository" not in g:
-        create = current_app.config["CREATE_MISSING_DATABASE"]
-        g.repository = SqliteExpenseRepository(database_path(), create=create)
+        g.repository = edition().open_storage()
     return g.repository
 
 

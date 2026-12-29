@@ -22,7 +22,7 @@ from werkzeug.exceptions import HTTPException, InternalServerError
 from pennytrack.csv_import import MAX_IMPORT_BYTES, CsvImportError
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError
-from pennytrack.web.desktop import in_app
+from pennytrack.web.edition import edition
 
 EXPIRED_FORM_MESSAGE = (
     "This form has expired or could not be checked. This usually happens when "
@@ -84,7 +84,7 @@ def register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(CSRFError)
     def form_expired(error: CSRFError) -> ResponseReturnValue:
-        return error_response(400, "Form expired", EXPIRED_FORM_MESSAGE)
+        return error_response(400, "Form expired", edition().expired_form_message)
 
     @app.errorhandler(ValidationError)
     def invalid_input(error: ValidationError) -> ResponseReturnValue:
@@ -106,7 +106,7 @@ def register_error_handlers(app: Flask) -> None:
     def server_error(error: InternalServerError) -> ResponseReturnValue:
         # The error is already logged: by Flask for the Terminal, or by
         # log_unexpected_error in the app.
-        message = APP_SERVER_ERROR_MESSAGE if in_app() else SERVER_ERROR_MESSAGE
+        message = edition().server_error_message()
         return error_response(500, SERVER_ERROR_TITLE, message)
 
     @app.errorhandler(HTTPException)
