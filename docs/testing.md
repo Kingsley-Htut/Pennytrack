@@ -14,8 +14,33 @@ automatically, run `ruff format .`.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull
-request. It installs `requirements-dev.txt` on Ubuntu with Python 3.11 and
-3.13, then runs `ruff check .`, `ruff format --check .` and `pytest`.
+request. It has three jobs:
+
+- **checks (3.11)** and **checks (3.13)** install `requirements-dev.txt` on
+  Ubuntu, start a Postgres 18, and run `ruff check .`, `ruff format --check .`
+  and `pytest`.
+- **image** builds the hosted edition's container image and runs
+  `scripts/check_container_image.py` on it.
+
+`main` accepts a change only through a pull request, and only after all three
+jobs have passed on the latest code. Nobody can go around this, the owner
+included. The rules are in `.github/rulesets/main.json`. GitHub does not read
+that file by itself: the owner applies it with `gh api`, so a change to it has
+to be applied again.
+
+## The Postgres tests
+
+Some tests need a real Postgres. `PENNYTRACK_TEST_DATABASE_URL` tells them where
+it is, and only a Postgres on this computer is accepted, because the tests make
+and remove databases.
+
+```bash
+zsh scripts/test_with_postgres.zsh     # every test, with a throwaway Postgres
+```
+
+It needs Docker Desktop to be open. A plain `pytest` skips these tests and says
+why. On GitHub they fail instead when there is no Postgres, so they can never be
+skipped there without anyone noticing.
 
 CI does not install the desktop dependencies (`requirements-desktop.txt`:
 pywebview, PyObjC and Briefcase), so the tests that need them are skipped
@@ -47,6 +72,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_decision_records.py` | Every decision record is listed once, in order, in `docs/decisions/README.md`, the records are numbered without gaps, the index names the next number, every record has a title and an accepted date, and the 3.1 requirement numbers carry on from 3.0 |
 | | `tests/test_requirements_v4.py` | The 4.0 requirements carry on the numbering of 3.1, say that 4.0 is not released, and every security threat names requirements that exist. The 4.0 decision records name only requirements that exist, and the architecture page calls the hosted edition a plan |
 | | `tests/test_editions.py` | The Mac edition never imports the hosted one, works without it and does not contain it, and the shared pages name no Mac-only part (ADR 0033) |
+| | `tests/test_postgres.py` | A real Postgres 18: how the tests find it, and what it does unlike SQLite (`tests/postgres.py`, `tests/conftest.py`) |
+| | `tests/test_ci_files.py` | Every job on GitHub is required before a merge, nobody can go around the rules, helper actions are named by their exact code, and GitHub and `compose.yaml` use the same Postgres |
 | | `tests/test_hosted_settings.py` | The hosted edition names every missing or weak setting, refuses to start and never shows a value |
 | | `tests/test_hosted_server.py` | The hosted edition's real server: running requests are finished before a stop, HTTPS is noticed, and it does not start without its settings |
 | | `tests/test_container_files.py` | The Dockerfile, compose file and package list: fingerprints, an ordinary user, no secrets, only this computer can connect, and the same versions as the Mac app. Also what the image checker accepts and refuses |

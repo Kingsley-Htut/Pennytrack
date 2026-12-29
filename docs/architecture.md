@@ -359,6 +359,9 @@ describes this for users.
   (`[tool.briefcase]`, see [The built app](#the-built-app)).
   `requirements-desktop.txt` installs both on top of `requirements-dev.txt`,
   with exact versions. CI does not install it (ADR 0027).
+- Hosted edition (4.0, being built): psycopg, which connects to Postgres (ADR
+  0034), as the `hosted` extra with an exact version. The tests use it, so
+  `requirements-dev.txt` installs it. The Mac app never contains it.
 - No Node.js, no build step for the web app and no files from other websites.
 
 ## Known follow-up work

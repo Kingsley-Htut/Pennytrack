@@ -88,7 +88,9 @@ ruff check .
 ruff format --check .
 ```
 
-GitHub Actions runs the same checks. Use `ruff format .` to fix formatting.
+GitHub Actions runs the same checks, some tests with a real Postgres (see
+[docs/testing.md](docs/testing.md#the-postgres-tests)), and a check of the
+container image. All of them must pass before a merge. Use `ruff format .` to fix formatting.
 `requirements-dev.txt` pins Ruff, so everyone formats code the same way. To
 move to a newer Ruff, raise the pin and reformat in one pull request of its
 own.
