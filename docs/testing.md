@@ -73,6 +73,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_requirements_v4.py` | The 4.0 requirements carry on the numbering of 3.1, say that 4.0 is not released, and every security threat names requirements that exist. The 4.0 decision records name only requirements that exist, and the architecture page calls the hosted edition a plan |
 | | `tests/test_editions.py` | The Mac edition never imports the hosted one, works without it and does not contain it, and the shared pages name no Mac-only part (ADR 0033) |
 | | `tests/test_postgres.py` | A real Postgres 18: how the tests find it, and what it does unlike SQLite (`tests/postgres.py`, `tests/conftest.py`) |
+| | `tests/test_migrations_postgres.py` | The Postgres migrations forward, back and forward again with made-up data (`tests/made_up.py`), two operators at once, the operator's command, and the bad rows the tables refuse |
+| | `tests/test_hosted_database.py` | The website looks at its database's version: too old, newer, asleep and awake again, and never shows its address |
 | | `tests/test_ci_files.py` | Every job on GitHub is required before a merge, nobody can go around the rules, helper actions are named by their exact code, and GitHub and `compose.yaml` use the same Postgres |
 | | `tests/test_hosted_settings.py` | The hosted edition names every missing or weak setting, refuses to start and never shows a value |
 | | `tests/test_hosted_server.py` | The hosted edition's real server: running requests are finished before a stop, HTTPS is noticed, and it does not start without its settings |

@@ -30,6 +30,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M10 | 4 | People adding expenses at the same time would get the same number: 19 of 200 attempts clashed. SQLite lets one writer in at a time, so this could not happen. | No, no test adds from several places at once | A trial with 20 clients | The account's row is locked while a number is chosen (ADR 0039). |
 | M11 | 8 | Postgres's `lower()` treats 325 letters differently from PennyTrack's own rule, so two names could count as one category on a page and as two in the database. | Partly: one test uses a German sharp s, but only with SQLite | A comparison of every letter | Postgres's `casefold()` is used, and a test compares every letter (ADR 0039). |
 | M12 | 8 | Postgres sorts names in dictionary order, so "Éclair" would move. | No, no test sorts a name that starts with an accent | A trial | Names are sorted by character code, and a test compares the order with Python's (ADR 0039). |
+| M13 | 8 | The number of a deleted newest expense is used again. A tab that still shows the deleted one could overwrite the new one that took its number. On one Mac with one person this hardly matters. | No | Writing down the rules for edits | Every expense has a hidden random ID as well (issue #128). The check on saving comes with issue #129. |
+| M14 | 9 | A website that insists on exactly its own database version could not restart between a migration and the update that follows it, and a free service restarts whenever it sleeps. | No, there was no second version to run | Working through an update step by step | Newer versions are accepted, and older ones refused. |
 
 ## What the existing tests protected
 
@@ -41,6 +43,9 @@ says honestly whether an existing test caught it. The write-up at the end of
 - **Step 6:** no file of the Mac edition was changed. Two tests written for the
   hosted edition in step 5 were updated on purpose, because the website now has
   one more public address, `/health/live`, that says only that it is running.
+- **Step 9:** no file of the Mac edition was changed. A few tests from step 6
+  were updated on purpose: the Dockerfile now also describes the separate
+  migration image, and the website says so when its database does not answer.
 
 ## To check on the real host
 

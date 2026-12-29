@@ -13,8 +13,14 @@ from types import FrameType
 from flask import Flask
 from waitress.server import BaseWSGIServer, create_server
 
+from pennytrack.web.edition import Storage
 from pennytrack.web.server import LocalServer
-from pennytrack_hosted.app import create_hosted_app
+from pennytrack_hosted.app import create_hosted_app, no_storage
+from pennytrack_hosted.database import (
+    DatabaseUnreachableError,
+    DatabaseVersionError,
+    VersionCheck,
+)
 from pennytrack_hosted.settings import SettingsError, read_port, read_settings
 
 # Requests answered at the same time.
@@ -49,7 +55,23 @@ def main(environment: Mapping[str, str] = os.environ) -> int:
     except SettingsError as error:
         print(error, file=sys.stderr)
         return 1
-    server = LocalServer(open_hosted_server(create_hosted_app(settings), port))
+    check = VersionCheck(settings.database_url)
+    try:
+        check.run()
+    except DatabaseVersionError as error:
+        print(f"PennyTrack cannot start. {error}", file=sys.stderr)
+        return 1
+    except DatabaseUnreachableError as error:
+        # A sleeping database is normal on a free plan, so this is no reason
+        # not to start. The check runs again before the first use.
+        print(f"{error} PennyTrack starts without it for now.", flush=True)
+
+    def open_storage() -> Storage:
+        check.before_use()
+        return no_storage()
+
+    app = create_hosted_app(settings, open_storage=open_storage)
+    server = LocalServer(open_hosted_server(app, port))
     signal.signal(signal.SIGTERM, stop_like_ctrl_c)
     print("PennyTrack is ready.", flush=True)
     server.serve_until_stopped()

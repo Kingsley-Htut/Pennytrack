@@ -5,6 +5,10 @@
 !requirements-hosted.txt
 !src/pennytrack
 !src/pennytrack_hosted
+# Only for the separate migration image (Dockerfile, "migrate").
+!requirements-operator.txt
+!migrations
+!scripts/migrate_database.py
 # The Mac app's window is no use online.
 src/pennytrack/desktop
 **/__pycache__

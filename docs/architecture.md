@@ -362,6 +362,9 @@ describes this for users.
 - Hosted edition (4.0, being built): psycopg, which connects to Postgres (ADR
   0034), as the `hosted` extra with an exact version. The tests use it, so
   `requirements-dev.txt` installs it. The Mac app never contains it.
+- Operator (4.0, being built): Alembic, which runs the Postgres migrations (ADR
+  0037), as the `operator` extra. The tests use it. Neither the Mac app nor the
+  website's image contains it.
 - No Node.js, no build step for the web app and no files from other websites.
 
 ## Known follow-up work
@@ -689,10 +692,14 @@ every page is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 | `security.py` | Refuses every address except its own, and closes every page that is not on a short public list. Adds the headers a website needs. |
 | `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
+| `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 
-`Dockerfile` packs it into one `linux/amd64` image that runs as an ordinary
+Its tables are made by `migrations/`, which the operator runs with
+`scripts/migrate_database.py`. The pages do not use them yet.
+
+`Dockerfile` packs the website into one `linux/amd64` image that runs as an ordinary
 user (ADR 0038). `requirements-hosted.txt` names every package in it with a
 fingerprint. [Running the hosted edition](hosted-development.md) says how to
 start it on a Mac.

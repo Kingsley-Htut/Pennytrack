@@ -35,7 +35,8 @@ def load_checker() -> ModuleType:
 
 def hosted_pins() -> dict[str, str]:
     """Return the packages in the image: name -> version."""
-    found = re.findall(r"^([\w-]+)==(\S+)", read("requirements-hosted.txt"), re.M)
+    pattern = r"^([\w-]+)(?:\[\w+\])?==(\S+)"
+    found = re.findall(pattern, read("requirements-hosted.txt"), re.M)
     return {name.lower(): version for name, version in found}
 
 
@@ -52,23 +53,51 @@ def test_the_image_and_the_mac_app_use_the_same_versions() -> None:
 
 
 def test_every_package_has_a_fingerprint() -> None:
-    text = read("requirements-hosted.txt")
-    for block in re.split(r"^(?=[\w-]+==)", text, flags=re.M)[1:]:
-        assert "--hash=sha256:" in block, block.splitlines()[0]
+    for name in ("requirements-hosted.txt", "requirements-operator.txt"):
+        blocks = re.split(r"^(?=[\w-]+(?:\[\w+\])?==)", read(name), flags=re.M)[1:]
+        assert blocks
+        for block in blocks:
+            assert "--hash=sha256:" in block, block.splitlines()[0]
     assert "--require-hashes" in read("Dockerfile")
 
 
 def test_the_base_images_are_named_by_fingerprint() -> None:
-    bases = re.findall(r"^FROM (\S+)", read("Dockerfile"), re.M)
+    stages = re.findall(r"^FROM (\S+)", read("Dockerfile"), re.M)
+    bases = [stage for stage in stages if not stage == "build"]
     assert len(bases) == 2
     assert len(set(bases)) == 1
     assert re.fullmatch(rf"python:3\.13\.\d+-slim{DIGEST}", bases[0])
     assert re.search(rf"image: postgres:18\.\d+{DIGEST}$", read("compose.yaml"), re.M)
 
 
-def test_the_website_does_not_run_as_root() -> None:
+def test_nothing_runs_as_root() -> None:
     users = re.findall(r"^USER (\S+)", read("Dockerfile"), re.M)
-    assert users == ["10001:10001"]
+    assert users == ["10001:10001", "10001:10001"]
+
+
+def test_the_website_takes_nothing_from_the_migration_image() -> None:
+    lines = read("Dockerfile").splitlines()
+    text = "\n".join(line for line in lines if not line.startswith("#"))
+    build, _, website = re.split(r"^FROM ", text, flags=re.M)[1:]
+    assert re.findall(r"^COPY (.+)$", website, re.M) == [
+        "--from=build /app /app",
+        "LICENSE /app/LICENSE",
+    ]
+    for word in ("operator", "migrat", "alembic"):
+        assert word not in build.lower()
+        assert word not in read("requirements-hosted.txt").lower()
+
+
+def test_the_images_use_the_versions_the_tests_use() -> None:
+    extras = tomllib.loads(read("pyproject.toml"))["project"]["optional-dependencies"]
+    for extra, name in (
+        ("hosted", "requirements-hosted.txt"),
+        ("operator", "requirements-operator.txt"),
+    ):
+        for item in extras[extra]:
+            package, version = re.sub(r"\[.*\]", "", item).split("==")
+            pattern = rf"^{package}(\[\w+\])?=={re.escape(version)} "
+            assert re.search(pattern, read(name), re.M), item
 
 
 def test_the_image_leaves_out_everything_that_is_not_named() -> None:
@@ -80,6 +109,9 @@ def test_the_image_leaves_out_everything_that_is_not_named() -> None:
         "!requirements-hosted.txt",
         "!src/pennytrack",
         "!src/pennytrack_hosted",
+        "!requirements-operator.txt",
+        "!migrations",
+        "!scripts/migrate_database.py",
     }
 
 
@@ -122,6 +154,10 @@ def test_the_checker_accepts_what_belongs_in_the_image(name: str) -> None:
         "app/src/pennytrack/export.csv",
         "app/src/pennytrack/server.key",
         "app/README.md",
+        "app/migrations/env.py",
+        "app/scripts/migrate_database.py",
+        "app/operator/alembic/__init__.py",
+        "app/packages/alembic/__init__.py",
         "./app/src/other/file.py",
     ],
 )

@@ -27,6 +27,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: [CMD, python, -m, pennytrack_hosted.healthcheck]
       interval: 30s
@@ -34,6 +36,24 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 2s
+
+  # Creates the tables in the empty database, then ends.
+  migrate:
+    image: pennytrack-migrate:local
+    build:
+      context: .
+      target: migrate
+      platforms: [linux/amd64]
+    platform: linux/amd64
+    environment:
+      PENNYTRACK_MIGRATION_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_PASSWORD:-}@db/pennytrack
+    networks: [back]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
