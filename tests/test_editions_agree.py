@@ -21,6 +21,7 @@ from pennytrack.web import create_app
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase
+from pennytrack_hosted.sessions import Member
 from pennytrack_hosted.settings import HostedSettings
 
 ADDRESS = "pennytrack.example"
@@ -31,6 +32,7 @@ CONFIG = {
 # Only the Mac edition may name files, and only the hosted one has versions.
 LOCAL_ONLY = {"database", "backup"}
 HOSTED_ONLY = {"version"}
+TIME_ZONE = "time_zone"
 CSV = (
     "date,amount,category,description\n"
     "2026-11-03,12.50,Stra\u00dfe,Made-up tram\n"
@@ -132,9 +134,11 @@ def editions(
         ),
         CONFIG,
         open_storage=database.open_storage,
-        signed_in=lambda: True,
+        current_member=lambda: Member(account, "sam@example.com"),
     )
     database.register(hosted)
+    with database.for_account(account) as storage:
+        storage.save_setting(TIME_ZONE, "Australia/Melbourne")
     yield create_app(tmp_path / "test.db", CONFIG).test_client(), hosted.test_client()
     database.close()
 
@@ -142,7 +146,7 @@ def editions(
 def comparable(data: object) -> object:
     """Leave out what only one edition says, on purpose."""
     if isinstance(data, dict):
-        ours = LOCAL_ONLY | (HOSTED_ONLY if "description" in data else set())
+        ours = LOCAL_ONLY | (HOSTED_ONLY if "description" in data else {TIME_ZONE})
         return {key: comparable(v) for key, v in data.items() if key not in ours}
     if isinstance(data, list):
         return [comparable(item) for item in data]
@@ -188,14 +192,21 @@ def test_no_hosted_page_loads_every_expense(
     def refuse(self: PostgresStorage) -> None:
         raise AssertionError(f"{path} loads every expense.")
 
+    # With no expense at all, "/" leads to the page for a new account.
+    body = expense("2026-12-10", "45.90", "Food", "Groceries")
+    base = f"https://{ADDRESS}"
+    assert (
+        editions[1].post("/api/expenses", json=body, base_url=base).status_code == 201
+    )
     monkeypatch.setattr(PostgresStorage, "list_all", refuse)
-    reply = editions[1].get(path, base_url=f"https://{ADDRESS}")
+    reply = editions[1].get(path, base_url=base)
     assert reply.status_code == 200
 
 
 def words(page: str) -> list[str]:
-    """Return what a page says, without its tags and its footer."""
+    """Return what a page says, without its tags, footer and account menu."""
     text = re.sub(r"<footer.*?</footer>", "", page, flags=re.S)
+    text = re.sub(r'<details class="account-menu">.*?</details>', "", text, flags=re.S)
     return re.sub(r"<[^>]+>", " ", text).split()
 
 
@@ -216,8 +227,11 @@ def test_every_shared_page_says_the_same(
         theirs = hosted.get(path, base_url=f"https://{ADDRESS}")
         assert mine.status_code == theirs.status_code, path
         if path == "/settings":
-            # The Mac edition goes on to say where its files are.
-            assert "Your data" in mine.text and "Your data folder" not in theirs.text
-            assert words(theirs.text)[:20] == words(mine.text)[:20]
+            # Each edition has its own: files on a Mac, an account online. The
+            # frame around them is the same.
+            assert "Your data folder" not in theirs.text
+            frame = words(mine.text)
+            frame = frame[: frame.index("Settings", frame.index("Export")) + 1]
+            assert words(theirs.text)[: len(frame)] == frame
         else:
             assert words(theirs.text) == words(mine.text), path

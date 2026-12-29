@@ -173,7 +173,7 @@ def add_category() -> ResponseReturnValue:
     return created({"name": category_service().add_category(data["name"])})
 
 
-def settings_json() -> dict[str, str]:
+def settings_json() -> dict[str, str | None]:
     """Return the settings, with the version and more for information."""
     return {
         "currency_symbol": settings_service().currency_symbol(),

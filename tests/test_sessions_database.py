@@ -15,8 +15,7 @@ from test_sign_in import get, new_browser, settings_for, sign_in
 from test_sign_in_database import load_command, nobody
 
 from pennytrack.repository import StorageError
-from pennytrack_hosted.accounts import PostgresAccounts
-from pennytrack_hosted.app import create_hosted_app
+from pennytrack_hosted.__main__ import build_website
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase
 from pennytrack_hosted.sessions import PostgresSessions, fingerprint
@@ -327,19 +326,12 @@ def test_only_a_whole_fingerprint_is_kept(
 
 def test_from_signing_in_to_signing_out(
     hosted_database: str,
-    database: RequestDatabase,
-    store: PostgresSessions,
     account: uuid.UUID,
     operator: psycopg.Connection,
     google: FakeGoogle,
 ) -> None:
     google.google_id = "1"
-    site = create_hosted_app(
-        settings_for(hosted_database),
-        accounts=PostgresAccounts(database),
-        session_store=store,
-    )
-    database.register(site)
+    site, own_database = build_website(settings_for(hosted_database))
     browser = new_browser(site)
     sign_in(browser, google)
     assert is_member(browser)
@@ -356,3 +348,4 @@ def test_from_signing_in_to_signing_out(
     assert count(operator) == 0
     give(browser, copied)
     assert b"Welcome back" in get(browser, "/").data
+    own_database.close()

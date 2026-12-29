@@ -31,6 +31,7 @@ hosted = [
     "psycopg-pool==3.3.4",  # keeps a few connections ready
     "authlib==1.10.0",  # signs people in with Google (ADR 0036)
     "requests==2.34.2",  # what Authlib talks to Google with
+    "tzdata==2026.6",  # the time zones and their rules (FR-51)
 ]
 # For the operator and the tests, never in the website's image (ADR 0037).
 operator = [

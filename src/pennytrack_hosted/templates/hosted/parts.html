@@ -8,3 +8,13 @@
 {% macro google_button() -%}
 <a class="google-button" href="{{ url_for('sign_in.start') }}"><img src="{{ url_for('sign_in.static', filename='images/google-sign-in.png') }}" alt="Sign in with Google" width="180" height="40"></a>
 {%- endmacro %}
+
+{# Every time zone. time-zone.js picks the browser's own while none is chosen. #}
+{% macro time_zone_select(zones, chosen, described_by, invalid) -%}
+<select class="input" id="time_zone" name="time_zone" required data-time-zone{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if invalid %} aria-invalid="true"{% endif %}>
+  <option value="">Choose a time zone</option>
+  {%- for zone in zones %}
+  <option value="{{ zone.name }}"{% if zone.older_names %} data-older="{{ zone.older_names }}"{% endif %}{% if zone.name == chosen %} selected{% endif %}>{{ zone.label }}</option>
+  {%- endfor %}
+</select>
+{%- endmacro %}

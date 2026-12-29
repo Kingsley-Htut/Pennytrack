@@ -1,4 +1,5 @@
-/* The screens for people who are not signed in (docs/ui-design.md, section 14.3).
+/* What only the hosted edition has (docs/ui-design.md, section 14): the screens for
+   people who are not signed in, the account menu, Settings and the new account.
    Colours come from tokens.css. The front page's opening section looks the same
    in light and dark mode, so its three colours are fixed here. */
 
@@ -312,4 +313,224 @@
   .feature:not(.feature-turned) .feature-words {
     order: 2;
   }
+}
+
+/* The account menu */
+
+.account-menu {
+  position: relative;
+}
+
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--size-touch);
+  padding: 0 0.625rem 0 0.375rem;
+  border: 1px solid var(--color-border-ui);
+  border-radius: 999px;
+  background: var(--color-surface);
+  cursor: pointer;
+  list-style: none;
+}
+
+.account-button::-webkit-details-marker {
+  display: none;
+}
+
+.account-button:hover {
+  background: var(--color-accent-tint);
+}
+
+.account-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.account-arrow {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.account-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 5;
+  width: 16.25rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.account-who {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.account-who .muted {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.account-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-item:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* Room for the name, the button and the menu in one line on a phone. */
+@media (max-width: 26rem) {
+  .site-header-inner {
+    column-gap: var(--space-2);
+  }
+
+  .account-button {
+    padding: 0 0.3125rem;
+  }
+
+  .account-arrow {
+    display: none;
+  }
+
+  /* The panel keeps to the edge of the screen, wherever its button is. */
+  .site-header-inner {
+    position: relative;
+  }
+
+  .account-menu {
+    position: static;
+  }
+
+  .account-panel {
+    top: auto;
+    right: var(--space-4);
+    margin-top: var(--space-2);
+  }
+}
+
+@media (max-width: 23.5rem) {
+  .site-header .coin {
+    display: none;
+  }
+}
+
+/* Settings: words on the left, a card on the right, one column on a phone */
+
+.setting-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) 3rem;
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.setting-words {
+  flex: 1 1 13.75rem;
+  max-width: 20rem;
+}
+
+.setting-words h2 {
+  margin-bottom: 0.375rem;
+  font-size: 1.125rem;
+}
+
+.setting-words p,
+.setting-row p {
+  margin: 0;
+}
+
+.setting-card {
+  flex: 2 1 20rem;
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.setting-row p {
+  flex: 1 1 13.75rem;
+}
+
+/* A new account */
+
+.welcome-words {
+  max-width: 34rem;
+  margin: var(--space-6) auto 2.5rem;
+  text-align: center;
+}
+
+.welcome-words h1 {
+  margin-bottom: var(--space-3);
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.welcome-words p {
+  margin: 0;
+}
+
+.welcome-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16.25rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.welcome-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.welcome-way h2 {
+  margin-bottom: var(--space-2);
+  font-size: 1.25rem;
+}
+
+.welcome-way .button {
+  margin-top: auto;
 }

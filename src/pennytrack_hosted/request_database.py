@@ -131,6 +131,16 @@ class RequestDatabase:
         finally:
             self._pool.putconn(connection)
 
+    @contextmanager
+    def for_account(self, account_id: uuid.UUID) -> Iterator[Storage]:
+        """Lend the storage of an account for one change of its own.
+
+        A new account needs this: its request began before anyone was signed in.
+        """
+        with self.without_account() as connection:
+            use_account(connection, account_id)
+            yield self._make_storage(connection, account_id, for_change=True)
+
     def _borrow(self) -> psycopg.Connection:
         """Take a connection from the pool, or say that the database is busy."""
         self.check.before_use()

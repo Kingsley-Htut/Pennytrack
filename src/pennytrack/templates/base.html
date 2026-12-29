@@ -8,21 +8,28 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  {%- if parts %}
+  <link rel="stylesheet" href="{{ parts.style }}">
+  {%- endif %}
   <link rel="icon" href="{{ url_for('favicon') }}" sizes="16x16 32x32 48x48">
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {%- block scripts %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-header-inner">
       {% if home_url %}
-      <a class="brand" href="{{ home_url }}">PennyTrack</a>
+      <a class="brand" href="{{ home_url }}">{% if parts %}{% include parts.brand %}{% else %}PennyTrack{% endif %}</a>
       {% else %}
-      <span class="brand">PennyTrack</span>
+      <span class="brand">{% if parts %}{% include parts.brand %}{% else %}PennyTrack{% endif %}</span>
       {% endif %}
       {% if add_expense_url %}
       <a class="button button-primary header-action" href="{{ add_expense_url }}">Add expense</a>
       {% endif %}
+      {%- if parts and parts.account %}
+      {% include parts.account %}
+      {%- endif %}
       {% if navigation %}
       <nav class="site-nav" aria-label="Main">
         <details class="nav-menu">

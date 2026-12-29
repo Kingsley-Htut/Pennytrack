@@ -59,12 +59,12 @@ def give(browser: FlaskClient, value: str) -> None:
 
 
 def is_member(browser: FlaskClient) -> bool:
-    return b"You are signed in" in get(browser, "/").data
+    return b"Account: sam@example.com" in get(browser, "/expenses").data
 
 
 def sign_out(browser: FlaskClient, **changes: str) -> TestResponse:
-    """Press "Sign out" on the page that is open."""
-    page = get(browser, "/").get_data(as_text=True)
+    """Press "Sign out" in the account menu."""
+    page = get(browser, "/expenses").get_data(as_text=True)
     found = re.search(r'name="csrf_token" value="([^"]+)"', page)
     form = {"csrf_token": found[1] if found else "", **changes}
     return browser.post("/sign-out", data=form, base_url=BASE)
@@ -75,17 +75,19 @@ def sign_out(browser: FlaskClient, **changes: str) -> TestResponse:
 
 def test_a_member_stays_signed_in(member: FlaskClient) -> None:
     for _ in range(3):
-        page = get(member, "/")
+        page = get(member, "/expenses")
         assert page.status_code == 200
         assert b"sam@example.com" in page.data
 
 
-def test_the_pages_for_expenses_stay_closed_for_members_too(
-    member: FlaskClient,
+def test_the_pages_close_with_the_session(
+    member: FlaskClient, store: FakeSessions
 ) -> None:
-    assert get(member, "/expenses").headers["Location"] == "/"
+    assert get(member, "/expenses").status_code == 200
+    assert get(member, "/api/expenses").status_code == 200
+    store.kept.clear()
     assert get(member, "/api/expenses").status_code == 401
-    assert b"Add expense" not in get(member, "/").data
+    assert b"Add expense" not in get(member, "/expenses").data
 
 
 def test_the_cookie_is_protected_and_ends_with_the_browser(
@@ -146,7 +148,7 @@ def test_a_new_code_replaces_the_old_one(
 def test_one_page_asks_the_database_once(
     member: FlaskClient, store: FakeSessions
 ) -> None:
-    for path in ("/", "/expenses", "/signed-out"):
+    for path in ("/", "/expenses", "/settings", "/api/reports", "/signed-out"):
         store.asked = 0
         get(member, path)
         assert store.asked == 1, path
@@ -191,7 +193,7 @@ def test_a_changed_code_is_refused(member: FlaskClient, store: FakeSessions) -> 
 
 def test_the_cookie_for_forms_signs_nobody_in(member: FlaskClient, app: Flask) -> None:
     other = new_browser(app)
-    get(member, "/")
+    get(member, "/expenses")
     forms = member.get_cookie("__Host-pennytrack", domain=ADDRESS)
     assert forms is not None
     other.set_cookie(forms.key, forms.value, domain=ADDRESS, secure=True)
@@ -243,7 +245,7 @@ def test_signing_out_needs_the_form_s_token(member: FlaskClient) -> None:
 
 
 def test_signing_out_twice_is_no_problem(member: FlaskClient, app: Flask) -> None:
-    page = get(member, "/").get_data(as_text=True)
+    page = get(member, "/expenses").get_data(as_text=True)
     found = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert found is not None
     sign_out(member)
@@ -260,7 +262,7 @@ def test_a_member_is_not_told_that_they_are_signed_out(member: FlaskClient) -> N
 def test_when_the_database_sleeps_signing_out_is_honest(
     member: FlaskClient, store: FakeSessions
 ) -> None:
-    page = get(member, "/").get_data(as_text=True)
+    page = get(member, "/expenses").get_data(as_text=True)
     found = re.search(r'name="csrf_token" value="([^"]+)"', page)
     assert found is not None
     store.asleep = True
@@ -301,6 +303,33 @@ def test_an_ended_session_answers_the_api_in_its_own_format(
     assert reply.get_json()["error"]["status"] == 401
 
 
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_a_sleeping_database_says_that_nothing_was_saved(
+    member: FlaskClient, store: FakeSessions, method: str
+) -> None:
+    store.asleep = True
+    store.asked = 0
+    reply = member.open("/expenses/new", method=method, base_url=BASE)
+    assert reply.status_code == 503
+    assert "it was not saved" in reply.text
+    # A page can be asked for again, but a form cannot be sent again from here.
+    assert ('href="/expenses/new">Try again' in reply.text) == (method == "GET")
+    assert store.asked == 1
+    reply = member.open("/api/expenses", method=method, base_url=BASE)
+    assert reply.status_code == 503
+    assert reply.get_json()["error"]["title"] == "Database unavailable"
+
+
+def test_an_unknown_address_works_with_a_sleeping_database(
+    member: FlaskClient, store: FakeSessions
+) -> None:
+    assert b"Account: sam@example.com" in get(member, "/nope").data
+    store.asleep = True
+    reply = get(member, "/nope")
+    assert reply.status_code == 404
+    assert b"Account:" not in reply.data
+
+
 def test_a_sleeping_database_signs_nobody_out(
     member: FlaskClient, store: FakeSessions
 ) -> None:
@@ -337,7 +366,11 @@ def test_a_blocked_account_cannot_sign_in(
 
 
 def test_pages_of_members_are_not_kept_by_the_browser(member: FlaskClient) -> None:
-    for reply in (get(member, "/"), sign_out(member), get(member, "/signed-out")):
+    for reply in (
+        get(member, "/expenses"),
+        sign_out(member),
+        get(member, "/signed-out"),
+    ):
         assert reply.headers["Cache-Control"] == "no-store"
 
 

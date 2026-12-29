@@ -6,12 +6,10 @@ what is stored, and an account is made only when they agree. In between, who
 they are is kept in their own browser, in the signed session cookie, for a short
 time. PennyTrack stores nothing about people who change their mind.
 
-Whoever is let in gets a session (sessions.py). The pages for expenses are still
-closed, so for now a member sees who they are and can sign out.
+Whoever is let in gets a session (sessions.py) and goes on to the dashboard.
 """
 
 import time
-from collections.abc import Callable
 
 from flask import (
     Blueprint,
@@ -19,6 +17,7 @@ from flask import (
     current_app,
     redirect,
     render_template,
+    request,
     session,
     url_for,
 )
@@ -26,6 +25,7 @@ from flask.typing import ResponseReturnValue
 from werkzeug.wrappers import Response
 
 from pennytrack.repository import StorageError
+from pennytrack.validation import ValidationError
 from pennytrack_hosted.accounts import Accounts
 from pennytrack_hosted.google import (
     Google,
@@ -34,7 +34,10 @@ from pennytrack_hosted.google import (
     SignInExpiredError,
     SignInFailedError,
 )
+from pennytrack_hosted.member_pages import TIME_ZONE, parse_time_zone
+from pennytrack_hosted.security import VisitorPages
 from pennytrack_hosted.sessions import Sessions
+from pennytrack_hosted.time_zones import time_zones
 
 NAME = "sign_in"
 CALLBACK_PATH = "/sign-in/callback"
@@ -71,6 +74,12 @@ NOT_READY: Message = (
     "PennyTrack is not ready yet",
     "Its database does not answer. It may only be waking up.",
     "Wait a minute, then sign in again.",
+)
+WAKING: Message = (
+    503,
+    "PennyTrack is not ready yet",
+    "It may be waking up after a quiet time, or it is busy.",
+    "Try again in a minute. If you were saving something, it was not saved.",
 )
 ENDED: Message = (
     401,
@@ -119,44 +128,37 @@ def return_address(address: str) -> str:
 def show_message(message: Message) -> ResponseReturnValue:
     """Show one of the messages above on a card, with the button to try again."""
     status, title, what, advice = message
-    # Signing in again helps with everything except these two.
-    button = message not in (NOT_SIGNED_OUT, BLOCKED)
+    # Signing in again helps with everything except these.
+    button = message not in (NOT_SIGNED_OUT, BLOCKED, WAKING)
     page = render_template(
-        "hosted/message.html", title=title, what=what, advice=advice, button=button
+        "hosted/message.html",
+        title=title,
+        what=what,
+        advice=advice,
+        button=button,
+        # A form cannot be sent again from here, so only a page is offered.
+        again=request.path if message is WAKING and request.method == "GET" else None,
     )
     return page, status
 
 
-def closed_pages(
-    sessions: Sessions,
-) -> tuple[Callable[[], ResponseReturnValue], Callable[[], ResponseReturnValue]]:
-    """Return what to show at the website's own address, and instead of any other
-    page, while the pages for expenses are closed.
-    """
+def visitor_pages(sessions: Sessions) -> VisitorPages:
+    """Return the pages for people who are not signed in."""
 
-    def home() -> ResponseReturnValue:
+    def front() -> ResponseReturnValue:
         # Whoever was reading what is stored and comes here changed their mind.
         session.pop(_NEWCOMER, None)
-        try:
-            member = sessions.member()
-        except StorageError:
-            return show_message(NOT_READY)
-        if member is not None:
-            return render_template("hosted/member.html", email=member.email)
         if sessions.has_ended():
             return show_message(ENDED)
         return render_template("hosted/front.html", mac_app_url=MAC_APP_URL)
 
-    def other_page() -> ResponseReturnValue:
-        try:
-            member = sessions.member()
-        except StorageError:
-            return show_message(NOT_READY)
-        if member is not None:
-            return redirect(url_for("pages.dashboard"), code=303)
+    def other() -> ResponseReturnValue:
         return show_message(ENDED if sessions.has_ended() else SIGN_IN_FIRST)
 
-    return home, other_page
+    def not_ready() -> ResponseReturnValue:
+        return show_message(WAKING)
+
+    return VisitorPages(front, other, not_ready)
 
 
 def register_sign_in(
@@ -207,13 +209,18 @@ def register_sign_in(
         person = newcomer()
         if person is None:
             return show_message(EXPIRED)
-        return render_template("hosted/new_account.html", email=person.email)
+        return ask_newcomer(person)
 
     @pages.post("/sign-in/new-account")
     def create_account() -> ResponseReturnValue:
         person = newcomer()
         if person is None:
             return show_message(EXPIRED)
+        chosen = request.form.get(TIME_ZONE, "")
+        try:
+            zone = parse_time_zone(chosen)
+        except ValidationError as error:
+            return ask_newcomer(person, chosen, str(error))
         try:
             account = accounts.create(person.google_id, person.email)
             allowed = account is not None and sessions.sign_in(account)
@@ -223,7 +230,14 @@ def register_sign_in(
         if account is None:
             # It was removed or ran out while the page was open.
             return no_invitation(person)
-        return to_home_page() if allowed else show_message(BLOCKED)
+        if not allowed:
+            return show_message(BLOCKED)
+        try:
+            accounts.save_setting(account, TIME_ZONE, zone)
+        except StorageError:
+            # The account is there and works. Its pages ask for the time zone.
+            current_app.logger.warning("A new account's time zone was not saved.")
+        return to_home_page()
 
     @pages.post("/sign-out")
     def sign_out() -> ResponseReturnValue:
@@ -246,6 +260,21 @@ def register_sign_in(
         return show_message(SIGNED_OUT)
 
     app.register_blueprint(pages)
+
+
+def ask_newcomer(
+    person: GoogleIdentity, zone: str = "", error: str | None = None
+) -> ResponseReturnValue:
+    """Show what is stored and ask for the time zone, before making an account."""
+    page = render_template(
+        "hosted/new_account.html",
+        email=person.email,
+        time_zones=time_zones(),
+        zone=zone,
+        error=error,
+        error_list=[(TIME_ZONE, error)] if error else [],
+    )
+    return page, 400 if error else 200
 
 
 def no_invitation(person: GoogleIdentity) -> ResponseReturnValue:

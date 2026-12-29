@@ -57,20 +57,24 @@ def navigation_links() -> list[NavLink]:
 
 
 def navigation_context() -> dict[str, object]:
-    """Give every template the navigation, home link, Add expense link and footer."""
-    footer = edition().footer
+    """Give every template the navigation, the links in the header, what the
+    edition adds to the page's frame, and the footer.
+    """
+    footer, parts = edition().footer, edition().page_parts()
     if not edition().shows_navigation():
         return {
             "navigation": [],
             "home_url": None,
             "add_expense_url": None,
             "footer": footer,
+            "parts": parts,
         }
     return {
         "navigation": navigation_links(),
         "home_url": page_url(HOME_ENDPOINT),
         "add_expense_url": page_url(ADD_EXPENSE_ENDPOINT),
         "footer": footer,
+        "parts": parts,
     }
 
 

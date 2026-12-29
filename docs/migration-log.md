@@ -51,6 +51,10 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M31 | 18 | Anybody could keep the free database awake, and use up its hours, by sending made-up session codes. A Mac's file has no such hours. | No | Thinking about the free plan's limits | The cookie is signed, so a made-up code never reaches the database. |
 | M32 | 18 | With the database asleep, "Sign out" would have removed only the cookie and said "signed out", while a copied code went on working. | No | Working through a sleeping database | The page says that the person is still signed in, and to try again. |
 | M33 | 18 | Somebody who signs in at the very moment they are blocked could have come back to life when they were unblocked. | No | Working through two things at once | Every use of a session checks the block, and unblocking ends all sessions too. |
+| M34 | 19 | Import previews were kept in one list of 5 for one person on one Mac. Online, one member's previews would have pushed out another's, and a leaked code would have worked for any member. | No, the tests had one person | Reading the code before opening the pages | A preview belongs to one account, and each account has its own 5. Step 21 moves them to Postgres. |
+| M35 | 19 | Chrome calls some places by older names, such as Asia/Calcutta, and the image's list of time zones does not have those. People there could not have used PennyTrack. A Mac has the whole list, so it worked there. | No | Comparing the names of a browser engine with the image | Names and rules come from the pinned `tzdata` package, and a test turns the computer's own list off. |
+| M36 | 19 | A page asks for "today" several times. At midnight it could have mixed two days, or two months. | No, the tests stop the clock | Working through midnight | A request asks the clock once. A test moves it while a page is made. |
+| M37 | 19 | The header now asks who is signed in, on error pages as well. With the database asleep, the page that explains a problem would have failed itself. | No | Working through a sleeping database | Such a page is shown without the account menu. |
 
 ## What the existing tests protected
 
@@ -88,6 +92,13 @@ says honestly whether an existing test caught it. The write-up at the end of
   still closed.
 - **Step 18:** no file of the Mac edition was changed. The tests that ended at
   "Your account is ready" now end at "You are signed in".
+- **Step 19:** the shared pages got a few places where an edition can add something.
+  65 pages, files and API replies of the Mac edition were compared before and
+  after, and are the same byte for byte, apart from random form tokens. Tests that
+  said "the pages are still closed for members" were turned around on purpose. The
+  test that every shared page says the same in both editions now leaves out the
+  account menu, and compares only the frame of Settings, which each edition has for
+  itself.
 
 ## To check on the real host
 

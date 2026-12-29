@@ -1,7 +1,8 @@
 """The hosted edition's expense pages and API on Postgres (FR-50, FR-52).
 
 Two members use the real pages. Who is signed in is said by a cookie that only
-these tests know, because sign-in is built later.
+these tests know, so they need no sign-in. ``test_member_pages_database.py`` goes
+through the real one.
 """
 
 import datetime
@@ -29,6 +30,7 @@ from pennytrack_hosted.request_database import (
     NOT_CONFIRMED,
     RequestDatabase,
 )
+from pennytrack_hosted.sessions import Member as SignedIn
 from pennytrack_hosted.settings import HostedSettings
 
 ADDRESS = "pennytrack.example"
@@ -48,6 +50,11 @@ EXPENSE = {
 }
 
 
+def whoever_the_cookie_says() -> SignedIn | None:
+    account = request.cookies.get("test-member")
+    return None if account is None else SignedIn(uuid.UUID(account), "m@example.com")
+
+
 def build(address: str) -> tuple[Flask, RequestDatabase]:
     """Build the website on the database at ``address``."""
     database = RequestDatabase(
@@ -57,7 +64,7 @@ def build(address: str) -> tuple[Flask, RequestDatabase]:
         SETTINGS,
         {"WTF_CSRF_ENABLED": False},
         open_storage=database.open_storage,
-        signed_in=lambda: "test-member" in request.cookies,
+        current_member=whoever_the_cookie_says,
     )
     database.register(app)
     return app, database

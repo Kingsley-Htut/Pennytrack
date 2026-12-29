@@ -1116,24 +1116,24 @@ a link back to the list.
 with the real styles and made-up data. Built so far (Step 17): the front page, no
 invitation, the first sign-in, and the messages for cancelling, for a problem at
 Google and for a database that does not answer. Step 18 added the messages for a
-session that ended, for signing out and for a blocked account. The step that builds a screen
+session that ended, for signing out and for a blocked account. Step 19 added the time
+zone, the account menu, Settings and the page for a new account. The step that builds a screen
 updates this section if it differs. Existing pages and the Mac app keep their look.
 
 | Screen | What it shows |
 |---|---|
 | Front page | The one page for people who are not signed in: an opening section with the headline, the sign-in button and a real picture of the app, then budgets, the month comparison and "Your data, in plain words". People without an invitation are pointed to the Mac app. |
 | No invitation | Which Google address was used, that no account was made, and a way to use another one |
-| First sign-in | What is stored, who can read it, where, for how long and what a beta means, then the time zone. An account is made only after "Create account". The time zone comes with Step 19. |
-| Signed in | For now, what a member sees: their address and "Sign out". The account menu comes with Step 19. |
+| First sign-in | What is stored, who can read it, where, for how long and what a beta means, then the time zone. The browser suggests it. An account is made only after "Create account". |
 | Signed out | That nobody can open their PennyTrack in this browser now, and that Google is a separate sign-out |
 | Access stopped | That the account is blocked, that nothing was deleted, and whom to ask. No sign-in button, because it would not help. |
 | Session ended | Why, that saved data is still there, and that an unsent form was not saved. The same page has its own words for signing out, for cancelling at Google and for a problem at Google. |
-| New account | Three ways to start: add an expense, import a file, or add made-up expenses |
-| Account menu | A button at the top right of every page, with the address, Settings and "Sign out" |
-| Settings | Groups on cards: display, account, your data, and deleting the account in a red frame at the bottom |
+| New account | Three ways to start: add an expense, import a file, or add made-up expenses. Shown instead of the dashboard until there is an expense or a budget. Made-up expenses come with Step 26. |
+| Account menu | A button at the top right of every page, with the address, Settings and "Sign out". On a phone the coin and the arrow make room for it. |
+| Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" leads to Import / Export until the complete export comes (Step 24). Deleting comes with Step 29. |
 | Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |
 | Limit reached | Which limit, that nothing was saved, and what to do |
-| Not ready | The database does not answer: wait a minute, and check before saving again |
+| Not ready | The database does not answer: wait a minute. A form that was sent was not saved, because PennyTrack asks who is signed in before it does anything. |
 
 ### 14.3 How they look
 

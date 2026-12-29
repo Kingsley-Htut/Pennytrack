@@ -1,0 +1,15 @@
+{# It opens without JavaScript, like the Menu. #}
+<details class="account-menu">
+  <summary class="account-button" aria-label="Account: {{ parts.email }}">
+    <span class="account-letter" aria-hidden="true">{{ parts.email[0]|upper }}</span>
+    <svg class="account-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 4.5l4 4 4-4"/></svg>
+  </summary>
+  <div class="account-panel">
+    <p class="account-who"><span class="muted">Signed in as</span> <strong class="address">{{ parts.email }}</strong></p>
+    <a class="account-item" href="{{ url_for('pages.settings') }}">Settings</a>
+    <form method="post" action="{{ url_for('sign_in.sign_out') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="account-item" type="submit">Sign out</button>
+    </form>
+  </div>
+</details>

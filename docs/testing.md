@@ -95,7 +95,10 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_sign_in_database.py` | Invitations and Google identities in Postgres: one account for a double click, look-alike addresses, what the website may not read, the locked-down functions, and the operator's command |
 | | `tests/test_sessions.py` | Staying signed in and signing out in the browser: copied, planted, changed and made-up codes, a protected cookie, a sleeping database, and one question to the database for each page |
 | | `tests/test_sessions_database.py` | Sessions in Postgres: a day without use, a week in any case, a new code every hour with 8 requests at once, lost answers, blocking and unblocking, and what the website may not read |
-| | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts, described pictures, and Google's button as Google's own unchanged file |
+| | `tests/test_time_zones.py` | The list of time zones: every place can be told apart, older names that browsers send, nothing else is accepted, the day around midnight and when clocks change, and no use of the computer's own list |
+| | `tests/test_member_pages.py` | A member's day in every page and in the JSON API, Settings that save both values or neither, the page for a new account, and the account menu, which visitors and the Mac app never have |
+| | `tests/test_member_pages_database.py` | Two members on the whole website with real sessions and Postgres: only their own data, 80 requests on four connections, a block that works at the next request, and previews that belong to one member |
+| | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |
 | | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |
 | | `tests/test_desktop_dependencies.py` | The desktop extra is macOS only and holds pywebview; Briefcase and the desktop packages stay out of the core dependencies and CI; `requirements-desktop.txt` pins exact versions. Where the desktop dependencies are installed, also that the installed versions match the pins and the window toolkit imports |
 | | `tests/test_app_scripts.py` | The build and install scripts (ADR 0029), run against a copy of the project with stand-ins for Briefcase, codesign and the other Mac tools and a temporary Applications folder: a build recorded with its commit and state, every reason to stop before changing anything, a wrong built app; an install, a replacement only after "y" with one previous copy kept, every reason to stop with nothing changed, and that neither writes to the home folder. Also that the scripts never name the data folder, the log, preferences or the Dock, delete only their own folders and repeat no version. The runs need zsh and are skipped where it is not installed |
@@ -166,7 +169,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_web_pages_categories.py` | The Categories page: each category's kind and count, links to its expenses, and adding one |
 | | `tests/test_web_pages_import_export.py` | The Import / Export page: export, the preview, errors that block an import, duplicate choices and importing once |
 | | `tests/test_import_view.py` | The preview's counts, captions and button labels, and the message after an import |
-| | `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 and safe codes |
+| | `tests/test_import_drafts.py` | The store of previewed imports: one use each, expiry, the limit of 5 for each owner and safe codes |
 | | `tests/test_web_pages_settings.py` | The Settings page, `GET` and `PATCH /api/settings`, and the symbol on every page |
 | Journeys | `tests/test_journey_upgrade.py` | A 1.0 user moves to 2.0 |
 | | `tests/test_journey_import_export.py` | Bringing expenses in from CSV and taking them out again |

@@ -1,12 +1,17 @@
 {% extends "hosted/card.html" %}
-{% block title %}You are invited{% endblock %}
+{% from "components.html" import error_summary, field %}
+{% from "hosted/parts.html" import time_zone_select %}
+{% block title %}{% if error %}Error: {% endif %}You are invited{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('sign_in.static', filename='time-zone.js') }}" defer></script>{% endblock %}
 {% block card %}
+{{ error_summary(error_list) }}
 <h1>You are invited</h1>
 <p>Read this first. Nothing is set up until you choose Create account.</p>
 <dl class="facts">
   <div>
     <dt>What is stored</dt>
-    <dd>Your expenses, budgets, categories and settings, plus your email address and Google account ID</dd>
+    <dd>Your expenses, budgets, categories and settings, plus your email address, Google account ID and time zone</dd>
   </div>
   <div>
     <dt>Who can read it</dt>
@@ -25,8 +30,11 @@
     <dd>It can pause, or lose recent changes. Export a copy of anything you want to keep.</dd>
   </div>
 </dl>
-<form method="post" action="{{ url_for('sign_in.create_account') }}">
+<form method="post" action="{{ url_for('sign_in.create_account') }}" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% call(described_by) field("time_zone", "Your time zone", error, "So that today is really today. You can change it later.") %}
+  {{ time_zone_select(time_zones, zone, described_by, error) }}
+  {% endcall %}
   <button class="button button-primary wide-button" type="submit" aria-describedby="account-address">Create account</button>
 </form>
 <p class="card-note" id="account-address">for <span class="address">{{ email }}</span></p>

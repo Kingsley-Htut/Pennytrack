@@ -4,6 +4,10 @@ A browser cannot send the same file twice, so the Import / Export page keeps
 the text it previewed under a random one-time code. The Import buttons send
 only the code, and the import uses exactly that text, checked again.
 
+A draft belongs to an owner: the account in the hosted edition, and always the
+same one on a Mac. Nobody else can take it, even with its code, and nobody's
+drafts push out another owner's.
+
 Nothing here is written to disk. A restart forgets every draft, and so does
 taking one: a preview can be imported once.
 """
@@ -38,7 +42,8 @@ class ImportDrafts:
     """A small store of previewed imports that is safe to use from threads.
 
     Waitress serves requests on several threads, so every access holds a lock.
-    Only the newest ``keep`` drafts are kept, each for ``seconds`` seconds.
+    Only the newest ``keep`` drafts of each owner are kept, each for ``seconds``
+    seconds.
     ``clock`` returns the time in seconds; tests replace it.
     """
 
@@ -55,23 +60,28 @@ class ImportDrafts:
         self._seconds = seconds
         self._clock = clock
         self._lock = threading.Lock()
-        self._drafts: OrderedDict[str, tuple[float, ImportDraft]] = OrderedDict()
+        # By owner and code, oldest first.
+        self._drafts: OrderedDict[tuple[str, str], tuple[float, ImportDraft]]
+        self._drafts = OrderedDict()
 
-    def store(self, draft: ImportDraft) -> str:
-        """Keep a draft and return its new one-time code."""
+    def store(self, draft: ImportDraft, owner: str = "") -> str:
+        """Keep an owner's draft and return its new one-time code."""
         code = secrets.token_urlsafe(24)
         with self._lock:
             self._forget_expired()
-            self._drafts[code] = (self._clock() + self._seconds, draft)
-            while len(self._drafts) > self._keep:
-                self._drafts.popitem(last=False)
+            self._drafts[owner, code] = (self._clock() + self._seconds, draft)
+            theirs = [key for key in self._drafts if key[0] == owner]
+            for key in theirs[: -self._keep]:
+                del self._drafts[key]
         return code
 
-    def take(self, code: str) -> ImportDraft | None:
-        """Remove and return the draft for ``code``, or None if it is gone."""
+    def take(self, code: str, owner: str = "") -> ImportDraft | None:
+        """Remove and return an owner's draft for ``code``, or None if they have
+        no such draft.
+        """
         with self._lock:
             self._forget_expired()
-            entry = self._drafts.pop(code, None)
+            entry = self._drafts.pop((owner, code), None)
         return None if entry is None else entry[1]
 
     def __len__(self) -> int:
@@ -82,6 +92,6 @@ class ImportDrafts:
 
     def _forget_expired(self) -> None:
         now = self._clock()
-        expired = [code for code, (until, _) in self._drafts.items() if until <= now]
-        for code in expired:
-            del self._drafts[code]
+        expired = [key for key, (until, _) in self._drafts.items() if until <= now]
+        for key in expired:
+            del self._drafts[key]

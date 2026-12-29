@@ -13,6 +13,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
@@ -23,6 +24,7 @@ from made_up_google import CLIENT_ID, CLIENT_SECRET, GOOGLE_ENVIRONMENT
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.__main__ import main, open_hosted_server, stop_like_ctrl_c
 from pennytrack_hosted.app import LIVE_PATH, create_hosted_app
+from pennytrack_hosted.sessions import Member
 from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
@@ -57,10 +59,13 @@ def running(app: Flask) -> Iterator[int]:
         yield server.port
 
 
+SAM = Member(uuid.uuid4(), "sam@example.com")
+
+
 def open_app() -> Flask:
     """The website for someone who is signed in, with two extra pages."""
     settings = HostedSettings(HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET)
-    app = create_hosted_app(settings, signed_in=lambda: True)
+    app = create_hosted_app(settings, current_member=lambda: SAM)
     app.add_url_rule("/test/scheme", "scheme", lambda: request.scheme)
     return app
 
