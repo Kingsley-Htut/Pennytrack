@@ -1,0 +1,58 @@
+# The hosted edition on a developer's computer: the website and a throwaway
+# Postgres. Start it with scripts/hosted_start.zsh, which makes the secrets, and
+# stop it with scripts/hosted_stop.zsh. It is not how the website runs online.
+name: pennytrack-hosted
+
+services:
+  web:
+    image: pennytrack-hosted:local
+    build:
+      context: .
+      platforms: [linux/amd64]
+    platform: linux/amd64
+    environment:
+      PENNYTRACK_ADDRESS: localhost:8000
+      # Without the start script these are empty, and nothing starts.
+      PENNYTRACK_SECRET_KEY: ${PENNYTRACK_SECRET_KEY:-}
+      # The restricted login replaces this one with row-level security (ADR 0035).
+      PENNYTRACK_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_PASSWORD:-}@db/pennytrack
+    # Only this computer can open it.
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [front, back]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, pennytrack_hosted.healthcheck]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  db:
+    image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_DB: pennytrack
+      POSTGRES_PASSWORD: ${PENNYTRACK_LOCAL_PASSWORD:-}
+    # Kept in memory only, so stopping erases it. It holds made-up data only.
+    tmpfs: [/var/lib/postgresql]
+    # Only the website can reach it.
+    networks: [back]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready --username postgres --dbname pennytrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+networks:
+  front:
+  back:
+    internal: true

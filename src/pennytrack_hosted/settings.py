@@ -12,6 +12,9 @@ from dataclasses import dataclass, field
 ADDRESS = "PENNYTRACK_ADDRESS"
 SECRET_KEY = "PENNYTRACK_SECRET_KEY"
 DATABASE_URL = "PENNYTRACK_DATABASE_URL"
+# The host names this one itself, so it has no PENNYTRACK_ in front.
+PORT = "PORT"
+DEFAULT_PORT = 8000
 
 # A host name with an optional port, such as "example.com" or "localhost:8000".
 _ADDRESS = re.compile(
@@ -80,4 +83,16 @@ def read_settings(environment: Mapping[str, str]) -> HostedSettings:
         address=values[ADDRESS].lower(),
         secret_key=values[SECRET_KEY],
         database_url=values[DATABASE_URL],
+    )
+
+
+def read_port(environment: Mapping[str, str]) -> int:
+    """Return the port to listen on, or raise SettingsError."""
+    text = environment.get(PORT, "").strip()
+    if not text:
+        return DEFAULT_PORT
+    if re.fullmatch(r"[0-9]{1,5}", text, re.ASCII) and 1 <= int(text) <= 65535:
+        return int(text)
+    raise SettingsError(
+        f"PennyTrack cannot start. {PORT} must be a number from 1 to 65535."
     )
