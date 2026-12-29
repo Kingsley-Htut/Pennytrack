@@ -9,6 +9,11 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+import psycopg
+from psycopg import conninfo
+
+from pennytrack_hosted.database import ENCRYPTED_MODES, is_nearby
+
 ADDRESS = "PENNYTRACK_ADDRESS"
 SECRET_KEY = "PENNYTRACK_SECRET_KEY"
 DATABASE_URL = "PENNYTRACK_DATABASE_URL"
@@ -59,6 +64,13 @@ def _secret_problem(value: str) -> str | None:
 def _database_problem(value: str) -> str | None:
     if not value.startswith(_DATABASE_SCHEMES):
         return "must start with postgresql://"
+    try:
+        mode = conninfo.conninfo_to_dict(value).get("sslmode")
+        nearby = is_nearby(value)
+    except psycopg.Error:
+        return "cannot be read"
+    if mode is not None and mode not in ENCRYPTED_MODES and not nearby:
+        return "must not turn off encryption for a database on another computer"
     return None
 
 

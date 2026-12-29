@@ -30,6 +30,8 @@ from psycopg import conninfo, sql
 from sqlalchemy import Connection, create_engine, pool, text
 from sqlalchemy.exc import DBAPIError
 
+from pennytrack_hosted.database import encrypted
+
 URL_SETTING = "PENNYTRACK_MIGRATION_DATABASE_URL"
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SCHEMA = "pennytrack"
@@ -185,6 +187,7 @@ def main(
         url = url or getpass.getpass("Database address (not shown): ").strip()
         if not database_name(url):
             raise MigrationProblem("The address names no database.")
+        url = encrypted(url)
         if options.command == "status":
             do_status(url)
         elif options.command == "forward":

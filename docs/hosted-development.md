@@ -54,7 +54,7 @@ The website reads these from its environment and refuses to start without them.
 |---|---|
 | `PENNYTRACK_ADDRESS` | The one address it answers, such as `localhost:8000` |
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
-| `PENNYTRACK_DATABASE_URL` | Where Postgres is. Its tables exist, but the pages do not use them yet. |
+| `PENNYTRACK_DATABASE_URL` | Where Postgres is. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
 | `PORT` | The port to listen on, 8000 if the host names none |
 
 The website also looks at the database's version when it starts:

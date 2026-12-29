@@ -1,0 +1,103 @@
+"""Everything PennyTrack keeps for one account, in Postgres (ADR 0039).
+
+``PostgresExpenses`` holds the expenses. This class adds the budgets, the
+custom categories and the settings, so one request needs one storage.
+
+When two requests change the same budget or setting at once, the last one is
+kept: these are single values that a member sees and can set again.
+"""
+
+import datetime
+
+from pennytrack.budgets import BudgetChange, Month
+from pennytrack.money import from_cents, to_cents
+from pennytrack.repository import StorageError
+from pennytrack.validation import ValidationError
+from pennytrack_hosted.postgres_repository import NOT_SAVED, PostgresExpenses
+
+_SELECT_BUDGETS = """
+    SELECT category, effective_from, amount_cents FROM pennytrack.budget_changes
+    WHERE account_id = %s ORDER BY effective_from, id
+"""
+# The unique rule compares names without upper and lower case, and treats "no
+# category", the overall budget, as one value.
+_SAVE_BUDGET = """
+    INSERT INTO pennytrack.budget_changes
+        (account_id, category, effective_from, amount_cents)
+    VALUES (%s, %s, %s, %s)
+    ON CONFLICT (account_id, category_key, effective_from) DO UPDATE
+        SET category = excluded.category, amount_cents = excluded.amount_cents
+    RETURNING id
+"""
+_SELECT_CATEGORIES = """
+    SELECT name FROM pennytrack.categories WHERE account_id = %s ORDER BY id
+"""
+_ADD_CATEGORY = """
+    INSERT INTO pennytrack.categories (account_id, name) VALUES (%s, %s)
+    ON CONFLICT (account_id, name_key) DO NOTHING
+    RETURNING id
+"""
+_SELECT_SETTING = """
+    SELECT value FROM pennytrack.settings WHERE account_id = %s AND key = %s
+"""
+_SAVE_SETTING = """
+    INSERT INTO pennytrack.settings (account_id, key, value) VALUES (%s, %s, %s)
+    ON CONFLICT (account_id, key) DO UPDATE SET value = excluded.value
+    RETURNING key
+"""
+
+
+class PostgresStorage(PostgresExpenses):
+    """One account's expenses, budgets, categories and settings."""
+
+    # BudgetRepository
+
+    def list_budget_changes(self) -> list[BudgetChange]:
+        """Return every stored budget change, oldest month first."""
+        return [
+            self._to_budget_change(category, day, cents)
+            for category, day, cents in self._rows(_SELECT_BUDGETS)
+        ]
+
+    def save_budget_change(self, change: BudgetChange) -> None:
+        """Store a budget change, replacing one for the same budget and month."""
+        month = change.effective_from
+        day = datetime.date(month.year, month.month, 1)
+        cents = None if change.amount is None else to_cents(change.amount)
+        self._rows(_SAVE_BUDGET, change.category, day, cents)
+
+    # CategoryRepository
+
+    def list_custom_categories(self) -> list[str]:
+        """Return the custom category names, in the order they were added."""
+        return [name for (name,) in self._rows(_SELECT_CATEGORIES)]
+
+    def add_custom_category(self, name: str) -> None:
+        """Store a custom category name, or say that it exists.
+
+        The service has looked already. This catches another request that added
+        the same name in the meantime, with the service's own words.
+        """
+        if not self._rows(_ADD_CATEGORY, name):
+            raise ValidationError(f"The category {name!r} already exists.")
+
+    # SettingsRepository
+
+    def get_setting(self, key: str) -> str | None:
+        """Return a stored setting, or None if it has never been set."""
+        rows = self._rows(_SELECT_SETTING, key)
+        return rows[0][0] if rows else None
+
+    def save_setting(self, key: str, value: str) -> None:
+        """Store a setting, replacing any earlier value."""
+        self._rows(_SAVE_SETTING, key, value)
+
+    @staticmethod
+    def _to_budget_change(
+        category: str | None, day: datetime.date, cents: int | None
+    ) -> BudgetChange:
+        try:
+            amount = None if cents is None else from_cents(cents)
+            return BudgetChange(category, Month.of(day), amount)
+        except ValidationError:
+            raise StorageError(NOT_SAVED) from None

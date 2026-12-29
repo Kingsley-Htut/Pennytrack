@@ -75,6 +75,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_postgres.py` | A real Postgres 18: how the tests find it, and what it does unlike SQLite (`tests/postgres.py`, `tests/conftest.py`) |
 | | `tests/test_migrations_postgres.py` | The Postgres migrations forward, back and forward again with made-up data (`tests/made_up.py`), two operators at once, the operator's command, and the bad rows the tables refuse |
 | | `tests/test_hosted_database.py` | The website looks at its database's version: too old, newer, asleep and awake again, and never shows its address |
+| | `tests/test_postgres_storage.py` | Budgets, categories and settings in Postgres: separate accounts, and the same change from many places at once |
+| | `tests/test_editions_agree.py` | The same requests to the Mac edition on SQLite and the hosted edition on Postgres: every API answer and the words on every shared page are the same |
 | | `tests/test_postgres_expenses.py` | Expenses in Postgres: the same as SQLite to the cent, separate accounts, requests that overlap, reused numbers and forms sent twice |
 | | `tests/test_hosted_expenses.py` | The hosted expense pages and API with two members: outdated pages, double clicks, another member's expense, and requests that succeed or change nothing |
 | | `tests/test_ci_files.py` | Every job on GitHub is required before a merge, nobody can go around the rules, helper actions are named by their exact code, and GitHub and `compose.yaml` use the same Postgres |
@@ -89,7 +91,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_package_release.py` | The release download script (ADR 0032), run against a copy of the project with a stand-in app and stand-ins for codesign, ditto, lipo, otool and the other Mac tools: a release zip and its checksum file, a test package without a tag, every reason to stop with nothing written (dirty project, wrong or missing build, no annotated tag, signature, identifier, version, Intel-only or outside libraries, links outside the app, this Mac's paths, pip's scripts, missing or wrong notices), a zip that does not unpack to the same app, and running again. Also that it never touches the data, the log, preferences or the installed app and repeats no version. The runs need zsh and are skipped where it is not installed |
 | | `tests/test_public_files.py` | The public files say what is true: the MIT `LICENSE`, the README and user guide starting with the download, the four first-open pictures in order, macOS's first-open messages quoted the same way in the user guide and the download checklist, the checksum and removal instructions, CONTRIBUTING, SECURITY's private reporting, the issue forms and the changelog (ADR 0030 to ADR 0032) |
 | | `tests/test_third_party_notices.py` | `src/pennytrack/THIRD-PARTY-NOTICES.md` lists exactly the packages and versions Briefcase puts in the app, in order, each with its licence and its text, plus Python and Briefcase, and is the file the release script checks |
-| Storage | `tests/test_repository_contract.py` | The behaviour every repository must share, run against the in-memory fake, JSON, SQLite and Postgres |
+| Storage | `tests/test_storage_contract.py` | What every storage must do with budgets, categories and settings, run against SQLite and Postgres |
+| | `tests/test_repository_contract.py` | The behaviour every repository must share, run against the in-memory fake, JSON, SQLite and Postgres |
 | | `tests/test_sqlite_repository.py` | The SQLite expense repository |
 | | `tests/test_migrations.py` | The versioned schema, the migration runner and the backup before an upgrade |
 | | `tests/test_budget_storage.py` | Storing budgets and custom categories in SQLite |

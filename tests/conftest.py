@@ -18,6 +18,7 @@ from postgres import (
 )
 
 from pennytrack_hosted.postgres_repository import PostgresExpenses
+from pennytrack_hosted.postgres_storage import PostgresStorage
 
 
 @pytest.fixture(scope="session")
@@ -74,3 +75,11 @@ def postgres_expenses(hosted_database: str) -> Iterator[PostgresExpenses]:
     account = add_account(hosted_database)
     with psycopg.connect(hosted_database) as connection:
         yield PostgresExpenses(connection, account, for_change=True)
+
+
+@pytest.fixture
+def postgres_storage(hosted_database: str) -> Iterator[PostgresStorage]:
+    """Everything of a new account, inside one open transaction."""
+    account = add_account(hosted_database)
+    with psycopg.connect(hosted_database) as connection:
+        yield PostgresStorage(connection, account, for_change=True)
