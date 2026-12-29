@@ -359,6 +359,8 @@ and the [manual UI checklist](docs/manual-ui-checklist.md). See
 - [Known limitations](docs/known_limitations.md)
 - Requirements: [3.1](docs/requirements-v3.1.md), [3.0](docs/requirements-v3.md),
   [2.0](docs/requirements-v2.md) and [1.0](docs/requirements.md)
+- Being built, not released: the [4.0 requirements](docs/requirements-v4.md) and
+  the [security threats](docs/security-threats.md) for a hosted edition
 - [Architecture](docs/architecture.md) and the
   [architecture decision records](docs/decisions/README.md) (0001 to 0032)
 - [UI design](docs/ui-design.md)
