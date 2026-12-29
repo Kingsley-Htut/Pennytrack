@@ -1,11 +1,20 @@
 {% extends "base.html" %}
-{% from "components.html" import error_summary, field %}
+{% from "components.html" import banner, error_summary, field %}
 {% block title %}{% if error_list %}Error: {% endif %}{{ heading }}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
 {{ error_summary(error_list) }}
+{%- if notice %}
+{{ banner("error", notice) }}
+{%- endif %}
 <form class="form" method="post" action="{{ action }}" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {%- if stamp %}
+  <input type="hidden" name="stamp" value="{{ stamp }}">
+  {%- endif %}
+  {%- if form_code %}
+  <input type="hidden" name="form_code" value="{{ form_code }}">
+  {%- endif %}
   {% call(described_by) field("date", "Date", errors.get("date")) %}
   <input class="input" type="date" id="date" name="date" value="{{ values.date }}" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if errors.get("date") %} aria-invalid="true"{% endif %}>
   {% endcall %}

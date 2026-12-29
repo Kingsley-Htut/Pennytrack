@@ -1090,3 +1090,22 @@ Decided in Step 17: the backups pages' addresses, `/backups` and
 
 Checked in Step 19: how macOS 26 shows the icon in the Dock (13.9). Nothing
 in this section is still open.
+
+## 14. The hosted edition's screens
+
+**Being built for 4.0, not released.** The hosted edition uses the same pages,
+components and tokens. This section lists the screens that only it has. They are
+in the shared templates, and the Mac edition never shows them.
+
+### 14.1 An outdated edit
+
+Shown when an expense changed after its edit page was opened (ADR 0039). A banner
+says that nothing was saved. A table shows "Saved now" next to "What you typed",
+and the words "(different)" mark each difference, so colour is never the only
+signal. "Save what I typed" is the primary button, and "Keep the saved version" is
+a link back to the list.
+
+- **Deleted in the meantime:** the form keeps what was typed and offers "Add it as
+  a new expense".
+- **Changed before a delete:** the confirmation page shows the expense as it is
+  now, says that it was not deleted and asks again.

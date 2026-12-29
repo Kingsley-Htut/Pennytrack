@@ -28,6 +28,7 @@ desktop = [
 # Mac app. The tests need it, so requirements-dev.txt installs it too.
 hosted = [
     "psycopg[binary]==3.3.11",  # connects Python to Postgres
+    "psycopg-pool==3.3.4",  # keeps a few connections ready
 ]
 # For the operator and the tests, never in the website's image (ADR 0037).
 operator = [

@@ -51,11 +51,18 @@ test_server.__test__ = False  # type: ignore[attr-defined]
 
 
 @contextmanager
-def temporary_database(server: str) -> Iterator[str]:
-    """Make an empty database, return its address and remove it afterwards."""
+def temporary_database(server: str, copy_of: str = "template1") -> Iterator[str]:
+    """Make a database, return its address and remove it afterwards.
+
+    It is empty, or a copy of the database named ``copy_of``.
+    """
     name = f"pennytrack_test_{secrets.token_hex(8)}"
     with psycopg.connect(server, autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        admin.execute(
+            sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
+                sql.Identifier(name), sql.Identifier(copy_of)
+            )
+        )
         try:
             yield urlsplit(server)._replace(path=f"/{name}").geturl()
         finally:

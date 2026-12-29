@@ -1,7 +1,8 @@
 """What the shared pages need to know about the hosted edition (ADR 0033)."""
 
+import uuid
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from flask.typing import ResponseReturnValue
 
@@ -10,6 +11,17 @@ from pennytrack.import_service import ImportResult
 from pennytrack.models import Expense
 from pennytrack.web.downloads import csv_download
 from pennytrack.web.edition import PageWarning, Storage
+
+
+@runtime_checkable
+class CarefulStorage(Protocol):
+    """What the hosted edition's storage can do beyond ``Storage``."""
+
+    def stamp(self, expense_id: str) -> str:
+        """Return a text that changes with every change of the expense."""
+
+    def use_form_code(self, code: uuid.UUID) -> None:
+        """Let ``add()`` recognise a form that was sent twice."""
 
 
 class HostedEdition:
@@ -90,3 +102,25 @@ class HostedEdition:
             return ImportResult((), None)
         added = apply_import(storage, plan, include_duplicates=include_duplicates)
         return ImportResult(tuple(added), None)
+
+    def checks_versions(self) -> bool:
+        """True: a script may send the version that it last saw."""
+        return True
+
+    def new_form_code(self) -> str | None:
+        """Return a random code, so a double click adds one expense."""
+        return str(uuid.uuid4())
+
+    def use_form_code(self, storage: Storage, code: str) -> None:
+        """Pass the form's code on. Anything that is not a code is ignored."""
+        if isinstance(storage, CarefulStorage):
+            try:
+                storage.use_form_code(uuid.UUID(code))
+            except ValueError:
+                return
+
+    def expense_stamp(self, storage: Storage, expense_id: str) -> str | None:
+        """Return the stamp, so that an outdated page is noticed."""
+        if isinstance(storage, CarefulStorage):
+            return storage.stamp(expense_id)
+        return None

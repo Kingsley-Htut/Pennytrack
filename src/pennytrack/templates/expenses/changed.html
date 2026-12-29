@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, scroll_table %}
+{% block title %}Choose a version of {{ expense.id }}{% endblock %}
+{% block content %}
+<h1>Edit {{ expense.id }}</h1>
+{{ banner("error", "This expense was changed after you opened it, so your changes were not saved. Choose which version to keep.") }}
+{% call scroll_table("The two versions") %}
+<table class="table">
+  <caption>What is saved now and what you typed</caption>
+  <thead>
+    <tr>
+      <th scope="col">Field</th>
+      <th scope="col">Saved now</th>
+      <th scope="col">What you typed</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in fields %}
+    <tr>
+      <th scope="row">{{ item.label }}</th>
+      <td>{{ item.saved }}</td>
+      <td>{{ item.typed or "(empty)" }}{% if item.different %} <strong>(different)</strong>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+<form class="form" method="post" action="{{ url_for('pages.edit_expense', expense_id=expense.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="stamp" value="{{ stamp }}">
+  {% for item in fields %}
+  <input type="hidden" name="{{ item.name }}" value="{{ item.typed }}">
+  {% endfor %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Save what I typed</button>
+    <a class="button button-secondary" href="{{ url_for('pages.expenses') }}">Keep the saved version</a>
+  </div>
+</form>
+{% endblock %}

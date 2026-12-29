@@ -12,7 +12,9 @@ from flask_wtf.csrf import generate_csrf
 
 from pennytrack import __version__
 from pennytrack.csv_import import MAX_IMPORT_BYTES, decode_import_bytes, plan_import
+from pennytrack.models import Expense
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
+from pennytrack.repository import ExpenseChangedError
 from pennytrack.validation import ValidationError
 from pennytrack.web.context import (
     budget_service,
@@ -59,6 +61,22 @@ def created(body: dict[str, Any], location: str | None = None) -> Response:
     return response
 
 
+def expense_json(expense: Expense) -> dict[str, str]:
+    """Return an expense as JSON, with its version where the edition has one."""
+    stamp = edition().expense_stamp(repository(), expense.id)
+    version = {} if stamp is None else {"version": stamp}
+    return {**expense_to_json(expense), **version}
+
+
+def refuse_outdated(expense_id: str, version: object) -> None:
+    """Refuse a change that was made for another version of the expense."""
+    if version is None:
+        return
+    expense = expense_service().get_expense(expense_id)
+    if version != edition().expense_stamp(repository(), expense.id):
+        raise ExpenseChangedError(expense.id)
+
+
 def read_upload(*form_fields: str) -> str:
     """Return the uploaded CSV file as text, refusing unknown form fields."""
     allowed = {"file", "csrf_token", *form_fields}
@@ -98,7 +116,7 @@ def list_expenses() -> ResponseReturnValue:
     query = parse_list_query(request.args)
     page = paginate(expense_service().find_expenses(**query.filters), query.page)
     return jsonify(
-        expenses=[expense_to_json(expense) for expense in page.items],
+        expenses=[expense_json(expense) for expense in page.items],
         page=page.number,
         per_page=page.per_page,
         total=page.total,
@@ -112,26 +130,31 @@ def add_expense() -> ResponseReturnValue:
     fields = parse_expense_fields(json_body(), partial=False)
     expense = expense_service().add_expense(**fields)
     location = url_for("api.get_expense", expense_id=expense.id)
-    return created(expense_to_json(expense), location)
+    return created(expense_json(expense), location)
 
 
 @api.get("/expenses/<expense_id>")
 def get_expense(expense_id: str) -> ResponseReturnValue:
     """Return one expense."""
-    return jsonify(expense_to_json(expense_service().get_expense(expense_id)))
+    return jsonify(expense_json(expense_service().get_expense(expense_id)))
 
 
 @api.patch("/expenses/<expense_id>")
 def update_expense(expense_id: str) -> ResponseReturnValue:
     """Change only the fields given in the body."""
-    fields = parse_expense_fields(json_body(), partial=True)
+    body = json_body()
+    if edition().checks_versions():
+        refuse_outdated(expense_id, body.pop("version", None))
+    fields = parse_expense_fields(body, partial=True)
     expense = expense_service().update_expense(expense_id, **fields)
-    return jsonify(expense_to_json(expense))
+    return jsonify(expense_json(expense))
 
 
 @api.delete("/expenses/<expense_id>")
 def delete_expense(expense_id: str) -> ResponseReturnValue:
     """Delete an expense and return what was deleted."""
+    if edition().checks_versions():
+        refuse_outdated(expense_id, request.args.get("version"))
     return jsonify(expense_to_json(expense_service().delete_expense(expense_id)))
 
 

@@ -359,9 +359,10 @@ describes this for users.
   (`[tool.briefcase]`, see [The built app](#the-built-app)).
   `requirements-desktop.txt` installs both on top of `requirements-dev.txt`,
   with exact versions. CI does not install it (ADR 0027).
-- Hosted edition (4.0, being built): psycopg, which connects to Postgres (ADR
-  0034), as the `hosted` extra with an exact version. The tests use it, so
-  `requirements-dev.txt` installs it. The Mac app never contains it.
+- Hosted edition (4.0, being built): psycopg, which connects to Postgres, and
+  psycopg-pool, which keeps a few connections ready (ADR 0034), as the `hosted`
+  extra with exact versions. The tests use it, so
+  `requirements-dev.txt` installs them. The Mac app never contains them.
 - Operator (4.0, being built): Alembic, which runs the Postgres migrations (ADR
   0037), as the `operator` extra. The tests use it. Neither the Mac app nor the
   website's image contains it.
@@ -693,11 +694,15 @@ every page is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 | `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
 | `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). |
+| `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
+| `request_database.py` | `RequestDatabase`: one transaction for each request, saved only after a success, and a few connections kept ready (ADR 0034). |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 
 Its tables are made by `migrations/`, which the operator runs with
-`scripts/migrate_database.py`. The pages do not use them yet.
+`scripts/migrate_database.py`. The expense pages can use them, but the website
+itself is connected to them only when budgets, categories and settings are
+stored there too.
 
 `Dockerfile` packs the website into one `linux/amd64` image that runs as an ordinary
 user (ADR 0038). `requirements-hosted.txt` names every package in it with a

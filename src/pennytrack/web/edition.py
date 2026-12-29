@@ -99,6 +99,21 @@ class Edition(Protocol):
     ) -> ImportResult:
         """Save a planned import: every row or none."""
 
+    def checks_versions(self) -> bool:
+        """True when the JSON API accepts the version of an expense."""
+
+    def new_form_code(self) -> str | None:
+        """Return a one-time code for a form that adds something, or None."""
+
+    def use_form_code(self, storage: Storage, code: str) -> None:
+        """Let ``storage`` recognise a form that was sent twice."""
+
+    def expense_stamp(self, storage: Storage, expense_id: str) -> str | None:
+        """Return a text that changes with every change of an expense.
+
+        None means that this edition does not look for outdated pages.
+        """
+
 
 def edition() -> Edition:
     """Return the edition of the app that is handling this request."""

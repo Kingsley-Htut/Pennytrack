@@ -20,7 +20,11 @@ from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException, InternalServerError
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES, CsvImportError
-from pennytrack.repository import ExpenseNotFoundError, StorageError
+from pennytrack.repository import (
+    ExpenseChangedError,
+    ExpenseNotFoundError,
+    StorageError,
+)
 from pennytrack.validation import ValidationError
 from pennytrack.web.edition import edition
 
@@ -97,6 +101,10 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(ExpenseNotFoundError)
     def expense_not_found(error: ExpenseNotFoundError) -> ResponseReturnValue:
         return error_response(404, "Expense not found", str(error))
+
+    @app.errorhandler(ExpenseChangedError)
+    def expense_changed(error: ExpenseChangedError) -> ResponseReturnValue:
+        return error_response(409, "Expense changed", str(error))
 
     @app.errorhandler(StorageError)
     def storage_problem(error: StorageError) -> ResponseReturnValue:
