@@ -1,0 +1,11 @@
+# Leave out everything, then name what the image needs. A new file therefore
+# stays out until someone adds it here on purpose.
+*
+!LICENSE
+!requirements-hosted.txt
+!src/pennytrack
+!src/pennytrack_hosted
+# The Mac app's window is no use online.
+src/pennytrack/desktop
+**/__pycache__
+**/.DS_Store

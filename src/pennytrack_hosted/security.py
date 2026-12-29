@@ -14,9 +14,11 @@ from flask.typing import ResponseReturnValue
 
 from pennytrack.web.errors import error_response
 
+# Says only that the website is running (app.py).
+LIVE_ENDPOINT = "live"
 # The only addresses that work without signing in: the style sheets, the
-# script and the icons.
-PUBLIC_ENDPOINTS = frozenset({"static", "favicon"})
+# script, the icons and the sign of life.
+PUBLIC_ENDPOINTS = frozenset({"static", "favicon", LIVE_ENDPOINT})
 
 # On top of the headers that both editions send (pennytrack.web.security).
 HOSTED_HEADERS = {
@@ -57,10 +59,16 @@ def register_hosted_headers(app: Flask) -> None:
 
 
 def register_host_check(app: Flask, address: str) -> None:
-    """Refuse every request that was not sent to ``address``."""
+    """Refuse every request that was not sent to ``address``.
+
+    The sign of life is the one exception: a host may ask for it by a number
+    or a name of its own, and it says nothing about anyone.
+    """
 
     @app.before_request
     def refuse_other_addresses() -> ResponseReturnValue | None:
+        if request.endpoint == LIVE_ENDPOINT:
+            return None
         if request.headers.get("Host", "").lower() == address:
             return None
         return error_response(400, "Wrong address", WRONG_ADDRESS_MESSAGE)

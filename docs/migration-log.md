@@ -25,6 +25,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M5 | 5 | Every form would fail on the website. Over HTTPS, the form protection needs the browser to say which page sent the form, but PennyTrack's pages told browsers never to say so. On a Mac the pages use plain HTTP, where this is not checked. | No, the tests used HTTP | Reading the library's rules, then a new test over HTTPS | The hosted edition sends `Referrer-Policy: same-origin`. |
 | M6 | 5 | Text that is only true on a Mac would be shown online: the footer of every page, three messages and the Settings page. | No | Reading the pages | Each edition supplies its own text. A test reads every hosted page. |
 | M7 | 5 | The JSON API would show the server's file paths in its settings and import replies. | No, the tests expected them | Reading the code | Only the local edition adds them. |
+| M8 | 6 | The website ignored the host's request to stop and was killed after 10 seconds, which cuts off anyone whose change is being saved. The first program in a container does not stop on that signal unless it says so. | No, on a Mac Ctrl+C stops it | A trial in a container | The signal is treated as Ctrl+C, so the Mac edition's careful stop is reused. |
+| M9 | 6 | The server would drop the header that says a visitor used HTTPS, so the website would think every visitor used plain HTTP and skip a form check. | No, not even the tests of step 5, which do not use the real server | Reading the server's rules | The header is let through, and only the app decides to believe it. A test uses the real server. |
 
 ## What the existing tests protected
 
@@ -33,11 +35,12 @@ says honestly whether an existing test caught it. The write-up at the end of
   extra check, 168 pages and API replies were compared before and after, in
   browser mode and in three states of the Mac app. They were identical, apart
   from random form tokens and file times.
+- **Step 6:** no file of the Mac edition was changed. Two tests written for the
+  hosted edition in step 5 were updated on purpose, because the website now has
+  one more public address, `/health/live`, that says only that it is running.
 
 ## To check on the real host
 
-- Which address Render's own health check sends, because the website refuses
-  every address except its own (issue #124).
 - That Neon allows the database roles in ADR 0035.
 - Safari's sign-in, because Safari may not accept secure cookies on
   `localhost`.

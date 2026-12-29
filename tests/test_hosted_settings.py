@@ -5,8 +5,10 @@ import pytest
 from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
+    PORT,
     SECRET_KEY,
     SettingsError,
+    read_port,
     read_settings,
 )
 
@@ -68,3 +70,16 @@ def test_secrets_stay_out_of_the_settings_text() -> None:
     assert "pennytrack.example" in text
     assert GOOD[SECRET_KEY] not in text
     assert "made-up-password" not in text
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"), [(None, 8000), ("", 8000), ("1", 1), (" 65535 ", 65535)]
+)
+def test_the_host_chooses_the_port(given: str | None, expected: int) -> None:
+    assert read_port({} if given is None else {PORT: given}) == expected
+
+
+@pytest.mark.parametrize("value", ["0", "65536", "-1", "80.5", "http", "\u0661"])
+def test_a_wrong_port_is_refused(value: str) -> None:
+    with pytest.raises(SettingsError, match="PORT must be a number"):
+        read_port({PORT: value})

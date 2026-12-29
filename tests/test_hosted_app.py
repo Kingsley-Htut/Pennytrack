@@ -16,8 +16,12 @@ from flask.testing import FlaskClient
 
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
-from pennytrack_hosted.app import create_hosted_app
-from pennytrack_hosted.security import PUBLIC_ENDPOINTS, SIGN_IN_MESSAGE
+from pennytrack_hosted.app import LIVE_PATH, create_hosted_app
+from pennytrack_hosted.security import (
+    LIVE_ENDPOINT,
+    PUBLIC_ENDPOINTS,
+    SIGN_IN_MESSAGE,
+)
 from pennytrack_hosted.settings import HostedSettings
 
 ADDRESS = "pennytrack.example"
@@ -98,8 +102,8 @@ def test_every_page_is_closed_unless_it_is_public(tmp_path: Path) -> None:
     assert not (tmp_path / "test.db").exists()
 
 
-def test_only_style_and_icon_files_are_public() -> None:
-    assert PUBLIC_ENDPOINTS == {"static", "favicon"}
+def test_only_style_files_icons_and_the_sign_of_life_are_public() -> None:
+    assert PUBLIC_ENDPOINTS == {"static", "favicon", "live"}
 
 
 def test_nobody_is_signed_in_unless_a_caller_says_so() -> None:
@@ -166,6 +170,14 @@ def test_a_forwarded_host_is_not_believed(tmp_path: Path) -> None:
     assert client.get("/", base_url=BASE, headers=headers).status_code == 400
 
 
+def test_the_sign_of_life_needs_no_storage_sign_in_or_name() -> None:
+    client = create_hosted_app(SETTINGS).test_client()
+    for host in (ADDRESS, "127.0.0.1:8000", "a-name-of-the-host-s-own"):
+        reply = client.get(LIVE_PATH, headers={"Host": host})
+        assert reply.status_code == 200
+        assert reply.get_json() == {"status": "ok"}
+
+
 # Nothing from a Mac
 
 
@@ -175,7 +187,7 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     }
     hosted = {rule.endpoint for rule in build(tmp_path).url_map.iter_rules()}
     missing = local - hosted
-    assert hosted < local
+    assert hosted - local == {LIVE_ENDPOINT}
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY
     assert not {endpoint for endpoint in hosted if endpoint.split(".")[0] in MAC_ONLY}
 
