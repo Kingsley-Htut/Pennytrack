@@ -55,6 +55,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M35 | 19 | Chrome calls some places by older names, such as Asia/Calcutta, and the image's list of time zones does not have those. People there could not have used PennyTrack. A Mac has the whole list, so it worked there. | No | Comparing the names of a browser engine with the image | Names and rules come from the pinned `tzdata` package, and a test turns the computer's own list off. |
 | M36 | 19 | A page asks for "today" several times. At midnight it could have mixed two days, or two months. | No, the tests stop the clock | Working through midnight | A request asks the clock once. A test moves it while a page is made. |
 | M37 | 19 | The header now asks who is signed in, on error pages as well. With the database asleep, the page that explains a problem would have failed itself. | No | Working through a sleeping database | Such a page is shown without the account menu. |
+| M38 | 20 | The first break-in tests looked for another member's words in each answer. They would have missed a total or a count that includes other people, and a change that hits another member's expense with the same number. The website had none of these mistakes. | No, on one Mac there is nobody else | Taking 21 protections out of the code, one at a time: 7 were not noticed | Every answer is now compared with the same one without the other member's data. All 21 are noticed. |
 
 ## What the existing tests protected
 
@@ -99,6 +100,11 @@ says honestly whether an existing test caught it. The write-up at the end of
   test that every shared page says the same in both editions now leaves out the
   account menu, and compares only the frame of Settings, which each edition has for
   itself.
+- **Step 20:** only tests and documents were changed. One member attacked another
+  through all 52 ways to use the website, and none worked, also with either of the
+  two layers broken. With both broken, one worked at every address that shows or
+  changes data.
+  Import previews still have one layer only, the code. Step 21 adds the second.
 
 ## To check on the real host
 

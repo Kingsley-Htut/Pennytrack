@@ -128,6 +128,13 @@ To add a migration, copy the newest file and give it the next number. List in
 `REQUIRED_VERSION` in `pennytrack_hosted/database.py` when the website needs it.
 The tests run it forward, back and forward with about 2,000 made-up expenses.
 
+## Add a page
+
+A new page or API address is closed to visitors until it is on the short public list
+in `pennytrack_hosted/security.py`. It also needs an attack in
+`tests/test_break_in.py`, or the tests fail
+([how the break-in tests work](testing.md#break-in-tests)).
+
 ## Invite and block people
 
 ```bash
