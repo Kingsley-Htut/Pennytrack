@@ -11,6 +11,19 @@ throwaway Postgres.
 
 - macOS with Docker Desktop open. Docker Desktop is free for personal use.
 - Port 8000 free.
+- A Google project for tests, with a sign-in client of the type "Web application".
+  Its only return address is `http://localhost:8000/sign-in/callback`. It needs no
+  billing account.
+- That client's ID and secret in the Mac's Keychain. The first command shows what
+  is typed, which is fine for an ID. The second one asks without showing it:
+
+```bash
+security add-generic-password -U -a "$USER" -s pennytrack-google-test-client-id -w "123-example.apps.googleusercontent.com"
+security add-generic-password -U -a "$USER" -s pennytrack-google-test-secret -w
+```
+
+Without a Keychain, set `PENNYTRACK_GOOGLE_CLIENT_ID` and
+`PENNYTRACK_GOOGLE_CLIENT_SECRET` in the environment instead.
 
 ## Start and stop
 
@@ -20,16 +33,25 @@ In the project's folder:
 zsh scripts/hosted_start.zsh
 ```
 
-Then open <http://localhost:8000> in Chrome. Nobody can sign in yet, so it says
-"Sign-in needed". The website's cookies need HTTPS. Chrome makes an exception
+Then invite your own Google address, and open <http://localhost:8000> in Chrome:
+
+```bash
+zsh scripts/hosted_invite.zsh add
+```
+
+`list` shows the invitations, and `remove` takes one back. No email is sent.
+Signing in ends at "Your account is ready", because the pages with expenses are
+still closed. The website's cookies need HTTPS. Chrome makes an exception
 for `localhost`, but other browsers may not.
 
 ```bash
 zsh scripts/hosted_stop.zsh
 ```
 
-- **Secrets** are random, made at each start, never shown and never saved.
-- **The database** is kept in memory, so stopping erases it. A separate container
+- **Secrets** are random, made at each start, never shown and never saved. Only the
+  two values from Google are read from the Keychain.
+- **The database** is kept in memory, so stopping erases it, with its accounts and
+  invitations. A separate container
   creates its tables at each start. Nothing outside the containers can reach it,
   and it cannot reach the internet.
 - **The website** can be opened only from your own computer.
@@ -44,7 +66,7 @@ To see what it writes, run `docker compose logs web`.
 
 It looks inside the image for secrets, data, tests and Git history. Then it runs
 the image with a tenth of a processor and 512 MB of memory, and checks that it
-starts, keeps its pages closed, cannot change its own code and stops cleanly.
+starts, keeps the members' pages closed, cannot change its own code and stops cleanly.
 
 ## Settings
 
@@ -55,6 +77,8 @@ The website reads these from its environment and refuses to start without them.
 | `PENNYTRACK_ADDRESS` | The one address it answers, such as `localhost:8000` |
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
 | `PENNYTRACK_DATABASE_URL` | Where Postgres is, with the restricted login `pennytrack_app`. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
+| `PENNYTRACK_GOOGLE_CLIENT_ID` | The public name of the website's sign-in client at Google |
+| `PENNYTRACK_GOOGLE_CLIENT_SECRET` | The secret that proves to Google that a request comes from this website |
 | `PORT` | The port to listen on, 8000 if the host names none |
 
 The website also looks at the database's version when it starts:
@@ -102,6 +126,21 @@ To add a migration, copy the newest file and give it the next number. List in
 `DELETED_BY_GOING_BACK` the tables that its backward part removes, and raise
 `REQUIRED_VERSION` in `pennytrack_hosted/database.py` when the website needs it.
 The tests run it forward, back and forward with about 2,000 made-up expenses.
+
+## Invite people
+
+```bash
+.venv/bin/python scripts/invitations.py add
+.venv/bin/python scripts/invitations.py list
+.venv/bin/python scripts/invitations.py remove
+```
+
+- This is for a database elsewhere. For the website on your computer, use
+  `scripts/hosted_invite.zsh`, which calls it.
+- It asks for the database's address without showing it, and needs the operator's
+  login. The website itself cannot invite anybody.
+- An invitation works once, within 14 days, for one Google address. Inviting the
+  same address again gives it 14 new days.
 
 ## Change the image
 

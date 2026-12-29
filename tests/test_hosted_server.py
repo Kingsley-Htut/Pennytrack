@@ -18,6 +18,7 @@ from contextlib import contextmanager
 
 import pytest
 from flask import Flask, request
+from made_up_google import CLIENT_ID, CLIENT_SECRET, GOOGLE_ENVIRONMENT
 
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.__main__ import main, open_hosted_server, stop_like_ctrl_c
@@ -58,7 +59,7 @@ def running(app: Flask) -> Iterator[int]:
 
 def open_app() -> Flask:
     """The website for someone who is signed in, with two extra pages."""
-    settings = HostedSettings(HOST, SECRET, DATABASE)
+    settings = HostedSettings(HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET)
     app = create_hosted_app(settings, signed_in=lambda: True)
     app.add_url_rule("/test/scheme", "scheme", lambda: request.scheme)
     return app
@@ -122,6 +123,7 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
         SECRET_KEY: SECRET,
         DATABASE_URL: DATABASE,
         PORT: str(port),
+        **GOOGLE_ENVIRONMENT,
     }
     with subprocess.Popen(
         [sys.executable, "-m", "pennytrack_hosted"],
@@ -140,7 +142,7 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
                     assert time.monotonic() < deadline, "The website did not start."
                     time.sleep(0.1)
             with pytest.raises(urllib.error.HTTPError, match="401"):
-                fetch(port, "/")
+                fetch(port, "/expenses")
             check = [sys.executable, "-m", "pennytrack_hosted.healthcheck"]
             environment = {**os.environ, PORT: str(port), "no_proxy": "127.0.0.1"}
             assert subprocess.run(check, env=environment, check=False).returncode == 0
@@ -168,6 +170,7 @@ def start_and_stop(database: str) -> tuple[int, str, list[int]]:
         SECRET_KEY: SECRET,
         DATABASE_URL: database,
         PORT: str(port),
+        **GOOGLE_ENVIRONMENT,
     }
     answers: list[int] = []
     with subprocess.Popen(
@@ -186,7 +189,7 @@ def start_and_stop(database: str) -> tuple[int, str, list[int]]:
                 except OSError:
                     time.sleep(0.1)
                     continue
-                for path in ("/", "/budgets", "/categories", "/api/settings"):
+                for path in ("/expenses", "/budgets", "/categories", "/api/settings"):
                     with pytest.raises(urllib.error.HTTPError) as refused:
                         fetch(port, path)
                     answers.append(refused.value.code)

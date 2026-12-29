@@ -15,6 +15,7 @@ from flask import Flask
 from waitress.server import BaseWSGIServer, create_server
 
 from pennytrack.web.server import LocalServer
+from pennytrack_hosted.accounts import PostgresAccounts
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.database import (
     DatabaseLoginError,
@@ -50,7 +51,7 @@ def stop_like_ctrl_c(signum: int, frame: FrameType | None) -> None:
 
 
 def no_account() -> uuid.UUID:
-    """Stand in for sign-in, which a later step of 4.0 adds.
+    """Stand in for sessions, which a later step of 4.0 adds.
 
     No page can ask for it: every page that uses the database is closed.
     """
@@ -75,7 +76,11 @@ def main(environment: Mapping[str, str] = os.environ) -> int:
         # A sleeping database is normal on a free plan, so this is no reason
         # not to start. The check runs again before the first use.
         print(f"{error} PennyTrack starts without it for now.", flush=True)
-    app = create_hosted_app(settings, open_storage=database.open_storage)
+    app = create_hosted_app(
+        settings,
+        open_storage=database.open_storage,
+        accounts=PostgresAccounts(database),
+    )
     database.register(app)
     server = LocalServer(open_hosted_server(app, port))
     signal.signal(signal.SIGTERM, stop_like_ctrl_c)

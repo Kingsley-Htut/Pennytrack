@@ -14,7 +14,7 @@ from types import ModuleType
 
 import psycopg
 import pytest
-from made_up import add_accounts
+from made_up import add_accounts, add_sign_in_rows
 from psycopg import conninfo, sql
 
 from pennytrack_hosted.database import REQUIRED_VERSION
@@ -350,10 +350,13 @@ def test_deleting_an_account_deletes_only_its_rows(postgres_database: str) -> No
     TOOL.forward(postgres_database)
     with psycopg.connect(postgres_database) as connection:
         accounts = add_accounts(connection, (20, 30))
+        add_sign_in_rows(connection, accounts)
         query = "DELETE FROM pennytrack.accounts WHERE id = %s"
         connection.execute(query, [accounts[0]])
     rows = read_rows(postgres_database)
     assert len(rows["expenses"]) == 30
+    # An invitation belongs to nobody yet.
+    assert len(rows.pop("invitations")) == 1
     for table, found in rows.items():
         key = "id" if table == "accounts" else "account_id"
         assert {row[key] for row in found} == {str(accounts[1])}, table

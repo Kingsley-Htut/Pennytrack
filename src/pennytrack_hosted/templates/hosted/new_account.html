@@ -1,0 +1,34 @@
+{% extends "hosted/card.html" %}
+{% block title %}You are invited{% endblock %}
+{% block card %}
+<h1>You are invited</h1>
+<p>Read this first. Nothing is set up until you choose Create account.</p>
+<dl class="facts">
+  <div>
+    <dt>What is stored</dt>
+    <dd>Your expenses, budgets, categories and settings, plus your email address and Google account ID</dd>
+  </div>
+  <div>
+    <dt>Who can read it</dt>
+    <dd>You, and the person who runs PennyTrack. Never other members.</dd>
+  </div>
+  <div>
+    <dt>Where</dt>
+    <dd>Singapore, on servers run by Render and Neon</dd>
+  </div>
+  <div>
+    <dt>For how long</dt>
+    <dd>Until you delete it. Backups are erased within 30 days, and sign-in records after 90 days.</dd>
+  </div>
+  <div>
+    <dt>This is a beta</dt>
+    <dd>It can pause, or lose recent changes. Export a copy of anything you want to keep.</dd>
+  </div>
+</dl>
+<form method="post" action="{{ url_for('sign_in.create_account') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="button button-primary wide-button" type="submit" aria-describedby="account-address">Create account</button>
+</form>
+<p class="card-note" id="account-address">for <span class="address">{{ email }}</span></p>
+<p class="card-after"><a href="{{ url_for('pages.dashboard') }}">Cancel</a></p>
+{% endblock %}

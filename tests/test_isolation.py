@@ -15,7 +15,7 @@ import psycopg
 import pytest
 from conftest import BACKUP_PASSWORD, add_account
 from flask import abort
-from made_up import add_accounts
+from made_up import add_accounts, add_sign_in_rows
 from postgres import as_operator, signed_in_as
 from psycopg import sql
 from test_hosted_expenses import EXPENSE, Member, build
@@ -25,6 +25,10 @@ from pennytrack.web.context import repository
 from pennytrack_hosted.request_database import use_account
 
 NOT_PRIVATE = {"schema_version"}
+# The website has no right to these at all (test_sign_in_database.py).
+NO_ACCESS = {"invitations"}
+# One row for each account, so nothing can be added or moved.
+ONE_ROW = {"accounts", "google_identities"}
 
 
 def expense(number: int) -> dict[str, object]:
@@ -37,6 +41,10 @@ def budget(number: int) -> dict[str, object]:
     return {"category": "Food", "effective_from": day, "amount_cents": 100}
 
 
+def identity(number: int) -> dict[str, object]:
+    return {"google_id": f"10{number}", "email": f"member-{number}@example.com"}
+
+
 # For every table: how to make its row number n, and a harmless change.
 # A new table needs a line here, or the first test fails.
 TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
@@ -45,6 +53,7 @@ TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
     "categories": (lambda n: {"name": f"Made-up {n}"}, "name", "Changed"),
     "budget_changes": (budget, "amount_cents", 999),
     "settings": (lambda n: {"key": f"made-up {n}", "value": "x"}, "value", "Changed"),
+    "google_identities": (identity, "email", "changed@example.com"),
 }
 
 
@@ -88,7 +97,7 @@ def attacks(
         # Row-level security does not apply to this one. Only missing rights stop it.
         "empty": (query("TRUNCATE {table} CASCADE"), []),
     }
-    if table != "accounts":
+    if table not in ONE_ROW:
         move = query("UPDATE {table} SET {key} = %s WHERE {key} = %s")
         ways["take"] = (move, [mine, victim])
         ways["give"] = (move, [victim, mine])
@@ -142,7 +151,7 @@ def test_every_private_table_is_attacked(hosted_database: str) -> None:
             "SELECT relname FROM pg_class WHERE relkind IN ('r', 'p', 'v', 'm', 'f') "
             "AND relnamespace = 'pennytrack'::regnamespace"
         ).fetchall()
-    assert {name for (name,) in found} == TABLES.keys() | NOT_PRIVATE
+    assert {name for (name,) in found} == TABLES.keys() | NOT_PRIVATE | NO_ACCESS
 
 
 @pytest.mark.parametrize("table", TABLES)
@@ -228,12 +237,12 @@ def test_an_account_that_is_no_id_is_an_error(app: psycopg.Connection) -> None:
 
 def test_the_backup_login_gets_every_row(hosted_database: str) -> None:
     with psycopg.connect(as_operator(hosted_database)) as operator:
-        add_accounts(operator, (300, 200))
+        add_sign_in_rows(operator, add_accounts(operator, (300, 200)))
 
     def everything(address: str) -> dict[str, list[str]]:
         found = {}
         with psycopg.connect(address) as connection:
-            for table in (*TABLES, *NOT_PRIVATE):
+            for table in (*TABLES, *NOT_PRIVATE, *NO_ACCESS):
                 query = sql.SQL("SELECT t::text FROM {} t ORDER BY 1").format(
                     sql.Identifier("pennytrack", table)
                 )

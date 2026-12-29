@@ -23,7 +23,7 @@ RUN python -m pip install --no-cache-dir --disable-pip-version-check \
     --root-user-action=ignore --require-hashes --only-binary :all: \
     --target /app/operator -r requirements-operator.txt
 COPY migrations /app/migrations
-COPY scripts/migrate_database.py /app/scripts/migrate_database.py
+COPY scripts/migrate_database.py scripts/invitations.py /app/scripts/
 ENV PYTHONPATH=/app/src:/app/packages:/app/operator PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 USER 10001:10001

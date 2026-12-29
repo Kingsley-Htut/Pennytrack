@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import add_account
 from flask.testing import FlaskClient
+from made_up_google import CLIENT_ID, CLIENT_SECRET
 
 from pennytrack.web import create_app
 from pennytrack_hosted.app import create_hosted_app
@@ -122,7 +123,13 @@ def editions(
     account: uuid.UUID = add_account(hosted_database)
     database = RequestDatabase(hosted_database, PostgresStorage, lambda: account)
     hosted = create_hosted_app(
-        HostedSettings(ADDRESS, "0123456789abcdefghijklmnopqrstuv", hosted_database),
+        HostedSettings(
+            ADDRESS,
+            "0123456789abcdefghijklmnopqrstuv",
+            hosted_database,
+            CLIENT_ID,
+            CLIENT_SECRET,
+        ),
         CONFIG,
         open_storage=database.open_storage,
         signed_in=lambda: True,

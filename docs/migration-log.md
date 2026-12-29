@@ -42,6 +42,11 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M22 | 13 | An administrator with limited powers, as on Neon, locks itself out if it hands over the schema before the tables. | No, the test login is all-powerful, and it worked there | A trial with a login like Neon's | The tables go first, and a test migrates with such a login. |
 | M23 | 13 | Once Postgres keeps accounts apart, no test would notice if the code's own filter disappeared. | No, they would all have gone on passing | Thinking about what the tests still prove | Some tests run without the rules on purpose, so both are tested. |
 | M24 | 13 | Choosing an expense's number locks the account's row, and Postgres asks for the right to change that row for it. A login that may only read accounts could not add an expense. | No, the test login may do everything | A trial | The login may lock the row, and a rule refuses to change it. |
+| M25 | 17 | The rule that ignores capital letters in category names would have let a stranger use an invitation: it calls "strasse@" and "straße@" the same address. | No, there were no addresses | Thinking about who else could match, then a test with look-alike addresses | Addresses ignore capital letters for A to Z only, inside Postgres (ADR 0036). |
+| M26 | 17 | The content security policy lets forms go to PennyTrack only, so a sign-in button in a form could be stopped on its way to Google. | No, no page led anywhere else | Reading the policy | The button is a link, and the policy stays as strict as it was. |
+| M27 | 17 | The sign-in library waits for Google without a limit. Four requests that hang would stop the whole website. | No, nothing asked another server | Reading the library's code | Every request to Google gives up after 10 seconds, and a test checks it. |
+| M28 | 17 | A problem with the certificates that prove who Google is was not recognised as a network problem, so people would have seen the wrong page. | Yes: the test that opens every address met it by accident | An existing test, on a computer without that file | Every network problem leads to the same clear page. No test can reach the internet any more. |
+| M29 | 17 | The image check took the public list of certificate authorities for a private key, and would have refused every image. | No, the image had no such file | A rehearsal with the real image | Exactly that one file is allowed. |
 
 ## What the existing tests protected
 
@@ -73,10 +78,15 @@ says honestly whether an existing test caught it. The write-up at the end of
   tests now use its restricted login. What they check is the same.
 - **Step 14:** only tests were added. The attacks found no way from one account
   into another. Each was run without the rules as well, where it worked.
+- **Step 17:** no file of the Mac edition was changed. Tests of the hosted edition
+  that said "nobody can sign in" were updated on purpose: a visitor now sees the
+  front page at `/`, and the steps of signing in are public. Every other page is
+  still closed.
 
 ## To check on the real host
 
 - That Neon allows the database roles in ADR 0035, including the owner, which has
   no password.
+- Signing in through the host's HTTPS address, with the live Google project.
 - Safari's sign-in, because Safari may not accept secure cookies on
   `localhost`.

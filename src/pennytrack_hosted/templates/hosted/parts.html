@@ -1,0 +1,10 @@
+{# The coin from the app icon. It is only decoration: the name stands next to it. #}
+{% macro brand() -%}
+<svg class="coin" viewBox="0 0 824 824" aria-hidden="true" focusable="false"><rect class="coin-back" width="824" height="824" rx="185"/><circle class="coin-face" cx="412" cy="412" r="206"/><circle class="coin-ring" cx="412" cy="412" r="158"/></svg>PennyTrack
+{%- endmacro %}
+
+{# Google's own picture of its button, unchanged. A link, not a form: the security
+   policy lets forms go to PennyTrack only. #}
+{% macro google_button() -%}
+<a class="google-button" href="{{ url_for('sign_in.start') }}"><img src="{{ url_for('sign_in.static', filename='images/google-sign-in.png') }}" alt="Sign in with Google" width="180" height="40"></a>
+{%- endmacro %}

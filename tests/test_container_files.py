@@ -112,6 +112,7 @@ def test_the_image_leaves_out_everything_that_is_not_named() -> None:
         "!requirements-operator.txt",
         "!migrations",
         "!scripts/migrate_database.py",
+        "!scripts/invitations.py",
     }
 
 
@@ -129,6 +130,8 @@ def test_no_secret_is_written_down() -> None:
         "PENNYTRACK_LOCAL_PASSWORD",
         "PENNYTRACK_LOCAL_APP_PASSWORD",
         "PENNYTRACK_LOCAL_BACKUP_PASSWORD",
+        "PENNYTRACK_GOOGLE_CLIENT_ID",
+        "PENNYTRACK_GOOGLE_CLIENT_SECRET",
     ):
         assert f"${{{name}:-}}" in text
     assert "SECRET" not in read("Dockerfile")
@@ -139,6 +142,7 @@ def test_no_secret_is_written_down() -> None:
     [
         "app/src/pennytrack/web/app.py",
         "app/packages/flask/app.py",
+        "app/packages/certifi/cacert.pem",
         "app/LICENSE",
         "usr/lib/python3/test/sample.db",
     ],
@@ -158,9 +162,12 @@ def test_the_checker_accepts_what_belongs_in_the_image(name: str) -> None:
         "app/src/pennytrack/pennytrack.db",
         "app/src/pennytrack/export.csv",
         "app/src/pennytrack/server.key",
+        "app/packages/certifi/private.pem",
+        "app/src/pennytrack_hosted/cacert.pem",
         "app/README.md",
         "app/migrations/env.py",
         "app/scripts/migrate_database.py",
+        "app/scripts/invitations.py",
         "app/operator/alembic/__init__.py",
         "app/packages/alembic/__init__.py",
         "./app/src/other/file.py",
