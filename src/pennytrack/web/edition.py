@@ -1,0 +1,105 @@
+"""What differs between the editions that show PennyTrack's pages (ADR 0033).
+
+Where this fits: the shared pages, the JSON API and the error handlers ask the
+current edition for the few things that depend on where PennyTrack runs: its
+storage, its wording and its extra page sections. ``LocalEdition`` (the Mac app
+and ``pennytrack serve``) is in ``web/local_edition.py``. The hosted edition is
+in the separate ``pennytrack_hosted`` package, which this package never imports.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from flask import current_app
+from flask.typing import ResponseReturnValue
+
+from pennytrack.csv_import import ImportPlan
+from pennytrack.import_service import ImportResult
+from pennytrack.models import Expense
+from pennytrack.repository import (
+    BudgetRepository,
+    CategoryRepository,
+    ExpenseRepository,
+    SettingsRepository,
+)
+
+EDITION_EXTENSION_KEY = "pennytrack_edition"
+
+
+class Storage(
+    ExpenseRepository,
+    BudgetRepository,
+    CategoryRepository,
+    SettingsRepository,
+    Protocol,
+):
+    """Everything one request needs from storage."""
+
+
+@dataclass(frozen=True)
+class PageWarning:
+    """A warning above a page, with a link that helps."""
+
+    message: str
+    url: str
+    link_text: str
+
+
+class Edition(Protocol):
+    """What the shared pages need to know about where PennyTrack runs."""
+
+    # Shown at the bottom of every page.
+    footer: str
+    # Where amounts stay plain numbers, for the Settings page's explanation.
+    plain_number_places: str
+    # Shown when a form's token could not be checked.
+    expired_form_message: str
+    # Shown when a previewed import is gone.
+    preview_gone_message: str
+    # Extra sections for two pages, or None for none.
+    settings_template: str | None
+    import_template: str | None
+
+    def open_storage(self) -> Storage:
+        """Return the storage for one request."""
+
+    def server_error_message(self) -> str:
+        """Say what to do after an unexpected error."""
+
+    def logs_errors_privately(self) -> bool:
+        """True when a logged error must leave out its message."""
+
+    def shows_navigation(self) -> bool:
+        """True when the pages may show the main navigation."""
+
+    def start_page(self) -> str | None:
+        """Return the address to open before the dashboard, or None."""
+
+    def dashboard_warning(self) -> PageWarning | None:
+        """Return a warning for the top of the dashboard, or None."""
+
+    def settings_context(self) -> dict[str, Any]:
+        """Return the values that ``settings_template`` needs."""
+
+    def import_context(self) -> dict[str, Any]:
+        """Return the values that ``import_template`` needs."""
+
+    def api_settings(self) -> dict[str, str]:
+        """Return what the JSON API's settings add for information."""
+
+    def api_import_result(self, result: ImportResult) -> dict[str, Any]:
+        """Return what the JSON API adds to the reply about an import."""
+
+    def send_export(self, expenses: Sequence[Expense]) -> ResponseReturnValue:
+        """Give the person their expenses as CSV, or raise ExportError."""
+
+    def import_expenses(
+        self, storage: Storage, plan: ImportPlan, *, include_duplicates: bool
+    ) -> ImportResult:
+        """Save a planned import: every row or none."""
+
+
+def edition() -> Edition:
+    """Return the edition of the app that is handling this request."""
+    return current_app.extensions[EDITION_EXTENSION_KEY]

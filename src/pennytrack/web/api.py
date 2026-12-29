@@ -12,19 +12,18 @@ from flask_wtf.csrf import generate_csrf
 
 from pennytrack import __version__
 from pennytrack.csv_import import MAX_IMPORT_BYTES, decode_import_bytes, plan_import
-from pennytrack.import_service import run_import
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
 from pennytrack.validation import ValidationError
 from pennytrack.web.context import (
     budget_service,
     category_service,
-    database_path,
     expense_service,
     repository,
     settings_service,
     today,
 )
 from pennytrack.web.downloads import csv_download
+from pennytrack.web.edition import edition
 from pennytrack.web.paging import paginate
 from pennytrack.web.schemas import (
     budget_change_to_json,
@@ -151,10 +150,10 @@ def add_category() -> ResponseReturnValue:
 
 
 def settings_json() -> dict[str, str]:
-    """Return the settings, with the database and version for information."""
+    """Return the settings, with the version and more for information."""
     return {
         "currency_symbol": settings_service().currency_symbol(),
-        "database": str(database_path().absolute()),
+        **edition().api_settings(),
         "version": __version__,
     }
 
@@ -233,16 +232,15 @@ def preview_import() -> ResponseReturnValue:
 
 @api.post("/import")
 def import_csv() -> ResponseReturnValue:
-    """Import a CSV file: every row or none, after backing up the database."""
+    """Import a CSV file: every row or none."""
     text = read_upload("include_duplicates")
     include = parse_flag(
         request.form.get("include_duplicates", "false"), "include_duplicates"
     )
     plan = plan_import(text, expense_service().list_expenses())
-    result = run_import(repository(), database_path(), plan, include_duplicates=include)
-    backup = None if result.backup is None else str(result.backup.path)
+    result = edition().import_expenses(repository(), plan, include_duplicates=include)
     return jsonify(
         imported=len(result.imported),
         ids=[expense.id for expense in result.imported],
-        backup=backup,
+        **edition().api_import_result(result),
     )
