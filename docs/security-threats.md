@@ -45,5 +45,9 @@ against it, and what it will not protect against. The requirements are in
   encrypt expenses in a way that hides them from the operator.
 - **A compromised device.** Someone using a member's unlocked computer can use
   their session.
+- **Two small leftovers in the database.** Somebody who can already run their own
+  SQL with the website's login could see about how many expenses there are in
+  all, but not whose or what they say, and could make temporary tables. T9
+  keeps members from running SQL.
 - **An outage.** The service runs on free plans. It can sleep, pause or stop,
   and changes made since the last backup could be lost.
