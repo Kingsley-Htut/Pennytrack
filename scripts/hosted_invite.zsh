@@ -1,9 +1,11 @@
 #!/usr/bin/env zsh
-# Invite an address to the hosted edition that runs on this computer. Its
-# invitations are gone when it stops, like the rest of its throwaway database.
+# Decide who may use the hosted edition that runs on this computer. Its accounts
+# and invitations are gone when it stops, like the rest of its throwaway database.
 #   zsh scripts/hosted_invite.zsh add       asks for the address
 #   zsh scripts/hosted_invite.zsh list
 #   zsh scripts/hosted_invite.zsh remove    asks for the address
+#   zsh scripts/hosted_invite.zsh block     asks, signs out at once and keeps out
+#   zsh scripts/hosted_invite.zsh unblock   asks for the address
 
 emulate -L zsh
 setopt no_unset pipe_fail
@@ -11,7 +13,7 @@ export PATH="$HOME/.docker/bin:/usr/local/bin:/Applications/Docker.app/Contents/
 
 stop() { print -r -- ""; print -r -- "STOP: $1"; exit 1 }
 
-(( $# == 1 )) && [[ "$1" == (add|list|remove) ]] || stop "Say what to do: add, list or remove."
+(( $# == 1 )) && [[ "$1" == (add|list|remove|block|unblock) ]] || stop "Say what to do: add, list, remove, block or unblock."
 cd "${0:A:h}/.." || stop "The project folder was not found."
 command -v docker >/dev/null 2>&1 || stop "The docker command was not found. Install Docker Desktop first."
 docker info >/dev/null 2>&1 || stop "Docker is not running. Open Docker Desktop, wait until it is ready and try again."

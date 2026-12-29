@@ -22,13 +22,9 @@ from pennytrack_hosted.security import (
     register_hosted_headers,
     register_sign_in_check,
 )
+from pennytrack_hosted.sessions import NoSessions, Sessions, SessionStore
 from pennytrack_hosted.settings import HostedSettings
-from pennytrack_hosted.sign_in import (
-    front_page,
-    register_sign_in,
-    return_address,
-    visitor_page,
-)
+from pennytrack_hosted.sign_in import closed_pages, register_sign_in, return_address
 
 # Browsers accept a cookie with this prefix only if it is Secure, for the whole
 # website and for this exact host.
@@ -62,11 +58,13 @@ def create_hosted_app(
     open_storage: Callable[[], Storage] = no_storage,
     signed_in: Callable[[], bool] = nobody,
     accounts: Accounts | None = None,
+    session_store: SessionStore | None = None,
 ) -> Flask:
     """Build the website.
 
-    ``open_storage`` and ``accounts`` come from the database, and ``signed_in``
-    from a later step. Tests replace them. They are arguments, not settings, so nothing
+    ``open_storage``, ``accounts`` and ``session_store`` come from the database.
+    ``signed_in`` opens the pages for expenses and comes in a later step. Tests
+    replace them. They are arguments, not settings, so nothing
     in the host's environment can open the website by mistake. ``config`` is for
     tests.
     """
@@ -79,14 +77,16 @@ def create_hosted_app(
         "TODAY": utc_today,
     }
     values.update(config or {})
+    sessions = Sessions(settings.secret_key, session_store or NoSessions())
+    home, other_page = closed_pages(sessions)
     guards = (
         register_hosted_headers,
         partial(register_host_check, address=settings.address),
         partial(
             register_sign_in_check,
             signed_in=signed_in,
-            front_page=front_page,
-            visitor_page=visitor_page,
+            front_page=home,
+            visitor_page=other_page,
         ),
     )
     app = build_shared_app(HostedEdition(open_storage, signed_in), values, guards)
@@ -97,7 +97,8 @@ def create_hosted_app(
         settings.google_client_secret,
         return_address(settings.address),
     )
-    register_sign_in(app, google, accounts or NoAccounts())
+    register_sign_in(app, google, accounts or NoAccounts(), sessions)
+    sessions.register(app)
     # The host ends HTTPS and passes requests on with a header that says so.
     # Only that header, from the one proxy in front, is believed.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)  # type: ignore[method-assign]

@@ -1,0 +1,11 @@
+{% extends "hosted/card.html" %}
+{% block title %}You are signed in{% endblock %}
+{% block card %}
+<h1>You are signed in</h1>
+<p>as <strong class="address">{{ email }}</strong></p>
+<p class="muted">The pages for your expenses are still being built, so there is nothing more to do here yet.</p>
+<form method="post" action="{{ url_for('sign_in.sign_out') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="button button-secondary wide-button" type="submit">Sign out</button>
+</form>
+{% endblock %}

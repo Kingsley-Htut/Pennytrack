@@ -685,16 +685,17 @@ Added in Step 7; see [Dependencies](#dependencies).
 ## The hosted edition so far
 
 **Not released.** It keeps its data in Postgres. Invited people can sign in with
-Google and get an account, but nobody stays signed in yet, so every page with
-expenses is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
+Google, stay signed in and sign out, but the pages with expenses are not connected
+to their accounts yet, so those are closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 #124), built on the shared part of the web app.
 
 | File | Responsibility |
 |---|---|
 | `settings.py` | Reads the address, the secret key, the database address and Google's client ID and secret from the host's environment. Refuses to start if one is missing or weak, and never shows its value. |
 | `security.py` | Refuses every address except its own, and closes every page that is not on a short public list. Visitors see the front page. Adds the headers a website needs. |
-| `sign_in.py` | The front page and the steps of signing in, with their screens in `templates/hosted/` (ADR 0036). Someone who is still reading what is stored is kept in their own browser only. |
+| `sign_in.py` | The front page and the steps of signing in and out, with their screens in `templates/hosted/` (ADR 0036). Someone who is still reading what is stored is kept in their own browser only. |
 | `google.py` | Sends people to Google through Authlib and reads the signed answer: state, nonce, PKCE, the exact return address and a checked email address. Never stores Google's tokens. |
+| `sessions.py` | Remembers who is signed in: a random code in a signed cookie of its own, and only its fingerprint in Postgres, which decides when a session ends (migration 0004). |
 | `accounts.py` | Asks three functions in Postgres who has an account or an invitation. The website cannot read those tables itself (ADR 0035). |
 | `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
@@ -707,8 +708,8 @@ expenses is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 
 Its tables are made by `migrations/`, which the operator runs with
-`scripts/migrate_database.py`. The operator invites people with
-`scripts/invitations.py`.
+`scripts/migrate_database.py`. The operator invites and
+blocks people with `scripts/invitations.py`.
 
 `Dockerfile` packs the website into one `linux/amd64` image that runs as an ordinary
 user (ADR 0038). `requirements-hosted.txt` names every package in it with a

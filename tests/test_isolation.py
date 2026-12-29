@@ -26,7 +26,7 @@ from pennytrack_hosted.request_database import use_account
 
 NOT_PRIVATE = {"schema_version"}
 # The website has no right to these at all (test_sign_in_database.py).
-NO_ACCESS = {"invitations"}
+NO_ACCESS = {"invitations", "sessions"}
 # One row for each account, so nothing can be added or moved.
 ONE_ROW = {"accounts", "google_identities"}
 

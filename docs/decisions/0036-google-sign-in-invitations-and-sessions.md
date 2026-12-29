@@ -49,7 +49,7 @@ Options A and D.
   secret from the host, because the service restarts whenever it sleeps.
 - The JSON API uses the same session. There are no access tokens.
 
-How long a session lasts is decided in the step that builds it.
+How long a session lasts was decided in the step that built it (below).
 
 Signing in was built in issue #147, with these details:
 
@@ -69,6 +69,28 @@ Signing in was built in issue #147, with these details:
   after 10 seconds, because Authlib sets no limit of its own.
 - A Google project for tests works with `localhost` only. The live website gets
   its own.
+
+Sessions were built in issue #148, with these details:
+
+- A session ends after a day without use, and after a week in any case. NIST asks
+  for at most 30 days at its lowest level. This is stricter, because signing in
+  again takes one click. Postgres decides, not the browser.
+- The cookie has no date, so the browser usually forgets it when it is closed.
+  Some browsers bring such cookies back, which is why Postgres decides.
+- The code has 256 random bits and a cookie of its own. Postgres keeps only its
+  SHA-256 fingerprint. The cookie is also signed, so made-up codes never reach
+  the database and cannot keep a free one awake.
+- The code is replaced once an hour. The present one goes on working until the
+  browser uses the new one, so an answer that gets lost signs nobody out. After
+  that the old one works for one more minute, for requests already on their way.
+- Signing in ends the session that the browser had before, so a planted or copied
+  code is worth nothing.
+- Signing out deletes the session. If the database does not answer, the page says
+  that the person is still signed in. It does not sign them out of Google.
+- The operator can block an account with a command. It ends every session at once,
+  keeps the person out and deletes nothing.
+- When a session ends by itself, the page does not say whether time ran out or the
+  account was blocked. Signing in again does.
 
 ## Consequences
 

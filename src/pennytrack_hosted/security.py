@@ -25,7 +25,8 @@ PUBLIC_ENDPOINTS = SHARED_ENDPOINTS | {
     "sign_in.callback",
     "sign_in.new_account",
     "sign_in.create_account",
-    "sign_in.ready",
+    "sign_in.sign_out",
+    "sign_in.signed_out",
 }
 # A visitor sees the front page here, and a member the dashboard.
 HOME_ENDPOINT = "pages.dashboard"
@@ -48,7 +49,7 @@ SIGN_IN_MESSAGE = (
 
 
 def nobody() -> bool:
-    """Say that nobody is signed in, which is true until sessions are built."""
+    """Say that nobody may use the pages for expenses, which a later step opens."""
     return False
 
 

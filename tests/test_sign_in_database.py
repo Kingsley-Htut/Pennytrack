@@ -18,6 +18,7 @@ from pennytrack_hosted.accounts import PostgresAccounts
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase, use_account
+from pennytrack_hosted.sessions import PostgresSessions
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "invitations.py"
 REFUSED = psycopg.errors.InsufficientPrivilege
@@ -235,7 +236,14 @@ def test_the_functions_are_locked_down(operator: psycopg.Connection) -> None:
         "has_function_privilege('pennytrack_backup', oid, 'EXECUTE') "
         "FROM pg_proc WHERE pronamespace = 'pennytrack'::regnamespace"
     ).fetchall()
-    assert {row[0] for row in rows} == {"sign_in", "is_invited", "create_account"}
+    assert {row[0] for row in rows} == {
+        "sign_in",
+        "is_invited",
+        "create_account",
+        "start_session",
+        "use_session",
+        "end_session",
+    }
     for name, *rest in rows:
         fixed = ["search_path=pg_catalog, pg_temp"]
         assert rest == ["pennytrack_signin", True, fixed, True, False], name
@@ -301,18 +309,22 @@ def test_from_the_invitation_to_the_account(
     operator: psycopg.Connection,
     google: FakeGoogle,
 ) -> None:
-    site = create_hosted_app(settings_for(hosted_database), accounts=accounts)
+    site = create_hosted_app(
+        settings_for(hosted_database),
+        accounts=accounts,
+        session_store=PostgresSessions(database),
+    )
     database.register(site)
     browser = new_browser(site)
     assert sign_in(browser, google).status_code == 403
     invite(operator, SAM)
     assert sign_in(browser, google).headers["Location"] == "/sign-in/new-account"
     assert count(operator, "accounts") == 0
-    assert create(browser).headers["Location"] == "/sign-in/ready"
-    assert get(browser, "/sign-in/ready").status_code == 200
+    assert create(browser).headers["Location"] == "/"
+    assert b"sam@example.com" in get(browser, "/").data
     assert count(operator, "accounts") == 1
     # Another day, in another browser.
-    assert sign_in(new_browser(site), google).headers["Location"] == "/sign-in/ready"
+    assert sign_in(new_browser(site), google).headers["Location"] == "/"
 
 
 def test_a_change_that_fails_is_undone_and_leaves_a_clean_connection(
@@ -363,9 +375,9 @@ def test_the_operator_invites_lists_and_takes_back(
     capsys.readouterr()
     assert command("list") == 0
     printed = capsys.readouterr().out
-    assert "Sam@Example.com: until" in printed
-    assert "late@example.com: EXPIRED" in printed
-    assert "2 unused invitations" in printed
+    assert "Sam@Example.com: invited until" in printed
+    assert "late@example.com: invitation EXPIRED" in printed
+    assert "0 with an account, 2 invited" in printed
     assert command("remove", "SAM@example.com") == 0
     assert not accounts.is_invited(SAM)
     assert command("remove", SAM) == 1

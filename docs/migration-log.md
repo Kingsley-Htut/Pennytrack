@@ -47,6 +47,10 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M27 | 17 | The sign-in library waits for Google without a limit. Four requests that hang would stop the whole website. | No, nothing asked another server | Reading the library's code | Every request to Google gives up after 10 seconds, and a test checks it. |
 | M28 | 17 | A problem with the certificates that prove who Google is was not recognised as a network problem, so people would have seen the wrong page. | Yes: the test that opens every address met it by accident | An existing test, on a computer without that file | Every network problem leads to the same clear page. No test can reach the internet any more. |
 | M29 | 17 | The image check took the public list of certificate authorities for a private key, and would have refused every image. | No, the image had no such file | A rehearsal with the real image | Exactly that one file is allowed. |
+| M30 | 18 | Replacing a session's code every hour would sign people out whenever the answer with the new code got lost, or when two tabs asked at once. | No, there were no sessions | Working through a lost answer | The old code works until the new one is used, and only one request can get a new one. A test asks 8 times at once. |
+| M31 | 18 | Anybody could keep the free database awake, and use up its hours, by sending made-up session codes. A Mac's file has no such hours. | No | Thinking about the free plan's limits | The cookie is signed, so a made-up code never reaches the database. |
+| M32 | 18 | With the database asleep, "Sign out" would have removed only the cookie and said "signed out", while a copied code went on working. | No | Working through a sleeping database | The page says that the person is still signed in, and to try again. |
+| M33 | 18 | Somebody who signs in at the very moment they are blocked could have come back to life when they were unblocked. | No | Working through two things at once | Every use of a session checks the block, and unblocking ends all sessions too. |
 
 ## What the existing tests protected
 
@@ -82,11 +86,13 @@ says honestly whether an existing test caught it. The write-up at the end of
   that said "nobody can sign in" were updated on purpose: a visitor now sees the
   front page at `/`, and the steps of signing in are public. Every other page is
   still closed.
+- **Step 18:** no file of the Mac edition was changed. The tests that ended at
+  "Your account is ready" now end at "You are signed in".
 
 ## To check on the real host
 
 - That Neon allows the database roles in ADR 0035, including the owner, which has
   no password.
 - Signing in through the host's HTTPS address, with the live Google project.
-- Safari's sign-in, because Safari may not accept secure cookies on
-  `localhost`.
+- Safari's sign-in over HTTPS. On `localhost` it worked in Chrome and Safari when
+  the owner tried it on 2026-12-29.
