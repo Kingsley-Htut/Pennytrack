@@ -49,6 +49,7 @@ FORBIDDEN = (
     (re.compile(r"\.(pem|key|p12)$"), "a key"),
     (re.compile(r"^app/src/.*(^|/)tests?(/|$)"), "tests"),
     (re.compile(r"^app/src/pennytrack/desktop(/|$)"), "the Mac app's window"),
+    (re.compile(r"^app/packages/(alembic|sqlalchemy)(/|$)"), "the migration tool"),
 )
 
 

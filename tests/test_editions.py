@@ -17,6 +17,7 @@ IMPORT_EVERYTHING = f"""
 import importlib, pkgutil, sys, tempfile, pathlib
 sys.modules["{HOSTED}"] = None
 sys.modules["psycopg"] = None
+sys.modules["alembic"] = None
 import pennytrack
 for module in pkgutil.walk_packages(pennytrack.__path__, "pennytrack."):
     if module.name != "pennytrack.__main__":
@@ -75,7 +76,8 @@ def test_the_shared_pages_do_not_name_the_mac_parts() -> None:
 
 def test_the_hosted_packages_stay_out_of_the_mac_app() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    hosted = project["project"]["optional-dependencies"]["hosted"]
+    extras = project["project"]["optional-dependencies"]
+    hosted = [*extras["hosted"], *extras["operator"]]
     names = [re.split(r"[\[=<>;]", item)[0].lower() for item in hosted]
     assert "psycopg" in names
     assert all("==" in item for item in hosted)

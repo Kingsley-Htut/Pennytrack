@@ -29,6 +29,10 @@ desktop = [
 hosted = [
     "psycopg[binary]==3.3.11",  # connects Python to Postgres
 ]
+# For the operator and the tests, never in the website's image (ADR 0037).
+operator = [
+    "alembic==1.20.1",  # runs the Postgres migrations
+]
 
 [project.scripts]
 pennytrack = "pennytrack.cli:main"

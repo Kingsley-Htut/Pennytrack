@@ -14,6 +14,21 @@ RUN python -m pip install --no-cache-dir --disable-pip-version-check \
 COPY src /app/src
 RUN python -m compileall -q --invalidation-mode unchecked-hash /app
 
+# The operator's migration tool, for the throwaway database on a developer's
+# computer only (compose.yaml). It is a separate image: the website's image
+# below takes nothing from here (ADR 0037).
+FROM build AS migrate
+COPY requirements-operator.txt .
+RUN python -m pip install --no-cache-dir --disable-pip-version-check \
+    --root-user-action=ignore --require-hashes --only-binary :all: \
+    --target /app/operator -r requirements-operator.txt
+COPY migrations /app/migrations
+COPY scripts/migrate_database.py /app/scripts/migrate_database.py
+ENV PYTHONPATH=/app/src:/app/packages:/app/operator PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+USER 10001:10001
+CMD ["python", "scripts/migrate_database.py", "forward", "--yes"]
+
 FROM python:3.13.18-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 # An ordinary user without a home folder or a password. The files below belong
 # to root, so the website cannot change its own code.

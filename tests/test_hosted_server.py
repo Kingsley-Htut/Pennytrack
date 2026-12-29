@@ -149,7 +149,12 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
         finally:
             process.kill()
     assert process.returncode == 0
-    assert output.splitlines() == ["PennyTrack is ready.", "PennyTrack has stopped."]
+    # The made-up database does not exist, and that is no reason not to start.
+    assert output.splitlines() == [
+        "The database does not answer. PennyTrack starts without it for now.",
+        "PennyTrack is ready.",
+        "PennyTrack has stopped.",
+    ]
 
 
 def test_the_health_check_fails_when_nothing_answers() -> None:

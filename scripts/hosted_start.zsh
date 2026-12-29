@@ -25,7 +25,7 @@ print -r -- "Building the image. The first time takes a few minutes."
 docker compose build --quiet || stop "The image could not be built."
 print -r -- "Starting the website and its database."
 if docker compose up --detach --wait --wait-timeout 180 >/dev/null 2>&1; then :; else
-  docker compose logs --no-color --tail 15 web
+  docker compose logs --no-color --tail 15 migrate web
   docker compose down --timeout 30 >/dev/null 2>&1
   stop "It did not start. The lines above may say why. If another program uses port 8000, quit it and try again."
 fi

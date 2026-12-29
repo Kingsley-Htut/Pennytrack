@@ -29,8 +29,9 @@ zsh scripts/hosted_stop.zsh
 ```
 
 - **Secrets** are random, made at each start, never shown and never saved.
-- **The database** is kept in memory, so stopping erases it. Only the website
-  can reach it, and it cannot reach the internet.
+- **The database** is kept in memory, so stopping erases it. A separate container
+  creates its tables at each start. Nothing outside the containers can reach it,
+  and it cannot reach the internet.
 - **The website** can be opened only from your own computer.
 
 To see what it writes, run `docker compose logs web`.
@@ -53,12 +54,47 @@ The website reads these from its environment and refuses to start without them.
 |---|---|
 | `PENNYTRACK_ADDRESS` | The one address it answers, such as `localhost:8000` |
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
-| `PENNYTRACK_DATABASE_URL` | Where Postgres is. Nothing is stored there yet. |
+| `PENNYTRACK_DATABASE_URL` | Where Postgres is. Its tables exist, but the pages do not use them yet. |
 | `PORT` | The port to listen on, 8000 if the host names none |
+
+The website also looks at the database's version when it starts:
+
+- **Too old, or without tables:** it refuses to start, so a host that is updating
+  keeps the version that works.
+- **The version it needs, or newer:** it starts. A migration keeps the website
+  before it working.
+- **No answer:** it starts and looks again before the first use, because a
+  database on a free plan may only be asleep.
+
+## Change the database
+
+Every change to the tables is a numbered file in `migrations/versions/`, in plain
+SQL, with a part that goes forward and a part that goes back
+([ADR 0037](decisions/0037-migrations-with-alembic.md)).
+
+```bash
+.venv/bin/python scripts/migrate_database.py status
+.venv/bin/python scripts/migrate_database.py forward
+.venv/bin/python scripts/migrate_database.py back
+```
+
+- It asks for the database's address without showing it. Never put the address in
+  the command, because the Terminal remembers commands.
+- `forward` asks for the database's name first. `back` also shows what it
+  deletes, and how many rows.
+- A migration that fails changes nothing. Two at once take turns.
+- The website's image does not contain this tool. The local start uses a separate
+  image.
+
+To add a migration, copy the newest file and give it the next number. List in
+`DELETED_BY_GOING_BACK` the tables that its backward part removes, and raise
+`REQUIRED_VERSION` in `pennytrack_hosted/database.py` when the website needs it.
+The tests run it forward, back and forward with about 2,000 made-up expenses.
 
 ## Change the image
 
-- **Packages:** `requirements-hosted.txt` has exact versions and fingerprints.
+- **Packages:** `requirements-hosted.txt` has exact versions and fingerprints, and
+  `requirements-operator.txt` those of the migration tool.
   The versions match the Mac app's, and a test compares them.
 - **Base images:** `Dockerfile` and `compose.yaml` name them by fingerprint.
   Raise the version and the fingerprint together.
