@@ -8,10 +8,12 @@ import subprocess
 import sys
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg import conninfo
 
 from pennytrack.repository import StorageError
 from pennytrack_hosted.database import (
@@ -19,8 +21,11 @@ from pennytrack_hosted.database import (
     DatabaseUnreachableError,
     DatabaseVersionError,
     VersionCheck,
+    encrypted,
     read_version,
 )
+from pennytrack_hosted.postgres_storage import PostgresStorage
+from pennytrack_hosted.request_database import RequestDatabase
 from pennytrack_hosted.settings import ADDRESS, DATABASE_URL, PORT, SECRET_KEY
 
 NOWHERE = "postgresql://app:made-up-password@127.0.0.1:1/none"
@@ -121,7 +126,11 @@ def test_the_website_does_not_start_with_an_old_database(
     postgres_database: str,
 ) -> None:
     with start(postgres_database, free_port()) as process:
-        output, _ = process.communicate(timeout=30)
+        try:
+            output, _ = process.communicate(timeout=30)
+        finally:
+            # Otherwise a website that wrongly starts would run for ever.
+            process.kill()
     assert process.returncode == 1
     assert "PennyTrack cannot start. The database is at version 0" in output
 
@@ -147,3 +156,57 @@ def test_the_website_starts_while_its_database_sleeps() -> None:
     assert process.returncode == 0
     assert "starts without it for now" in output
     assert "made-up-password" not in output
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://app@db.example/pennytrack",
+        "postgresql://app@db.example/pennytrack?sslmode=prefer",
+        "postgresql://app@203.0.113.5/pennytrack",
+        "postgresql://app@db/pennytrack?hostaddr=203.0.113.5",
+        "postgresql://app@db,db.example/pennytrack",
+    ],
+)
+def test_a_database_elsewhere_is_always_reached_encrypted(url: str) -> None:
+    assert conninfo.conninfo_to_dict(encrypted(url))["sslmode"] == "require"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://app@db/pennytrack",
+        "postgresql://app@localhost:5432/pennytrack",
+        "postgresql://app@127.0.0.1/pennytrack",
+        "postgresql://app@db.example/pennytrack?sslmode=verify-full",
+    ],
+)
+def test_a_nearby_or_encrypted_address_stays_as_it_is(url: str) -> None:
+    assert encrypted(url) == url
+
+
+def test_a_database_without_encryption_is_refused(postgres_database: str) -> None:
+    # The test server has none, which a database elsewhere must never get by with.
+    url = f"{postgres_database}?sslmode=require"
+    with pytest.raises(DatabaseUnreachableError):
+        read_version(url)
+
+
+def test_every_connection_of_the_website_is_encrypted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+
+    def connect(url: str, **options: object) -> None:
+        asked.append(url)
+        raise psycopg.OperationalError
+
+    monkeypatch.setattr(psycopg, "connect", connect)
+    database = RequestDatabase(
+        "postgresql://app@db.example/pennytrack", PostgresStorage, uuid.uuid4
+    )
+    with pytest.raises(DatabaseUnreachableError):
+        database.check.run()
+    for url in (*asked, database._pool.conninfo):
+        assert conninfo.conninfo_to_dict(url)["sslmode"] == "require"
+    assert len(asked) == 1

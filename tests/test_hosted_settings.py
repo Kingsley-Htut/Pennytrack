@@ -83,3 +83,25 @@ def test_the_host_chooses_the_port(given: str | None, expected: int) -> None:
 def test_a_wrong_port_is_refused(value: str) -> None:
     with pytest.raises(SettingsError, match="PORT must be a number"):
         read_port({PORT: value})
+
+
+@pytest.mark.parametrize("mode", ["require", "verify-ca", "verify-full"])
+def test_an_encrypted_database_is_accepted(mode: str) -> None:
+    url = f"{GOOD[DATABASE_URL]}?sslmode={mode}"
+    assert read_settings({**GOOD, DATABASE_URL: url}).database_url == url
+
+
+@pytest.mark.parametrize("mode", ["disable", "allow", "prefer"])
+def test_encryption_cannot_be_turned_off_for_a_database_elsewhere(mode: str) -> None:
+    for host in ("db.example", "203.0.113.5", "[2001:db8::5]"):
+        url = f"postgresql://app:made-up-password@{host}/pennytrack?sslmode={mode}"
+        with pytest.raises(SettingsError, match="must not turn off") as caught:
+            read_settings({**GOOD, DATABASE_URL: url})
+        assert "made-up-password" not in str(caught.value)
+
+
+def test_an_address_that_cannot_be_read_is_refused() -> None:
+    url = "postgresql://app:made-up-password@db.example/x?nonsense=1"
+    with pytest.raises(SettingsError, match="cannot be read") as caught:
+        read_settings({**GOOD, DATABASE_URL: url})
+    assert "made-up-password" not in str(caught.value)

@@ -1,8 +1,7 @@
 """The hosted edition's expense pages and API on Postgres (FR-50, FR-52).
 
 Two members use the real pages. Who is signed in is said by a cookie that only
-these tests know, because sign-in is built later. Budgets, categories and
-settings come with the next step, so they are empty here.
+these tests know, because sign-in is built later.
 """
 
 import datetime
@@ -21,10 +20,9 @@ from flask import Flask, request
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from pennytrack.budgets import BudgetChange
 from pennytrack.web.context import expense_service, repository
 from pennytrack_hosted.app import create_hosted_app
-from pennytrack_hosted.postgres_repository import PostgresExpenses
+from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import (
     BUSY,
     NOT_CONFIRMED,
@@ -45,32 +43,10 @@ EXPENSE = {
 }
 
 
-class ExpensesOnly(PostgresExpenses):
-    """Postgres expenses, with nothing else stored yet."""
-
-    def list_budget_changes(self) -> list[BudgetChange]:
-        return []
-
-    def save_budget_change(self, change: BudgetChange) -> None:
-        raise NotImplementedError
-
-    def list_custom_categories(self) -> list[str]:
-        return []
-
-    def add_custom_category(self, name: str) -> None:
-        raise NotImplementedError
-
-    def get_setting(self, key: str) -> str | None:
-        return None
-
-    def save_setting(self, key: str, value: str) -> None:
-        raise NotImplementedError
-
-
 def build(address: str) -> tuple[Flask, RequestDatabase]:
     """Build the website on the database at ``address``."""
     database = RequestDatabase(
-        address, ExpensesOnly, lambda: uuid.UUID(request.cookies["test-member"])
+        address, PostgresStorage, lambda: uuid.UUID(request.cookies["test-member"])
     )
     app = create_hosted_app(
         SETTINGS,

@@ -35,6 +35,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M15 | 10 | A form sent twice adds an expense once, but a form that was changed and sent again with the same one-time code would have been dropped while the page said "added". | No | Thinking through the Back button | The code only counts if what the form says is the same. |
 | M16 | 10 | If the connection is lost while a change is being saved, the next page would still say "added". SQLite on the same disk has no such moment. | No | Working through a lost connection | The message is taken away, and the page says that the change could not be confirmed. |
 | M17 | 10 | The fast way to add many rows (`COPY`) does not work with row-level security, so imports would have broken in step 13. | No | Checking Postgres's rules, then a trial | Rows are added with one `INSERT`. |
+| M18 | 11 | The Mac's database itself would accept both "Café" and "CAFÉ" as custom categories, because SQLite ignores upper and lower case only for A to Z. The page refuses the second one, but an old or edited database could hold both, and Postgres cannot. | No, no test asked the database directly | Trying the same names in both | Postgres refuses it, and the Mac import (step 25) has to handle it. |
+| M19 | 11 | A connection to Postgres on another computer goes on without encryption, and says nothing, if the server does not offer it. A file on a Mac has no such journey. | No | Reading the connection library's rules | Such a database is always reached encrypted, and the website refuses settings that ask for less. |
 
 ## What the existing tests protected
 
@@ -53,6 +55,10 @@ says honestly whether an existing test caught it. The write-up at the end of
   unchanged, and all of them passed. The shared pages changed again for outdated
   edits. The 168 pages and API replies of the Mac edition were compared once more
   and are identical, apart from random form tokens and file times.
+- **Step 11:** no file of the Mac edition was changed. The tests of budgets,
+  categories and settings only used SQLite, so new shared tests were written on
+  today's behaviour first and then run on Postgres. A further test sends the same
+  requests to both editions and compares every answer.
 
 ## To check on the real host
 

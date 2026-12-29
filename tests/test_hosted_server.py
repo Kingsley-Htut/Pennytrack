@@ -157,6 +157,54 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
     ]
 
 
+def start_and_stop(database: str) -> tuple[int, str, list[int]]:
+    """Run the command until it is ready. Return how it ended and what it said.
+
+    The last part is what a visitor who is not signed in is told.
+    """
+    port = free_port()
+    settings = {
+        ADDRESS: HOST,
+        SECRET_KEY: SECRET,
+        DATABASE_URL: database,
+        PORT: str(port),
+    }
+    answers: list[int] = []
+    with subprocess.Popen(
+        [sys.executable, "-m", "pennytrack_hosted"],
+        env={**os.environ, **settings},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    ) as process:
+        try:
+            deadline = time.monotonic() + 20
+            while process.poll() is None and not answers:
+                assert time.monotonic() < deadline, "The website did not start."
+                try:
+                    fetch(port, LIVE_PATH)
+                except OSError:
+                    time.sleep(0.1)
+                    continue
+                for path in ("/", "/budgets", "/categories", "/api/settings"):
+                    with pytest.raises(urllib.error.HTTPError) as refused:
+                        fetch(port, path)
+                    answers.append(refused.value.code)
+                process.send_signal(signal.SIGTERM)
+            output, _ = process.communicate(timeout=20)
+        finally:
+            process.kill()
+    return process.returncode, output, answers
+
+
+def test_the_command_starts_with_its_real_database(hosted_database: str) -> None:
+    code, output, answers = start_and_stop(hosted_database)
+    assert code == 0
+    assert output.splitlines() == ["PennyTrack is ready.", "PennyTrack has stopped."]
+    # Being connected to a database opens nothing.
+    assert answers == [401, 401, 401, 401]
+
+
 def test_the_health_check_fails_when_nothing_answers() -> None:
     check = [sys.executable, "-m", "pennytrack_hosted.healthcheck"]
     environment = {**os.environ, PORT: str(free_port()), "no_proxy": "127.0.0.1"}

@@ -29,7 +29,7 @@ LIVE_PATH = "/health/live"
 
 
 def no_storage() -> Storage:
-    """Stand in for Postgres, which a later step of 4.0 adds."""
+    """Say that nothing is stored, for an app that is built without a database."""
     raise StorageError("PennyTrack has no online storage yet.")
 
 
@@ -56,9 +56,10 @@ def create_hosted_app(
 ) -> Flask:
     """Build the website.
 
-    ``open_storage`` and ``signed_in`` are parts that later steps add, and that
-    tests replace. They are arguments, not settings, so nothing in the host's
-    environment can open the website by mistake. ``config`` is for tests.
+    ``open_storage`` comes from ``RequestDatabase``, and ``signed_in`` from a
+    later step. Tests replace both. They are arguments, not settings, so nothing
+    in the host's environment can open the website by mistake. ``config`` is for
+    tests.
     """
     values: dict[str, Any] = {
         # Fixed, so forms and sign-ins survive the service going to sleep.

@@ -15,7 +15,7 @@ from types import ModuleType
 import psycopg
 import pytest
 from made_up import add_accounts
-from psycopg import sql
+from psycopg import conninfo, sql
 
 from pennytrack_hosted.database import REQUIRED_VERSION
 
@@ -196,6 +196,16 @@ def test_the_address_is_asked_for_without_showing_it(
     monkeypatch.setattr("getpass.getpass", lambda question: postgres_database)
     assert TOOL.main(["status"], {}) == 0
     assert "version none" in capsys.readouterr().out
+
+
+def test_the_command_reaches_a_database_elsewhere_encrypted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+    monkeypatch.setattr(TOOL, "do_status", asked.append)
+    url = "postgresql://operator@db.example/pennytrack"
+    assert TOOL.main(["status"], {TOOL.URL_SETTING: url}) == 0
+    assert [conninfo.conninfo_to_dict(u)["sslmode"] for u in asked] == ["require"]
 
 
 def test_a_problem_never_shows_the_address(

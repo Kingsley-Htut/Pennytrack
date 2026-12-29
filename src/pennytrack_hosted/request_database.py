@@ -18,7 +18,7 @@ from psycopg_pool import ConnectionPool
 from pennytrack.repository import StorageError
 from pennytrack.web.edition import Storage
 from pennytrack.web.errors import error_response
-from pennytrack_hosted.database import VersionCheck
+from pennytrack_hosted.database import VersionCheck, encrypted
 
 # As many as the server's threads: one request uses one connection.
 MOST_CONNECTIONS = 4
@@ -57,11 +57,11 @@ class RequestDatabase:
     ) -> None:
         # The pool's own warnings name the database's address.
         logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
-        self._check = VersionCheck(url)
+        self.check = VersionCheck(url)
         self._make_storage = make_storage
         self._current_account = current_account
         self._pool = ConnectionPool(
-            url,
+            encrypted(url),
             # None while nobody visits: a pool that reconnects by itself would
             # keep a free database awake.
             min_size=0,
@@ -85,7 +85,7 @@ class RequestDatabase:
     def open_storage(self) -> Storage:
         """Open this request's transaction and return its storage."""
         account_id = self._current_account()
-        self._check.before_use()
+        self.check.before_use()
         self._pool.open()
         try:
             connection = self._pool.getconn()
