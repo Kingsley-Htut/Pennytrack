@@ -124,7 +124,12 @@ def test_only_this_computer_can_open_the_local_website() -> None:
 
 def test_no_secret_is_written_down() -> None:
     text = read("compose.yaml")
-    for name in ("PENNYTRACK_SECRET_KEY", "PENNYTRACK_LOCAL_PASSWORD"):
+    for name in (
+        "PENNYTRACK_SECRET_KEY",
+        "PENNYTRACK_LOCAL_PASSWORD",
+        "PENNYTRACK_LOCAL_APP_PASSWORD",
+        "PENNYTRACK_LOCAL_BACKUP_PASSWORD",
+    ):
         assert f"${{{name}:-}}" in text
     assert "SECRET" not in read("Dockerfile")
 
@@ -188,3 +193,9 @@ def test_the_checker_says_so_when_there_is_no_docker(
     monkeypatch.setenv("PATH", os.devnull)
     assert checker.main(["name:tag"]) == 1
     assert "The docker command was not found." in capsys.readouterr().err
+
+
+def test_the_local_website_uses_the_restricted_login() -> None:
+    addresses = re.findall(r"PENNYTRACK_DATABASE_URL: (\S+)", read("compose.yaml"))
+    assert len(addresses) == 1
+    assert addresses[0].startswith("postgresql://pennytrack_app:")

@@ -39,6 +39,9 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M19 | 11 | A connection to Postgres on another computer goes on without encryption, and says nothing, if the server does not offer it. A file on a Mac has no such journey. | No | Reading the connection library's rules | Such a database is always reached encrypted, and the website refuses settings that ask for less. |
 | M20 | 12 | Every page loaded all expenses, and the dashboard did so four times. With 10,000 expenses that is an estimated 3 MB for one view, and the free database allows 5 GB a month. | No, no test has that many or measures traffic | Measuring | Postgres answers, and a test fails if a page loads everything (ADR 0040). |
 | M21 | 12 | Searching for a hidden NUL character, or opening a page with a number of 20 digits, would be an error in Postgres. In Python both find nothing. | No | Asking both the same odd questions | They still find nothing, and never reach Postgres. |
+| M22 | 13 | An administrator with limited powers, as on Neon, locks itself out if it hands over the schema before the tables. | No, the test login is all-powerful, and it worked there | A trial with a login like Neon's | The tables go first, and a test migrates with such a login. |
+| M23 | 13 | Once Postgres keeps accounts apart, no test would notice if the code's own filter disappeared. | No, they would all have gone on passing | Thinking about what the tests still prove | Some tests run without the rules on purpose, so both are tested. |
+| M24 | 13 | Choosing an expense's number locks the account's row, and Postgres asks for the right to change that row for it. A login that may only read accounts could not add an expense. | No, the test login may do everything | A trial | The login may lock the row, and a rule refuses to change it. |
 
 ## What the existing tests protected
 
@@ -66,9 +69,12 @@ says honestly whether an existing test caught it. The write-up at the end of
   and API replies of the Mac edition were compared before and after. They are
   the same, apart from random form tokens, file times and the order of the
   words in one header.
+- **Step 13:** no file of the Mac edition was changed. The website's Postgres
+  tests now use its restricted login. What they check is the same.
 
 ## To check on the real host
 
-- That Neon allows the database roles in ADR 0035.
+- That Neon allows the database roles in ADR 0035, including the owner, which has
+  no password.
 - Safari's sign-in, because Safari may not accept secure cookies on
   `localhost`.

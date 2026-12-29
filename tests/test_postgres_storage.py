@@ -14,11 +14,13 @@ from typing import TypeVar
 import psycopg
 import pytest
 from conftest import add_account
+from postgres import as_operator
 
 from pennytrack.budgets import BudgetChange, Month
 from pennytrack.repository import StorageError
 from pennytrack.validation import ValidationError
 from pennytrack_hosted.postgres_storage import PostgresStorage
+from pennytrack_hosted.request_database import use_account
 
 T = TypeVar("T")
 DECEMBER = Month.parse("2026-12")
@@ -29,6 +31,7 @@ def in_one_request(
 ) -> T:
     """Do ``work`` in one transaction and save it."""
     with psycopg.connect(url) as connection:
+        use_account(connection, account)
         return work(PostgresStorage(connection, account, for_change=True))
 
 
@@ -62,6 +65,8 @@ def test_accounts_do_not_see_or_change_each_other(hosted_database: str) -> None:
         storage.save_setting("currency_symbol", "\u20ac")
 
     in_one_request(hosted_database, ana, fill)
+    # Without the help of Postgres's rules: the code has to filter as well.
+    hosted_database = as_operator(hosted_database)
     with psycopg.connect(hosted_database) as connection:
         bens = PostgresStorage(connection, ben, for_change=True)
         assert bens.list_budget_changes() == []

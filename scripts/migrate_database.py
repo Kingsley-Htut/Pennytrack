@@ -7,6 +7,9 @@ Usage:
     python scripts/migrate_database.py status
     python scripts/migrate_database.py forward
     python scripts/migrate_database.py back
+    python scripts/migrate_database.py logins
+
+``logins`` sets the passwords of the website's login and the backup login.
 
 It takes the database's address from PENNYTRACK_MIGRATION_DATABASE_URL, or
 asks for it without showing what is typed. Never put the address in the
@@ -39,6 +42,15 @@ SCHEMA = "pennytrack"
 LOCK_NUMBER = 7_326_694_001
 # Give up instead of waiting for ever for the website or another migration.
 WAIT_FOR_LOCK = "30s"
+
+
+# The logins, and where their new passwords can come from. Otherwise the command
+# asks. Nothing typed is shown.
+LOGINS = {
+    "pennytrack_app": "PENNYTRACK_NEW_APP_PASSWORD",
+    "pennytrack_backup": "PENNYTRACK_NEW_BACKUP_PASSWORD",
+}
+SHORTEST_PASSWORD = 24
 
 
 class MigrationProblem(Exception):
@@ -119,6 +131,8 @@ def losses(url: str, version: str) -> list[str]:
     module = scripts().get_revision(version).module
     lines = []
     with psycopg.connect(url, connect_timeout=15) as connection:
+        # An error is better than a count that leaves out what a rule hides.
+        connection.execute("SET row_security = off")
         for table in module.DELETED_BY_GOING_BACK:
             name = sql.Identifier(SCHEMA, table)
             row = connection.execute(
@@ -170,12 +184,37 @@ def do_back(url: str) -> None:
     print(f"DONE: the database is at version {stored_version(url) or 'none'}.")
 
 
+def do_logins(url: str, environment: Mapping[str, str]) -> None:
+    """Give the restricted logins their passwords."""
+    chosen = {}
+    for role, setting in LOGINS.items():
+        password = environment.get(setting, "").strip() or getpass.getpass(
+            f"New password for {role} (not shown, empty to skip): "
+        )
+        if password and len(password) < SHORTEST_PASSWORD:
+            raise MigrationProblem(
+                f"A password needs at least {SHORTEST_PASSWORD} characters. "
+                "Nothing was changed."
+            )
+        if password:
+            chosen[role] = password
+    with psycopg.connect(url, connect_timeout=15) as connection:
+        for role, password in chosen.items():
+            # Neon accepts passwords only as they are, not already scrambled.
+            connection.execute(
+                sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(
+                    sql.Identifier(role), sql.Literal(password)
+                )
+            )
+    print(f"DONE: new passwords for {', '.join(chosen) or 'no login'}.")
+
+
 def main(
     argv: Sequence[str] | None = None, environment: Mapping[str, str] = os.environ
 ) -> int:
     """Run one command. Return 0 if it worked."""
     parser = argparse.ArgumentParser(description="Change the hosted database.")
-    parser.add_argument("command", choices=("status", "forward", "back"))
+    parser.add_argument("command", choices=("status", "forward", "back", "logins"))
     parser.add_argument(
         "--yes",
         action="store_true",
@@ -192,8 +231,10 @@ def main(
             do_status(url)
         elif options.command == "forward":
             do_forward(url, sure=options.yes)
-        else:
+        elif options.command == "back":
             do_back(url)
+        else:
+            do_logins(url, environment)
     except MigrationProblem as problem:
         print(f"STOP: {problem}", file=sys.stderr)
         return 1
@@ -201,7 +242,7 @@ def main(
         # The error's own text can show the address, so only its kind is named.
         cause = getattr(error, "orig", None) or error
         print(f"STOP: the database said no ({type(cause).__name__}).", file=sys.stderr)
-        print("A failed migration changes nothing.", file=sys.stderr)
+        print("The step that failed changed nothing.", file=sys.stderr)
         return 1
     return 0
 

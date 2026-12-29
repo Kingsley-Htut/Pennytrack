@@ -7,11 +7,14 @@ A failure names the question. The seed is fixed, so it can be repeated.
 
 import datetime
 import random
+from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
+import psycopg
 import pytest
 from conftest import add_account
+from postgres import as_operator
 
 from pennytrack.models import NewExpense
 from pennytrack.money import from_cents
@@ -26,6 +29,7 @@ from pennytrack.queries import (
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.validation import ValidationError
 from pennytrack_hosted.postgres_storage import PostgresStorage
+from pennytrack_hosted.request_database import use_account
 
 SEED = 131
 QUESTIONS = 400
@@ -81,19 +85,32 @@ def random_question(rng: random.Random) -> ExpenseQuestion:
     )
 
 
-@pytest.fixture
-def storage(postgres_storage: PostgresStorage, hosted_database: str) -> PostgresStorage:
-    """An account with awkward expenses, next to another one that has more."""
+@pytest.fixture(params=["restricted login", "without the rules"])
+def storage(
+    request: pytest.FixtureRequest, hosted_database: str
+) -> Iterator[PostgresStorage]:
+    """An account with awkward expenses, next to another one that has more.
+
+    It is asked as the website asks, and once more as the administrator, whom
+    Postgres's rules do not stop. So the code's own filter is tested too.
+    """
     rng = random.Random(SEED)
-    postgres_storage.add_many(made_up_expenses(rng, 600))
-    # Gaps, and numbers whose order is not the order of the dates.
-    for number in rng.sample(range(1, 600), 40):
-        postgres_storage.delete(f"EXP-{number:04d}")
-    neighbour = PostgresStorage(
-        postgres_storage._connection, add_account(hosted_database), for_change=True
-    )
-    neighbour.add_many(made_up_expenses(rng, 700))
-    return postgres_storage
+    mine, other = add_account(hosted_database), add_account(hosted_database)
+    with psycopg.connect(hosted_database) as connection:
+        use_account(connection, mine)
+        storage = PostgresStorage(connection, mine, for_change=True)
+        storage.add_many(made_up_expenses(rng, 600))
+        # Gaps, and numbers whose order is not the order of the dates.
+        for number in rng.sample(range(1, 600), 40):
+            storage.delete(f"EXP-{number:04d}")
+        use_account(connection, other)
+        neighbour = PostgresStorage(connection, other, for_change=True)
+        neighbour.add_many(made_up_expenses(rng, 700))
+    if request.param == "without the rules":
+        hosted_database = as_operator(hosted_database)
+    with psycopg.connect(hosted_database) as connection:
+        use_account(connection, mine)
+        yield PostgresStorage(connection, mine, for_change=False)
 
 
 def test_the_same_random_questions_get_the_same_pages(

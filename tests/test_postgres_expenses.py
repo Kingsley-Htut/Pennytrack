@@ -18,12 +18,14 @@ from pathlib import Path
 import psycopg
 import pytest
 from conftest import add_account
+from postgres import as_operator
 
 from pennytrack.models import NewExpense
 from pennytrack.reporting import summarise, totals_by_category, totals_by_month
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack_hosted.postgres_repository import PostgresExpenses
+from pennytrack_hosted.request_database import use_account
 
 DAY = datetime.date(2026, 12, 10)
 NAMES = ("Food", "FOOD", "Caf\u00e9", "Stra\u00dfe", "STRASSE", "\u98df\u8d39")
@@ -40,6 +42,7 @@ def in_one_request(
 ) -> object:
     """Do ``work`` in a transaction of its own and save it."""
     with psycopg.connect(address) as connection:
+        use_account(connection, account)
         return work(PostgresExpenses(connection, account, for_change=True))
 
 
@@ -92,7 +95,8 @@ def test_a_number_that_cannot_exist_is_not_found(
 
 def test_each_account_has_its_own_numbers_and_expenses(hosted_database: str) -> None:
     first, second = add_account(hosted_database), add_account(hosted_database)
-    with psycopg.connect(hosted_database) as connection:
+    # Without the help of Postgres's rules: the code has to filter as well.
+    with psycopg.connect(as_operator(hosted_database)) as connection:
         mine = PostgresExpenses(connection, first, for_change=True)
         theirs = PostgresExpenses(connection, second, for_change=True)
         kept = [mine.add(draft("Mine 1")), mine.add(draft("Mine 2"))]
