@@ -1,6 +1,7 @@
 """The Mac edition never depends on the hosted one (ADR 0033, NFR-41)."""
 
 import ast
+import re
 import subprocess
 import sys
 import tomllib
@@ -15,6 +16,7 @@ HOSTED = "pennytrack_hosted"
 IMPORT_EVERYTHING = f"""
 import importlib, pkgutil, sys, tempfile, pathlib
 sys.modules["{HOSTED}"] = None
+sys.modules["psycopg"] = None
 import pennytrack
 for module in pkgutil.walk_packages(pennytrack.__path__, "pennytrack."):
     if module.name != "pennytrack.__main__":
@@ -69,3 +71,15 @@ def test_the_shared_pages_do_not_name_the_mac_parts() -> None:
         for module in imported_names(LOCAL / "web" / f"{name}.py"):
             for part in ("sqlite", "desktop", "backups", "import_1_0", "local_edition"):
                 assert part not in module, f"{name}.py imports {module}"
+
+
+def test_the_hosted_packages_stay_out_of_the_mac_app() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    hosted = project["project"]["optional-dependencies"]["hosted"]
+    names = [re.split(r"[\[=<>;]", item)[0].lower() for item in hosted]
+    assert "psycopg" in names
+    assert all("==" in item for item in hosted)
+    app = project["tool"]["briefcase"]["app"]["pennytrack"]["requires"]
+    core = project["project"]["dependencies"]
+    for item in (*app, *core):
+        assert not item.lower().startswith(tuple(names)), item

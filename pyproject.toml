@@ -24,6 +24,12 @@ desktop = [
     "pywebview>=6.2.1,<7; sys_platform == 'darwin'",  # native window (WKWebView)
 ]
 
+# The hosted edition (ADR 0033, ADR 0034). Exact versions, and never part of the
+# Mac app. The tests need it, so requirements-dev.txt installs it too.
+hosted = [
+    "psycopg[binary]==3.3.11",  # connects Python to Postgres
+]
+
 [project.scripts]
 pennytrack = "pennytrack.cli:main"
 
