@@ -17,6 +17,7 @@ IMPORT_EVERYTHING = f"""
 import importlib, pkgutil, sys, tempfile, pathlib
 sys.modules["{HOSTED}"] = None
 sys.modules["psycopg"] = None
+sys.modules["psycopg_pool"] = None
 sys.modules["alembic"] = None
 import pennytrack
 for module in pkgutil.walk_packages(pennytrack.__path__, "pennytrack."):

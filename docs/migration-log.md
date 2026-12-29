@@ -18,7 +18,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 
 | # | Step | Problem | Existing test | Found by | What was done |
 |---|------|---------|---------------|----------|---------------|
-| M1 | 1 | Two edits of one expense that overlap silently undo each other, because reading and saving are separate transactions. It happens on SQLite too. | No | A trial with two overlapping edits | Expenses get a version number (ADR 0034). Built in issue #129. |
+| M1 | 1 | Two edits of one expense that overlap silently undo each other, because reading and saving are separate transactions. It happens on SQLite too. | No | A trial with two overlapping edits | Expenses get a version number (ADR 0034), and an outdated page is refused with both versions shown (issue #129). |
 | M2 | 1 | SQLite stores the hidden NUL character, which Postgres text cannot hold. Old data could fail to move. | No | Reading the code, then a trial on SQLite | The Mac import removes them and says how many (ADR 0039). |
 | M3 | 4 | With forced row-level security, a migration run by the tables' owner changes 0 rows and gives no error. | No, there was no Postgres | A trial on Postgres 18 | Migrations check how many rows they change (ADR 0035). |
 | M4 | 4 | A backup login without a rule for a table saves that table as empty, with no error. | No, there was no Postgres | A trial on Postgres 18 | Backups compare row counts (ADR 0035). |
@@ -30,8 +30,11 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M10 | 4 | People adding expenses at the same time would get the same number: 19 of 200 attempts clashed. SQLite lets one writer in at a time, so this could not happen. | No, no test adds from several places at once | A trial with 20 clients | The account's row is locked while a number is chosen (ADR 0039). |
 | M11 | 8 | Postgres's `lower()` treats 325 letters differently from PennyTrack's own rule, so two names could count as one category on a page and as two in the database. | Partly: one test uses a German sharp s, but only with SQLite | A comparison of every letter | Postgres's `casefold()` is used, and a test compares every letter (ADR 0039). |
 | M12 | 8 | Postgres sorts names in dictionary order, so "Éclair" would move. | No, no test sorts a name that starts with an accent | A trial | Names are sorted by character code, and a test compares the order with Python's (ADR 0039). |
-| M13 | 8 | The number of a deleted newest expense is used again. A tab that still shows the deleted one could overwrite the new one that took its number. On one Mac with one person this hardly matters. | No | Writing down the rules for edits | Every expense has a hidden random ID as well (issue #128). The check on saving comes with issue #129. |
+| M13 | 8 | The number of a deleted newest expense is used again. A tab that still shows the deleted one could overwrite the new one that took its number. On one Mac with one person this hardly matters. | No | Writing down the rules for edits | Every expense has a hidden random ID as well, and saving checks it (issues #128 and #129). |
 | M14 | 9 | A website that insists on exactly its own database version could not restart between a migration and the update that follows it, and a free service restarts whenever it sleeps. | No, there was no second version to run | Working through an update step by step | Newer versions are accepted, and older ones refused. |
+| M15 | 10 | A form sent twice adds an expense once, but a form that was changed and sent again with the same one-time code would have been dropped while the page said "added". | No | Thinking through the Back button | The code only counts if what the form says is the same. |
+| M16 | 10 | If the connection is lost while a change is being saved, the next page would still say "added". SQLite on the same disk has no such moment. | No | Working through a lost connection | The message is taken away, and the page says that the change could not be confirmed. |
+| M17 | 10 | The fast way to add many rows (`COPY`) does not work with row-level security, so imports would have broken in step 13. | No | Checking Postgres's rules, then a trial | Rows are added with one `INSERT`. |
 
 ## What the existing tests protected
 
@@ -46,6 +49,10 @@ says honestly whether an existing test caught it. The write-up at the end of
 - **Step 9:** no file of the Mac edition was changed. A few tests from step 6
   were updated on purpose: the Dockerfile now also describes the separate
   migration image, and the website says so when its database does not answer.
+- **Step 10:** the shared storage tests ran on Postgres with their checks
+  unchanged, and all of them passed. The shared pages changed again for outdated
+  edits. The 168 pages and API replies of the Mac edition were compared once more
+  and are identical, apart from random form tokens and file times.
 
 ## To check on the real host
 

@@ -24,6 +24,19 @@ class ExpenseNotFoundError(LookupError):
         self.expense_id = expense_id
 
 
+class ExpenseChangedError(Exception):
+    """Raised when an expense changed after the person who changes it saw it.
+
+    Only the hosted edition looks for this (ADR 0039).
+    """
+
+    def __init__(self, expense_id: str) -> None:
+        super().__init__(
+            f"Expense {expense_id} changed after you read it. Nothing was saved."
+        )
+        self.expense_id = expense_id
+
+
 def find_index(expenses: Sequence[Expense], expense_id: str) -> int:
     """Return the position of an expense by ID, or raise ExpenseNotFoundError."""
     for index, expense in enumerate(expenses):

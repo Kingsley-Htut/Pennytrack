@@ -9,6 +9,7 @@ POST only, need the CSRF token (Flask-WTF) and redirect afterwards, so
 refreshing the next page never repeats the change.
 """
 
+import contextlib
 import datetime
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from pennytrack.reporting import (
     totals_by_category,
     totals_by_month,
 )
+from pennytrack.repository import ExpenseNotFoundError
 from pennytrack.settings_service import parse_currency_symbol
 from pennytrack.validation import (
     ValidationError,
@@ -278,11 +280,21 @@ def render_form(
     values: Mapping[str, str],
     categories: Sequence[str],
     errors: Mapping[str, str] | None = None,
+    stamp: str | None = None,
+    form_code: str | None = None,
+    notice: str | None = None,
 ) -> ResponseReturnValue:
-    """Render the add or edit form; a form with errors gets status 400."""
+    """Render the add or edit form; a form with errors gets status 400.
+
+    ``stamp`` and ``form_code`` are sent back with the form, in an edition that
+    uses them. ``notice`` says why the form is shown again.
+    """
     errors = errors or {}
     page = render_template(
         "expenses/form.html",
+        stamp=stamp,
+        form_code=form_code,
+        notice=notice,
         heading=heading,
         action=action,
         submit_label=submit_label,
@@ -307,30 +319,114 @@ def new_expense() -> ResponseReturnValue:
     }
     if request.method == "GET":
         blank = {"date": today().isoformat(), "amount": "", "category": ""}
-        return render_form(values={**blank, "description": ""}, **form)
+        return render_form(
+            values={**blank, "description": ""},
+            form_code=edition().new_form_code(),
+            **form,
+        )
     values = submitted_values()
     fields, errors = parse_expense_form(values, categories)
+    code = request.form.get("form_code", "")
     if errors:
-        return render_form(values=values, errors=errors, **form)
+        # Nothing was added with this code, so the form keeps it.
+        return render_form(values=values, errors=errors, form_code=code or None, **form)
+    edition().use_form_code(repository(), code)
     expense = expense_service().add_expense(**fields)
     flash(f"Expense {expense.id} added.", "success")
     return redirect(url_for("pages.expenses"))
 
 
+EXPENSE_GONE = (
+    "This expense was deleted after you opened it, so your changes were not "
+    "saved. What you typed is still here, and you can add it as a new expense."
+)
+FIELD_LABELS = {
+    "date": "Date",
+    "amount": "Amount",
+    "category": "Category",
+    "description": "Description",
+}
+
+
+@dataclass(frozen=True)
+class ComparedField:
+    """One field of an expense: what is saved now and what was typed."""
+
+    name: str
+    label: str
+    saved: str
+    typed: str
+    different: bool
+
+
+def compare_fields(expense: Expense, typed: Mapping[str, str]) -> list[ComparedField]:
+    """Compare a stored expense with what somebody typed over an older one."""
+    saved = stored_values(expense)
+    compared = []
+    for name, label in FIELD_LABELS.items():
+        text = typed[name].strip()
+        same = text == saved[name]
+        if name == "amount":
+            # "48" and "48.00" are the same amount.
+            with contextlib.suppress(ValidationError):
+                same = parse_amount(text) == expense.amount
+        compared.append(ComparedField(name, label, saved[name], text, not same))
+    return compared
+
+
+def render_changed(expense: Expense, stamp: str | None) -> ResponseReturnValue:
+    """Show what is saved now next to what was typed, and let the person choose."""
+    page = render_template(
+        "expenses/changed.html",
+        expense=expense,
+        fields=compare_fields(expense, submitted_values()),
+        stamp=stamp,
+    )
+    return page, 409
+
+
+def render_gone(categories: Sequence[str]) -> ResponseReturnValue:
+    """Offer to add what was typed for an expense that no longer exists."""
+    page, _ = render_form(
+        heading="Add expense",
+        action=url_for("pages.new_expense"),
+        submit_label="Add it as a new expense",
+        values=submitted_values(),
+        categories=categories,
+        form_code=edition().new_form_code(),
+        notice=EXPENSE_GONE,
+    )
+    return page, 404
+
+
 @pages.route("/expenses/<expense_id>/edit", methods=["GET", "POST"])
 def edit_expense(expense_id: str) -> ResponseReturnValue:
-    """Show the edit form, or save the changes it sends (FR-03)."""
+    """Show the edit form, or save the changes it sends (FR-03).
+
+    In an edition that looks for outdated pages, a form sends back the stamp
+    of the expense it showed (FR-52).
+    """
     service = expense_service()
-    expense = service.get_expense(expense_id)
     categories = category_service().list_categories()
+    sent_stamp = request.form.get("stamp")
+    try:
+        expense = service.get_expense(expense_id)
+    except ExpenseNotFoundError:
+        if sent_stamp is None or not edition().checks_versions():
+            raise
+        return render_gone(categories)
+    stamp = edition().expense_stamp(repository(), expense.id)
     form = {
         "heading": f"Edit {expense.id}",
         "action": url_for("pages.edit_expense", expense_id=expense.id),
         "submit_label": "Save changes",
         "categories": categories,
+        "stamp": stamp,
     }
     if request.method == "GET":
         return render_form(values=stored_values(expense), **form)
+    if stamp is not None and sent_stamp != stamp:
+        return render_changed(expense, stamp)
     values = submitted_values()
     fields, errors = parse_expense_form(values, categories)
     if errors:
@@ -344,12 +440,22 @@ def edit_expense(expense_id: str) -> ResponseReturnValue:
 def delete_expense(expense_id: str) -> ResponseReturnValue:
     """Ask for confirmation, and delete only when the form is sent (FR-03).
 
-    GET only shows the expense, so following a link can never delete it.
+    GET only shows the expense, so following a link can never delete it. An
+    expense that changed since then is shown again instead of deleted, in an
+    edition that looks for outdated pages (FR-52).
     """
     service = expense_service()
     expense = service.get_expense(expense_id)
+    stamp = edition().expense_stamp(repository(), expense.id)
     if request.method == "GET":
-        return render_template("expenses/delete.html", expense=expense)
+        return render_template(
+            "expenses/delete.html", expense=expense, stamp=stamp, changed=False
+        )
+    if stamp is not None and request.form.get("stamp") != stamp:
+        page = render_template(
+            "expenses/delete.html", expense=expense, stamp=stamp, changed=True
+        )
+        return page, 409
     service.delete_expense(expense.id)
     flash(f"Expense {expense.id} deleted.", "success")
     return redirect(url_for("pages.expenses"))

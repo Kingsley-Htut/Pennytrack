@@ -129,3 +129,18 @@ class LocalEdition:
         return run_import(
             storage, database_path(), plan, include_duplicates=include_duplicates
         )
+
+    def checks_versions(self) -> bool:
+        """False: the JSON API works as before 4.0."""
+        return False
+
+    def new_form_code(self) -> str | None:
+        """None: one person on one computer, as before 4.0."""
+        return None
+
+    def use_form_code(self, storage: Storage, code: str) -> None:
+        """Do nothing: this edition's forms have no code."""
+
+    def expense_stamp(self, storage: Storage, expense_id: str) -> str | None:
+        """None: the last change is kept, as before 4.0."""
+        return None

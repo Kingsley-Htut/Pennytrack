@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{%- from "components.html" import banner %}
 {% block title %}Delete {{ expense.id }}{% endblock %}
 {% block content %}
 <h1>Delete {{ expense.id }}</h1>
+{%- if changed %}
+{{ banner("error", "This expense was changed after you opened it, so it was not deleted. This is how it is saved now. Check it, then choose again.") }}
+{%- endif %}
 <p>Are you sure you want to delete this expense? It is removed from the database, and there is no undo.</p>
 <dl class="details">
   <dt>ID</dt>
@@ -17,6 +21,9 @@
 </dl>
 <form method="post" action="{{ url_for('pages.delete_expense', expense_id=expense.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {%- if stamp %}
+  <input type="hidden" name="stamp" value="{{ stamp }}">
+  {%- endif %}
   <div class="form-actions">
     <button class="button button-danger" type="submit">Delete expense</button>
     <a class="button button-secondary" href="{{ url_for('pages.expenses') }}">Cancel</a>
