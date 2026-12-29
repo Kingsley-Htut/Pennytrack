@@ -1,8 +1,8 @@
 """The 4.0 requirements and security threats stay consistent and honest.
 
 The requirements carry on the numbering of 3.1 without gaps or repeats, every
-threat names requirements that exist, and both pages say plainly that the
-hosted edition is not released.
+threat and 4.0 decision record names requirements that exist, and the pages say
+plainly that the hosted edition is not released.
 """
 
 import re
@@ -43,6 +43,15 @@ def test_the_requirements_carry_on_from_3_1() -> None:
         assert new == list(range(first, first + len(new))), prefix
 
 
+def known_requirements() -> set[str]:
+    """Return the ID of every requirement that 4.0 adds."""
+    return {
+        f"{prefix}-{number}"
+        for prefix in ("FR", "NFR")
+        for number in requirement_numbers(REQUIREMENTS, prefix)
+    }
+
+
 def test_the_threats_are_numbered_without_gaps() -> None:
     numbers = list(threat_rows())
     assert numbers
@@ -50,11 +59,7 @@ def test_the_threats_are_numbered_without_gaps() -> None:
 
 
 def test_every_threat_names_requirements_that_exist() -> None:
-    known = {
-        f"{prefix}-{number}"
-        for prefix in ("FR", "NFR")
-        for number in requirement_numbers(REQUIREMENTS, prefix)
-    }
+    known = known_requirements()
     for number, named in threat_rows().items():
         assert set(named) <= known, f"T{number}"
 
@@ -69,3 +74,17 @@ def test_the_readme_links_both_pages_as_unreleased() -> None:
     assert "Being built, not released:" in readme
     assert f"({REQUIREMENTS})" in readme
     assert f"({THREATS})" in readme
+
+
+def test_the_4_0_records_name_requirements_that_exist() -> None:
+    records = sorted((ROOT / "docs" / "decisions").glob("003[3-8]-*.md"))
+    assert len(records) == 6
+    for record in records:
+        named = set(re.findall(r"\bN?FR-\d+\b", record.read_text(encoding="utf-8")))
+        assert named, record.name
+        assert named <= known_requirements(), record.name
+
+
+def test_the_architecture_calls_the_hosted_edition_a_plan() -> None:
+    section = read("docs/architecture.md").split("## The planned hosted edition", 1)[1]
+    assert "None of it is built or released yet." in flat(section)
