@@ -1,0 +1,59 @@
+{% extends "hosted/page.html" %}
+{% from "hosted/parts.html" import brand, google_button %}
+{% block title %}Know where your money went{% endblock %}
+{% block head %}<meta name="description" content="Record what you spend, set budgets, and see each month at a glance.">{% endblock %}
+{% block body %}
+<div class="hero">
+  <header class="hero-header">
+    <span class="brand">{{ brand() }}</span>
+    <a class="hero-link" href="#sign-in">Sign in</a>
+  </header>
+  <div class="hero-inner">
+    <div class="hero-words">
+      <h1>Know where your money went</h1>
+      <p class="hero-lead">Record what you spend, set budgets, and see each month at a glance.</p>
+      <div id="sign-in">{{ google_button() }}</div>
+      <p class="hero-note">Private beta. You need an invitation.</p>
+    </div>
+    <img class="hero-picture" src="{{ url_for('sign_in.static', filename='images/spending.png') }}" width="1056" height="882" alt="A chart of made-up spending by category in December 2026. Housing is the largest at $1,850.00, then Shopping at $1,249.00.">
+  </div>
+</div>
+<main id="main" class="page front-page" tabindex="-1">
+  <section class="feature">
+    <div class="feature-words">
+      <h2>Spot a tight budget early</h2>
+      <p>Set a limit for the month or for one category. PennyTrack marks it at 80%, while you can still change something.</p>
+    </div>
+    <div class="feature-picture"><img src="{{ url_for('sign_in.static', filename='images/budgets.png') }}" width="896" height="912" alt="Three made-up budgets. Overall and Food are marked Approaching, and Entertainment is OK." loading="lazy"></div>
+  </section>
+  <section class="feature feature-turned">
+    <div class="feature-words">
+      <h2>See what changed since last month</h2>
+      <p>Put any two months next to each other and find the category that made the difference.</p>
+    </div>
+    <div class="feature-picture"><img src="{{ url_for('sign_in.static', filename='images/comparison.png') }}" width="896" height="744" alt="A made-up comparison of December and November 2026. Housing is the same, and Shopping went from $0.00 to $1,249.00." loading="lazy"></div>
+  </section>
+  <section class="privacy" aria-labelledby="privacy-heading">
+    <h2 id="privacy-heading">Your data, in plain words</h2>
+    <div class="privacy-facts">
+      <div>
+        <h3>What is stored</h3>
+        <p>Your expenses, budgets, categories and settings, plus your email address and Google account ID.</p>
+      </div>
+      <div>
+        <h3>Who can read it</h3>
+        <p>You, and the person who runs PennyTrack. Never other members. It is not sold or used for ads.</p>
+      </div>
+      <div>
+        <h3>Where, and for how long</h3>
+        <p>In Singapore, until you delete it. Backups are erased within 30 days.</p>
+      </div>
+      <div>
+        <h3>What a beta means</h3>
+        <p>It can pause, or lose recent changes. Export a copy of anything you want to keep.</p>
+      </div>
+    </div>
+  </section>
+  <p>No invitation? <a href="{{ mac_app_url }}">Get PennyTrack for Mac</a>. It is free and keeps everything on your computer.</p>
+</main>
+{% endblock %}

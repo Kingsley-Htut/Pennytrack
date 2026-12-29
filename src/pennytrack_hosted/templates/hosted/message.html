@@ -1,0 +1,9 @@
+{% extends "hosted/card.html" %}
+{% from "hosted/parts.html" import google_button %}
+{% block title %}{{ title }}{% endblock %}
+{% block card %}
+<h1>{{ title }}</h1>
+<p>{{ what }}</p>
+<p class="muted">{{ advice }}</p>
+<div class="card-action">{{ google_button() }}</div>
+{% endblock %}

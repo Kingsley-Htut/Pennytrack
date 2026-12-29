@@ -1,0 +1,10 @@
+{% extends "hosted/card.html" %}
+{% from "hosted/parts.html" import google_button %}
+{% block title %}No invitation{% endblock %}
+{% block card %}
+<h1>There is no invitation for this address</h1>
+<p>You signed in to Google as <strong class="address">{{ email }}</strong>. No account was made.</p>
+<p class="muted">Invited with another address? Sign in again and choose that one. Otherwise ask the person who told you about PennyTrack.</p>
+<div class="card-action">{{ google_button() }}</div>
+<p class="card-after"><a href="{{ mac_app_url }}">Get PennyTrack for Mac instead</a></p>
+{% endblock %}

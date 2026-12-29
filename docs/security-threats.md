@@ -39,6 +39,9 @@ against it, and what it will not protect against. The requirements are in
 ## What it will not protect against
 
 - **A compromised Google account.** Whoever controls it can sign in.
+- **An address with a former owner.** For an address that is not at Gmail, Google
+  confirms that somebody proved it once. An invitation should therefore go to an
+  address whose owner the operator knows.
 - **A compromised host or database provider.** Render and Neon run the service
   and hold its data.
 - **The operator.** The owner can read what members store. PennyTrack does not

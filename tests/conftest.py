@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 
 import psycopg
 import pytest
+import requests
+from fake_google import FakeGoogle
 from postgres import (
     APP_LOGIN,
     HOW_TO_RUN,
@@ -102,3 +104,27 @@ def postgres_storage(hosted_database: str) -> Iterator[PostgresStorage]:
     with psycopg.connect(hosted_database) as connection:
         use_account(connection, account)
         yield PostgresStorage(connection, account, for_change=True)
+
+
+@pytest.fixture(autouse=True)
+def no_internet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail a test that would ask the real Google."""
+
+    def refuse(*arguments: object, **options: object) -> None:
+        raise AssertionError("A test tried to reach the internet.")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", refuse)
+
+
+@pytest.fixture
+def google(monkeypatch: pytest.MonkeyPatch) -> FakeGoogle:
+    """The made-up Google. No request of this test can reach the internet."""
+    fake = FakeGoogle()
+
+    def send(
+        adapter: object, request: requests.PreparedRequest, **options: object
+    ) -> requests.Response:
+        return fake.send(request, **options)
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+    return fake

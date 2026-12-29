@@ -7,7 +7,8 @@ After any other answer, or an error, everything the request did is undone.
 
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Protocol
 
 import psycopg
@@ -98,12 +99,7 @@ class RequestDatabase:
     def open_storage(self) -> Storage:
         """Open this request's transaction and return its storage."""
         account_id = self._current_account()
-        self.check.before_use()
-        self._pool.open()
-        try:
-            connection = self._pool.getconn()
-        except psycopg.Error:
-            raise StorageError(BUSY) from None
+        connection = self._borrow()
         g.database_connection = connection
         for_change = request.method not in READ_ONLY_METHODS
         # A page that only shows something sees one moment of the data in all
@@ -116,6 +112,33 @@ class RequestDatabase:
         )
         use_account(connection, account_id)
         return self._make_storage(connection, account_id, for_change=for_change)
+
+    @contextmanager
+    def without_account(self) -> Iterator[psycopg.Connection]:
+        """Lend a connection for one change, before anyone's account is known.
+
+        Only signing in needs this (accounts.py). No account is set, so the
+        rules hide every private row. The change is saved at the end, or undone
+        after an error.
+        """
+        connection = self._borrow()
+        try:
+            connection.read_only = False
+            connection.isolation_level = IsolationLevel.READ_COMMITTED
+            with plain_errors():
+                yield connection
+                connection.commit()
+        finally:
+            self._pool.putconn(connection)
+
+    def _borrow(self) -> psycopg.Connection:
+        """Take a connection from the pool, or say that the database is busy."""
+        self.check.before_use()
+        self._pool.open()
+        try:
+            return self._pool.getconn()
+        except psycopg.Error:
+            raise StorageError(BUSY) from None
 
     def _save_or_undo(self, response: Response) -> Response:
         """Save after a success and undo after anything else."""

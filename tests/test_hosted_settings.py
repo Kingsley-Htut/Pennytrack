@@ -1,10 +1,13 @@
 """The hosted edition refuses to start with missing or weak settings (FR-47)."""
 
 import pytest
+from made_up_google import CLIENT_ID, CLIENT_SECRET
 
 from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
+    GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET,
     PORT,
     SECRET_KEY,
     SettingsError,
@@ -16,6 +19,8 @@ GOOD = {
     ADDRESS: "pennytrack.example",
     SECRET_KEY: "0123456789abcdefghijklmnopqrstuv",
     DATABASE_URL: "postgresql://app:made-up-password@db.example/pennytrack",
+    GOOGLE_CLIENT_ID: CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: CLIENT_SECRET,
 }
 
 
@@ -24,9 +29,11 @@ def test_good_settings_are_read() -> None:
     assert settings.address == "pennytrack.example"
     assert settings.secret_key == GOOD[SECRET_KEY]
     assert settings.database_url == GOOD[DATABASE_URL]
+    assert settings.google_client_id == CLIENT_ID
+    assert settings.google_client_secret == CLIENT_SECRET
 
 
-@pytest.mark.parametrize("name", [ADDRESS, SECRET_KEY, DATABASE_URL])
+@pytest.mark.parametrize("name", GOOD)
 @pytest.mark.parametrize("value", [None, "", "   "])
 def test_a_missing_setting_is_named(name: str, value: str | None) -> None:
     environment = {key: text for key, text in GOOD.items() if key != name}
@@ -55,6 +62,10 @@ def test_every_problem_is_named_at_once() -> None:
         (SECRET_KEY, "a" * 64),
         (DATABASE_URL, "sqlite:///secret-place.db"),
         (DATABASE_URL, "secret-place"),
+        (GOOGLE_CLIENT_ID, "123456789-madeup"),
+        (GOOGLE_CLIENT_ID, "123-x.apps.googleusercontent.com.evil.example"),
+        (GOOGLE_CLIENT_SECRET, "cut-off"),
+        (GOOGLE_CLIENT_SECRET, "two made-up words with spaces"),
     ],
 )
 def test_a_wrong_value_is_refused_and_never_shown(name: str, value: str) -> None:
@@ -70,6 +81,7 @@ def test_secrets_stay_out_of_the_settings_text() -> None:
     assert "pennytrack.example" in text
     assert GOOD[SECRET_KEY] not in text
     assert "made-up-password" not in text
+    assert CLIENT_SECRET not in text
 
 
 @pytest.mark.parametrize(

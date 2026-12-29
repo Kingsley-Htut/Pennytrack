@@ -81,6 +81,11 @@ Built in issue #132, with these details:
   `pennytrack_signin` comes with the functions it is for.
 - The migration makes the logins without passwords, because the repository is
   public. The operator sets them with `scripts/migrate_database.py logins`.
+- `pennytrack_signin` came with migration 0003 (issue #147). It owns three
+  functions: `sign_in`, `is_invited` and `create_account`. It may add an account
+  but not read accounts, and has no right to any expense.
+- The website has no right to the invitations. It may read the Google address of
+  its own account only.
 - The website may lock its own account's row while it chooses an expense's
   number, but a rule refuses every change to that row.
 - The website refuses to start with a login that could go around the rules.

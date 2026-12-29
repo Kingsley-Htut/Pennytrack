@@ -17,6 +17,8 @@ from pennytrack_hosted.database import ENCRYPTED_MODES, is_nearby
 ADDRESS = "PENNYTRACK_ADDRESS"
 SECRET_KEY = "PENNYTRACK_SECRET_KEY"
 DATABASE_URL = "PENNYTRACK_DATABASE_URL"
+GOOGLE_CLIENT_ID = "PENNYTRACK_GOOGLE_CLIENT_ID"
+GOOGLE_CLIENT_SECRET = "PENNYTRACK_GOOGLE_CLIENT_SECRET"
 # The host names this one itself, so it has no PENNYTRACK_ in front.
 PORT = "PORT"
 DEFAULT_PORT = 8000
@@ -28,6 +30,9 @@ _ADDRESS = re.compile(
     re.ASCII,
 )
 _DATABASE_SCHEMES = ("postgresql://", "postgres://")
+_GOOGLE_CLIENT_ID = re.compile(r"[\w-]+\.apps\.googleusercontent\.com", re.ASCII)
+# Google chooses this secret. The check only catches a wrong or cut-off value.
+_GOOGLE_CLIENT_SECRET = re.compile(r"[\w-]{20,200}", re.ASCII)
 MIN_SECRET_LENGTH = 32
 # A random key of 32 characters has far more. This catches keys such as
 # "aaaa...", not every weak one.
@@ -45,6 +50,8 @@ class HostedSettings:
     address: str
     secret_key: str = field(repr=False)
     database_url: str = field(repr=False)
+    google_client_id: str
+    google_client_secret: str = field(repr=False)
 
 
 def _address_problem(value: str) -> str | None:
@@ -74,10 +81,24 @@ def _database_problem(value: str) -> str | None:
     return None
 
 
+def _google_id_problem(value: str) -> str | None:
+    if _GOOGLE_CLIENT_ID.fullmatch(value) is None:
+        return "must end with .apps.googleusercontent.com"
+    return None
+
+
+def _google_secret_problem(value: str) -> str | None:
+    if _GOOGLE_CLIENT_SECRET.fullmatch(value) is None:
+        return "does not look like a client secret from Google"
+    return None
+
+
 _CHECKS = {
     ADDRESS: _address_problem,
     SECRET_KEY: _secret_problem,
     DATABASE_URL: _database_problem,
+    GOOGLE_CLIENT_ID: _google_id_problem,
+    GOOGLE_CLIENT_SECRET: _google_secret_problem,
 }
 
 
@@ -95,6 +116,8 @@ def read_settings(environment: Mapping[str, str]) -> HostedSettings:
         address=values[ADDRESS].lower(),
         secret_key=values[SECRET_KEY],
         database_url=values[DATABASE_URL],
+        google_client_id=values[GOOGLE_CLIENT_ID],
+        google_client_secret=values[GOOGLE_CLIENT_SECRET],
     )
 
 

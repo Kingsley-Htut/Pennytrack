@@ -12,13 +12,23 @@ from collections.abc import Callable
 from flask import Flask, Response, request
 from flask.typing import ResponseReturnValue
 
-from pennytrack.web.errors import error_response
+from pennytrack.web.errors import error_response, wants_json
 
 # Says only that the website is running (app.py).
 LIVE_ENDPOINT = "live"
-# The only addresses that work without signing in: the style sheets, the
-# script, the icons and the sign of life.
-PUBLIC_ENDPOINTS = frozenset({"static", "favicon", LIVE_ENDPOINT})
+# Files that are the same for everybody, so a browser may keep them.
+SHARED_ENDPOINTS = frozenset({"static", "favicon", "sign_in.static", LIVE_ENDPOINT})
+# The only addresses that work without signing in: those files, and the steps of
+# signing in itself.
+PUBLIC_ENDPOINTS = SHARED_ENDPOINTS | {
+    "sign_in.start",
+    "sign_in.callback",
+    "sign_in.new_account",
+    "sign_in.create_account",
+    "sign_in.ready",
+}
+# A visitor sees the front page here, and a member the dashboard.
+HOME_ENDPOINT = "pages.dashboard"
 
 # On top of the headers that both editions send (pennytrack.web.security).
 HOSTED_HEADERS = {
@@ -32,12 +42,13 @@ HOSTED_HEADERS = {
 WRONG_ADDRESS_MESSAGE = "PennyTrack does not answer at this address."
 SIGN_IN_TITLE = "Sign-in needed"
 SIGN_IN_MESSAGE = (
-    "This page is only for people with an account. Signing in is not available yet."
+    "This page is only for people with an account. Open PennyTrack in your browser "
+    "and sign in first."
 )
 
 
 def nobody() -> bool:
-    """Say that nobody is signed in, which is true until sign-in is built."""
+    """Say that nobody is signed in, which is true until sessions are built."""
     return False
 
 
@@ -51,7 +62,7 @@ def register_hosted_headers(app: Flask) -> None:
     @app.after_request
     def add_headers(response: Response) -> Response:
         response.headers.update(HOSTED_HEADERS)
-        if request.endpoint not in PUBLIC_ENDPOINTS:
+        if request.endpoint not in SHARED_ENDPOINTS:
             # Keep people's data out of the browser's cache, which others who
             # use the same computer could read.
             response.headers["Cache-Control"] = "no-store"
@@ -74,8 +85,17 @@ def register_host_check(app: Flask, address: str) -> None:
         return error_response(400, "Wrong address", WRONG_ADDRESS_MESSAGE)
 
 
-def register_sign_in_check(app: Flask, signed_in: Callable[[], bool]) -> None:
-    """Refuse every page that is not public unless ``signed_in()`` is true."""
+def register_sign_in_check(
+    app: Flask,
+    signed_in: Callable[[], bool],
+    front_page: Callable[[], ResponseReturnValue],
+    visitor_page: Callable[[], ResponseReturnValue],
+) -> None:
+    """Refuse every page that is not public unless ``signed_in()`` is true.
+
+    A visitor gets ``front_page()`` at the website's own address, and
+    ``visitor_page()`` instead of any other page.
+    """
 
     @app.before_request
     def refuse_visitors() -> ResponseReturnValue | None:
@@ -84,4 +104,8 @@ def register_sign_in_check(app: Flask, signed_in: Callable[[], bool]) -> None:
             return None
         if signed_in():
             return None
-        return error_response(401, SIGN_IN_TITLE, SIGN_IN_MESSAGE)
+        if wants_json():
+            return error_response(401, SIGN_IN_TITLE, SIGN_IN_MESSAGE)
+        if request.endpoint == HOME_ENDPOINT and request.method in ("GET", "HEAD"):
+            return front_page()
+        return visitor_page()

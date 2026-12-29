@@ -51,11 +51,32 @@ Options A and D.
 
 How long a session lasts is decided in the step that builds it.
 
+Signing in was built in issue #147, with these details:
+
+- An invitation lasts 14 days and is deleted when it is used.
+- Between Google's answer and "Create account", who somebody is stays in their
+  own browser, in the signed session cookie, for at most 15 minutes. They could
+  read it there but not change it. PennyTrack stores nothing about people who
+  change their mind.
+- The Google ID and the address are in their own table. The address is updated at
+  each sign-in, for display. Nobody is ever looked up by it.
+- Capital letters in an address do not matter, but only A to Z are treated this
+  way. Rules for all languages would call "strasse@" and "straße@" the same, and
+  let a stranger use an invitation. Invitations accept plain letters only.
+- The button is a link, not a form, because the content security policy lets
+  forms go to PennyTrack only. The policy stays as it is.
+- Authlib 1.10.0 checks Google's signed answer. Each request to Google gives up
+  after 10 seconds, because Authlib sets no limit of its own.
+- A Google project for tests works with `localhost` only. The live website gets
+  its own.
+
 ## Consequences
 
 - There are no passwords to leak.
 - Signing out, removing someone and deleting an account take effect at the next
   request.
+- For an address that is not at Gmail, Google says that its owner proved it once,
+  not that they still own it. An old owner could use an invitation sent to it.
 - Every signed-in request needs the database to look the session up.
 - Someone who loses their Google account loses their PennyTrack account.
 - The content security policy allows forms to be sent only to PennyTrack, which

@@ -69,3 +69,18 @@ def add_accounts(
         )
     connection.commit()
     return accounts
+
+
+def add_sign_in_rows(
+    connection: psycopg.Connection, accounts: Sequence[uuid.UUID]
+) -> None:
+    """Give accounts made-up Google identities, and invite one more address."""
+    for number, account in enumerate(accounts):
+        connection.execute(
+            "INSERT INTO pennytrack.google_identities VALUES (%s, %s, %s)",
+            [account, f"10{number}", f"member-{number}@example.com"],
+        )
+    connection.execute(
+        "INSERT INTO pennytrack.invitations (email, expires_at) "
+        "VALUES ('invited@example.com', now() + interval '14 days')"
+    )

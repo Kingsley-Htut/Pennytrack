@@ -14,6 +14,8 @@ services:
       PENNYTRACK_ADDRESS: localhost:8000
       # Without the start script these are empty, and nothing starts.
       PENNYTRACK_SECRET_KEY: ${PENNYTRACK_SECRET_KEY:-}
+      PENNYTRACK_GOOGLE_CLIENT_ID: ${PENNYTRACK_GOOGLE_CLIENT_ID:-}
+      PENNYTRACK_GOOGLE_CLIENT_SECRET: ${PENNYTRACK_GOOGLE_CLIENT_SECRET:-}
       # The restricted login, never the administrator's (ADR 0035).
       PENNYTRACK_DATABASE_URL: postgresql://pennytrack_app:${PENNYTRACK_LOCAL_APP_PASSWORD:-}@db/pennytrack
     # Only this computer can open it.
@@ -71,6 +73,20 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  # Invites people. It runs only when scripts/hosted_invite.zsh asks for it.
+  invitations:
+    image: pennytrack-migrate:local
+    platform: linux/amd64
+    profiles: [operator]
+    entrypoint: [python, scripts/invitations.py]
+    command: [list]
+    environment:
+      PENNYTRACK_MIGRATION_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_PASSWORD:-}@db/pennytrack
+    networks: [back]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
   db:
     image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc

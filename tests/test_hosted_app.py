@@ -11,8 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from fake_google import FakeGoogle
 from flask import Flask
 from flask.testing import FlaskClient
+from made_up_google import CLIENT_ID, CLIENT_SECRET
 
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
@@ -20,6 +22,7 @@ from pennytrack_hosted.app import LIVE_PATH, create_hosted_app
 from pennytrack_hosted.security import (
     LIVE_ENDPOINT,
     PUBLIC_ENDPOINTS,
+    SHARED_ENDPOINTS,
     SIGN_IN_MESSAGE,
 )
 from pennytrack_hosted.settings import HostedSettings
@@ -27,7 +30,11 @@ from pennytrack_hosted.settings import HostedSettings
 ADDRESS = "pennytrack.example"
 BASE = f"https://{ADDRESS}"
 SETTINGS = HostedSettings(
-    ADDRESS, "0123456789abcdefghijklmnopqrstuv", "postgresql://db.example/pennytrack"
+    ADDRESS,
+    "0123456789abcdefghijklmnopqrstuv",
+    "postgresql://db.example/pennytrack",
+    CLIENT_ID,
+    CLIENT_SECRET,
 )
 MAC_ONLY = {"backups", "desktop_pages", "import_1_0"}
 MAC_WORDS = (
@@ -78,7 +85,8 @@ def addresses(app: Flask) -> list[tuple[str, str, str]]:
     found = []
     for rule in app.url_map.iter_rules():
         path = rule.rule.replace("<expense_id>", "EXP-0001")
-        path = path.replace("<path:filename>", "css/base.css")
+        file = "hosted.css" if rule.endpoint == "sign_in.static" else "css/base.css"
+        path = path.replace("<path:filename>", file)
         for method in sorted(rule.methods or ()):
             found.append((method, path, rule.endpoint))
     return found
@@ -87,14 +95,22 @@ def addresses(app: Flask) -> list[tuple[str, str, str]]:
 # Closed by default
 
 
-def test_every_page_is_closed_unless_it_is_public(tmp_path: Path) -> None:
+def test_every_page_is_closed_unless_it_is_public(
+    tmp_path: Path, google: FakeGoogle
+) -> None:
     app = build(tmp_path, signed_in=False)
     client = client_for(app)
     checked = 0
     for method, path, endpoint in addresses(app):
         reply = client.open(path, method=method, base_url=BASE)
-        if endpoint in PUBLIC_ENDPOINTS:
+        if endpoint in SHARED_ENDPOINTS:
             assert reply.status_code == 200, (method, path)
+        elif endpoint in PUBLIC_ENDPOINTS:
+            # The steps of signing in (test_sign_in.py).
+            assert reply.status_code != 401, (method, path)
+        elif endpoint == "pages.dashboard" and method != "OPTIONS":
+            assert reply.status_code == 200
+            assert b"Dashboard" not in reply.data
         else:
             assert reply.status_code == 401, (method, path)
             checked += 1
@@ -102,27 +118,33 @@ def test_every_page_is_closed_unless_it_is_public(tmp_path: Path) -> None:
     assert not (tmp_path / "test.db").exists()
 
 
-def test_only_style_files_icons_and_the_sign_of_life_are_public() -> None:
-    assert PUBLIC_ENDPOINTS == {"static", "favicon", "live"}
+def test_only_shared_files_and_the_steps_of_signing_in_are_public() -> None:
+    assert SHARED_ENDPOINTS == {"static", "favicon", "live", "sign_in.static"}
+    steps = {"start", "callback", "new_account", "create_account", "ready"}
+    assert PUBLIC_ENDPOINTS == SHARED_ENDPOINTS | {f"sign_in.{step}" for step in steps}
 
 
 def test_nobody_is_signed_in_unless_a_caller_says_so() -> None:
     client = client_for(create_hosted_app(SETTINGS))
-    assert client.get("/", base_url=BASE).status_code == 401
+    assert client.get("/expenses", base_url=BASE).status_code == 401
+    assert client.get("/api/expenses", base_url=BASE).status_code == 401
+    page = client.get("/", base_url=BASE).get_data(as_text=True)
+    assert "Know where your money went" in page
 
 
 def test_a_new_page_is_closed_until_it_is_opened_on_purpose(tmp_path: Path) -> None:
     app = build(tmp_path, signed_in=False)
-    app.add_url_rule("/new-page", "new_page", lambda: "private")
+    app.add_url_rule("/new-page", "new_page", lambda: "made-up words")
     reply = client_for(app).get("/new-page", base_url=BASE)
     assert reply.status_code == 401
-    assert b"private" not in reply.data
+    assert b"made-up words" not in reply.data
 
 
 def test_a_closed_page_explains_itself_without_the_menu(tmp_path: Path) -> None:
     client = client_for(build(tmp_path, signed_in=False))
     page = client.get("/expenses", base_url=BASE).get_data(as_text=True)
-    assert SIGN_IN_MESSAGE in page
+    assert "This page is only for people with an account." in page
+    assert 'href="/sign-in"' in page
     assert 'href="/expenses"' not in page
     assert "Add expense" not in page
 
@@ -187,7 +209,8 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     }
     hosted = {rule.endpoint for rule in build(tmp_path).url_map.iter_rules()}
     missing = local - hosted
-    assert hosted - local == {LIVE_ENDPOINT}
+    assert hosted - local == PUBLIC_ENDPOINTS - {"static", "favicon"}
+    assert LIVE_ENDPOINT in hosted
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY
     assert not {endpoint for endpoint in hosted if endpoint.split(".")[0] in MAC_ONLY}
 
@@ -198,7 +221,8 @@ def test_every_page_works_and_says_nothing_about_a_mac(
     app = member.application
     seen = 0
     for method, path, endpoint in addresses(app):
-        if method != "GET" or endpoint == "static":
+        # Someone who is signing in has no pages yet (test_sign_in.py).
+        if method != "GET" or endpoint == "static" or "sign_in" in endpoint:
             continue
         reply = member.get(path, base_url=BASE)
         assert reply.status_code == 200, path

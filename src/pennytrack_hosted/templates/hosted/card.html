@@ -1,0 +1,10 @@
+{% extends "hosted/page.html" %}
+{% from "hosted/parts.html" import brand %}
+{% block body %}
+<main id="main" class="card-page" tabindex="-1">
+  <a class="brand" href="{{ url_for('pages.dashboard') }}">{{ brand() }}</a>
+  <div class="task-card">
+    {% block card %}{% endblock %}
+  </div>
+</main>
+{% endblock %}

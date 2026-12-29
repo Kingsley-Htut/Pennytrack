@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 from conftest import BACKUP_PASSWORD
-from made_up import add_accounts
+from made_up import add_accounts, add_sign_in_rows
 from postgres import as_operator, signed_in_as
 from psycopg import sql
 from test_migrations_postgres import TOOL
@@ -18,7 +18,18 @@ from pennytrack_hosted.request_database import use_account
 
 # Tables without anybody's data. Everything else needs rules.
 NOT_PRIVATE = {"schema_version"}
-PRIVATE = ("accounts", "expenses", "categories", "budget_changes", "settings")
+OWN_ROWS = (
+    "accounts",
+    "expenses",
+    "categories",
+    "budget_changes",
+    "settings",
+    "google_identities",
+)
+# The website has no right to these at all, not even for its own account.
+NO_ACCESS = ("invitations",)
+PRIVATE = (*OWN_ROWS, *NO_ACCESS)
+SIGN_IN = "pennytrack_signin"
 APP = "pennytrack_app"
 REFUSED = psycopg.errors.InsufficientPrivilege
 
@@ -67,11 +78,20 @@ def test_every_table_has_its_rules(hosted_database: str) -> None:
         assert bound, f"{name} has no row-level security."
         assert (name, "pennytrack_backup", "SELECT", "true") in rules, name
         mine = [qual for t, role, _, qual in rules if (t, role) == (name, APP)]
+        if name in NO_ACCESS:
+            assert not mine, name
+            continue
         assert mine and all("account_id" in qual for qual in mine), name
-    assert {role for _, role, _, _ in rules} == {APP, "pennytrack_backup"}
+    assert {role for _, role, _, _ in rules} == {APP, "pennytrack_backup", SIGN_IN}
+    # Signing in reaches three tables and no expense.
+    assert {t for t, role, _, _ in rules if role == SIGN_IN} == {
+        "accounts",
+        "google_identities",
+        "invitations",
+    }
 
 
-@pytest.mark.parametrize("name", PRIVATE)
+@pytest.mark.parametrize("name", OWN_ROWS)
 def test_without_an_account_there_is_nothing(
     app: psycopg.Connection, name: str
 ) -> None:
@@ -151,6 +171,7 @@ def test_the_account_can_be_locked_but_not_changed(
         "DROP POLICY own_rows ON pennytrack.expenses",
         "SET ROLE pennytrack_owner",
         "SET ROLE pennytrack_backup",
+        "SET ROLE pennytrack_signin",
         "ALTER ROLE pennytrack_app BYPASSRLS",
         "TRUNCATE pennytrack.expenses",
         "CREATE TABLE pennytrack.more ()",
@@ -180,6 +201,9 @@ def test_the_backup_login_reads_everything_and_changes_nothing(
     address = signed_in_as(hosted_database, "pennytrack_backup", BACKUP_PASSWORD)
     everything = {"accounts": 2, "expenses": 50, "categories": 4}
     everything |= {"budget_changes": 6, "settings": 2}
+    everything |= {"google_identities": 2, "invitations": 1}
+    with psycopg.connect(as_operator(hosted_database)) as operator:
+        add_sign_in_rows(operator, accounts)
     with psycopg.connect(address, autocommit=True) as backup:
         assert {name: count(backup, name) for name in PRIVATE} == everything
         for query in (
@@ -211,7 +235,8 @@ def limited_operator(postgres_database: str, migrated_template: str) -> Iterator
         # On its own server it would have made these itself.
         server.execute(
             sql.SQL(
-                "GRANT pennytrack_owner, pennytrack_app, pennytrack_backup TO {} "
+                "GRANT pennytrack_owner, pennytrack_app, pennytrack_backup, "
+                "pennytrack_signin TO {} "
                 "WITH ADMIN OPTION, INHERIT FALSE, SET FALSE"
             ).format(role)
         )
@@ -230,26 +255,35 @@ def test_an_operator_with_limited_powers_can_do_everything(
     with psycopg.connect(limited_operator) as operator:
         add_accounts(operator, (5,))
     assert TOOL.losses(limited_operator, "0001")[0] == "  - expenses: 5 rows"
-    TOOL.back(limited_operator)
-    assert TOOL.stored_version(limited_operator) == "0001"
+    for version in ("0002", "0001"):
+        TOOL.back(limited_operator)
+        assert TOOL.stored_version(limited_operator) == version
     TOOL.forward(limited_operator)
-    for _ in range(2):
+    for _ in range(3):
         TOOL.back(limited_operator)
     assert TOOL.stored_version(limited_operator) is None
 
 
+@pytest.mark.parametrize(
+    ("role", "power", "before"),
+    [
+        ("pennytrack_backup", "BYPASSRLS", "0001"),
+        (SIGN_IN, "BYPASSRLS", "0002"),
+        (SIGN_IN, "LOGIN", "0002"),
+    ],
+)
 def test_a_role_with_too_much_power_stops_the_migration(
-    postgres_database: str, migrated_template: str
+    postgres_database: str, migrated_template: str, role: str, power: str, before: str
 ) -> None:
-    TOOL.forward(postgres_database, "0001")
+    TOOL.forward(postgres_database, before)
     with psycopg.connect(postgres_database, autocommit=True) as operator:
-        operator.execute("ALTER ROLE pennytrack_backup BYPASSRLS")
+        operator.execute(f"ALTER ROLE {role} {power}")
         try:
             with pytest.raises(Exception, match="has too much power"):
                 TOOL.forward(postgres_database)
         finally:
-            operator.execute("ALTER ROLE pennytrack_backup NOBYPASSRLS")
-    assert TOOL.stored_version(postgres_database) == "0001"
+            operator.execute(f"ALTER ROLE {role} NO{power}")
+    assert TOOL.stored_version(postgres_database) == before
 
 
 def test_a_short_password_is_refused(

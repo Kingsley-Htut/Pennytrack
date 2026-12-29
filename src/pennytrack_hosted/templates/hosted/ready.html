@@ -1,0 +1,8 @@
+{% extends "hosted/card.html" %}
+{% block title %}Your account is ready{% endblock %}
+{% block card %}
+<h1>Your account is ready</h1>
+<p>Google confirmed who you are, and PennyTrack found your account.</p>
+<p class="muted">The pages for your expenses are still being built, so there is nothing more to do here yet.</p>
+<p class="card-after"><a href="{{ url_for('pages.dashboard') }}">Back to the front page</a></p>
+{% endblock %}

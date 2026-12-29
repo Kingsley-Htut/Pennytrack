@@ -33,6 +33,15 @@ DOCKER_FOLDERS = (
     Path("/Applications/Docker.app/Contents/Resources/bin"),
 )
 START_SECONDS = 90
+# What a visitor gets. The website has no database and no Google here.
+PAGES = {
+    "/": 200,
+    "/hosted-static/hosted.css": 200,
+    "/expenses": 401,
+    "/api/expenses": 401,
+    "/sign-in/new-account": 400,
+    "/nope": 404,
+}
 STOP_SECONDS = 25
 # Everything the project puts into the image is under /app.
 ALLOWED_IN_APP = {
@@ -42,6 +51,9 @@ ALLOWED_IN_APP = {
     "src/pennytrack",
     "src/pennytrack_hosted",
 }
+# The public list of authorities that proves a website is Google. It looks like a
+# key by its name, but holds none.
+CERTIFICATES = "app/packages/certifi/cacert.pem"
 FORBIDDEN = (
     (re.compile(r"(^|/)\.git(/|$)"), "Git history"),
     (re.compile(r"(^|/)\.env"), "a settings file"),
@@ -88,7 +100,7 @@ def find_problems(names: Iterable[str]) -> list[str]:
         if area not in ALLOWED_IN_APP:
             problems.append(f"/{path} should not be in the image")
         for pattern, meaning in FORBIDDEN:
-            if pattern.search(path):
+            if pattern.search(path) and path != CERTIFICATES:
                 problems.append(f"/{path} looks like {meaning}")
     return problems
 
@@ -175,6 +187,8 @@ def check_running(image: str) -> None:
         *("--publish", "127.0.0.1::8000", "--env", f"PENNYTRACK_ADDRESS={ADDRESS}"),
         *("--env", f"PENNYTRACK_SECRET_KEY={secrets.token_hex(32)}"),
         *("--env", "PENNYTRACK_DATABASE_URL=postgresql://nowhere.test/none"),
+        *("--env", "PENNYTRACK_GOOGLE_CLIENT_ID=0-x.apps.googleusercontent.com"),
+        *("--env", f"PENNYTRACK_GOOGLE_CLIENT_SECRET={secrets.token_hex(16)}"),
         image,
     ) as name:
         port = docker("port", name, "8000/tcp").splitlines()[0].rsplit(":", 1)[1]
@@ -183,11 +197,11 @@ def check_running(image: str) -> None:
                 raise CheckError(f"No answer in {START_SECONDS} seconds.")
             time.sleep(0.25)
         print(f"  ok    ready after {time.monotonic() - began:.1f} seconds")
-        for path, expected in (("/", 401), ("/api/expenses", 401), ("/nope", 404)):
+        for path, expected in PAGES.items():
             status = ask(port, path)
             if status != expected:
                 raise CheckError(f"{path} answered {status}, not {expected}.")
-        print("  ok    the pages it was asked for are closed")
+        print("  ok    the front page is open, and the pages for members are closed")
         write = "open('/app/src/new.py', 'w')"
         tried = subprocess.run(
             ["docker", "exec", name, "python", "-c", write],

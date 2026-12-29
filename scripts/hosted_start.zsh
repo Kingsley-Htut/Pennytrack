@@ -2,7 +2,9 @@
 # Build the hosted edition's image and start it with a throwaway Postgres.
 # Needs Docker Desktop to be open. Stop it with scripts/hosted_stop.zsh.
 #
-# The secrets are random, made at each start, never shown and never saved.
+# The secrets are random, made at each start, never shown and never saved. The
+# client ID and secret from Google are the exception: they come from the Mac's
+# Keychain, or from the environment (docs/hosted-development.md).
 
 emulate -L zsh
 setopt no_unset pipe_fail
@@ -13,6 +15,15 @@ stop() { print -r -- ""; print -r -- "STOP: $1"; exit 1 }
 cd "${0:A:h}/.." || stop "The project folder was not found."
 command -v docker >/dev/null 2>&1 || stop "The docker command was not found. Install Docker Desktop first."
 docker info >/dev/null 2>&1 || stop "Docker is not running. Open Docker Desktop, wait until it is ready and try again."
+
+# Print one value from the environment or the Keychain, or fail quietly.
+google_value() {
+  if [[ -n "${(P)1:-}" ]]; then print -rn -- "${(P)1}"; return 0; fi
+  command -v security >/dev/null 2>&1 && security find-generic-password -a "$USER" -s "$2" -w 2>/dev/null
+}
+PENNYTRACK_GOOGLE_CLIENT_ID="$(google_value PENNYTRACK_GOOGLE_CLIENT_ID pennytrack-google-test-client-id)" || stop "The Google client ID was not found. See docs/hosted-development.md."
+PENNYTRACK_GOOGLE_CLIENT_SECRET="$(google_value PENNYTRACK_GOOGLE_CLIENT_SECRET pennytrack-google-test-secret)" || stop "The Google client secret was not found. See docs/hosted-development.md."
+export PENNYTRACK_GOOGLE_CLIENT_ID PENNYTRACK_GOOGLE_CLIENT_SECRET
 
 # Any copy that still runs has other secrets, so it goes first.
 docker compose down --remove-orphans --timeout 30 >/dev/null 2>&1 || stop "The copy that is running could not be stopped."
@@ -33,4 +44,6 @@ if docker compose up --detach --wait --wait-timeout 180 >/dev/null 2>&1; then :;
 fi
 
 print -r -- ""
-print -r -- "DONE: open http://localhost:8000 in Chrome. Stop it with: zsh scripts/hosted_stop.zsh"
+print -r -- "DONE: open http://localhost:8000 in Chrome."
+print -r -- "Invite an address first: zsh scripts/hosted_invite.zsh add"
+print -r -- "Stop the website with:   zsh scripts/hosted_stop.zsh"
