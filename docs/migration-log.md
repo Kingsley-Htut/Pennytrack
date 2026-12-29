@@ -19,7 +19,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 | # | Step | Problem | Existing test | Found by | What was done |
 |---|------|---------|---------------|----------|---------------|
 | M1 | 1 | Two edits of one expense that overlap silently undo each other, because reading and saving are separate transactions. It happens on SQLite too. | No | A trial with two overlapping edits | Expenses get a version number (ADR 0034). Built in issue #129. |
-| M2 | 1 | SQLite stores the hidden NUL character, which Postgres text cannot hold. Old data could fail to move. | No | Reading the code, then a trial on SQLite | A rule is decided in issue #127. |
+| M2 | 1 | SQLite stores the hidden NUL character, which Postgres text cannot hold. Old data could fail to move. | No | Reading the code, then a trial on SQLite | The Mac import removes them and says how many (ADR 0039). |
 | M3 | 4 | With forced row-level security, a migration run by the tables' owner changes 0 rows and gives no error. | No, there was no Postgres | A trial on Postgres 18 | Migrations check how many rows they change (ADR 0035). |
 | M4 | 4 | A backup login without a rule for a table saves that table as empty, with no error. | No, there was no Postgres | A trial on Postgres 18 | Backups compare row counts (ADR 0035). |
 | M5 | 5 | Every form would fail on the website. Over HTTPS, the form protection needs the browser to say which page sent the form, but PennyTrack's pages told browsers never to say so. On a Mac the pages use plain HTTP, where this is not checked. | No, the tests used HTTP | Reading the library's rules, then a new test over HTTPS | The hosted edition sends `Referrer-Policy: same-origin`. |
@@ -27,6 +27,9 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M7 | 5 | The JSON API would show the server's file paths in its settings and import replies. | No, the tests expected them | Reading the code | Only the local edition adds them. |
 | M8 | 6 | The website ignored the host's request to stop and was killed after 10 seconds, which cuts off anyone whose change is being saved. The first program in a container does not stop on that signal unless it says so. | No, on a Mac Ctrl+C stops it | A trial in a container | The signal is treated as Ctrl+C, so the Mac edition's careful stop is reused. |
 | M9 | 6 | The server would drop the header that says a visitor used HTTPS, so the website would think every visitor used plain HTTP and skip a form check. | No, not even the tests of step 5, which do not use the real server | Reading the server's rules | The header is let through, and only the app decides to believe it. A test uses the real server. |
+| M10 | 4 | People adding expenses at the same time would get the same number: 19 of 200 attempts clashed. SQLite lets one writer in at a time, so this could not happen. | No, no test adds from several places at once | A trial with 20 clients | The account's row is locked while a number is chosen (ADR 0039). |
+| M11 | 8 | Postgres's `lower()` treats 325 letters differently from PennyTrack's own rule, so two names could count as one category on a page and as two in the database. | Partly: one test uses a German sharp s, but only with SQLite | A comparison of every letter | Postgres's `casefold()` is used, and a test compares every letter (ADR 0039). |
+| M12 | 8 | Postgres sorts names in dictionary order, so "Éclair" would move. | No, no test sorts a name that starts with an accent | A trial | Names are sorted by character code, and a test compares the order with Python's (ADR 0039). |
 
 ## What the existing tests protected
 

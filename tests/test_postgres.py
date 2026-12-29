@@ -6,6 +6,7 @@ design rests on (docs/migration-log.md, ADR 0034).
 
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import psycopg
@@ -20,6 +21,8 @@ from postgres import (
 
 ROOT = Path(__file__).resolve().parents[1]
 LARGEST_AMOUNT = 99_999_999_999
+# How the hosted edition compares and sorts names (ADR 0039).
+FOLD = 'casefold({} COLLATE "pg_unicode_fast")'
 
 
 # Finding the Postgres
@@ -116,3 +119,49 @@ def test_text_keeps_its_accents_but_cannot_hold_a_nul(postgres_database: str) ->
             assert row == (word,)
         with pytest.raises(psycopg.DataError):
             connection.execute("INSERT INTO words VALUES (%s)", ["a\x00b"])
+
+
+def test_names_are_compared_exactly_as_python_compares_them(
+    postgres_database: str,
+) -> None:
+    letters = "chr(code)"
+    query = f"""
+        SELECT code, {FOLD.format(letters)}
+        FROM generate_series(1, 1114111) AS code
+        WHERE code NOT BETWEEN 55296 AND 57343
+          AND {FOLD.format(letters)} <> {letters}
+    """
+    with psycopg.connect(postgres_database) as connection:
+        folded = {chr(code): form for code, form in connection.execute(query)}
+    # Postgres knows some letters that are newer than this Python's tables.
+    known = {
+        letter: form
+        for letter, form in folded.items()
+        if not unicodedata.category(letter) == "Cn"
+    }
+    everything = map(chr, (*range(1, 0xD800), *range(0xE000, 0x110000)))
+    expected = {
+        letter: letter.casefold()
+        for letter in everything
+        if letter.casefold() != letter
+    }
+    assert len(expected) > 1000
+    assert known == expected
+
+
+def test_names_are_sorted_exactly_as_python_sorts_them(postgres_database: str) -> None:
+    names = ["zoo", "\u00c9clair", "Caf\u00e9", "apple", "STRASSE", "\u98df\u8d39"]
+    names += [
+        "Stra\u00dfe",
+        "\u00d1and\u00fa",
+        "banana",
+        "CAF\u00c9",
+        "\u039f\u0394\u039f\u03a3",
+    ]
+    query = f"""
+        SELECT name FROM unnest(%s::text[]) WITH ORDINALITY AS given (name, place)
+        ORDER BY {FOLD.format("name")} COLLATE "C", place
+    """
+    with psycopg.connect(postgres_database) as connection:
+        rows = connection.execute(query, [names]).fetchall()
+    assert [name for (name,) in rows] == sorted(names, key=str.casefold)
