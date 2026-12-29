@@ -41,12 +41,18 @@ Every record listed here has the status Accepted.
 | [0030](0030-mit-licence.md) | PennyTrack is released under the MIT licence | 3.1 |
 | [0031](0031-contributions-and-support.md) | Issues and pull requests are welcome, with no promised reply time | 3.1 |
 | [0032](0032-release-packaging.md) | A script zips a checked build as the release download | 3.1 |
+| [0033](0033-two-editions-in-one-repository.md) | Two editions in one repository | 4.0, being built |
+| [0034](0034-postgres-and-one-transaction-per-request.md) | Postgres 18, with one transaction for each request | 4.0, being built |
+| [0035](0035-database-roles-and-row-level-security.md) | Database roles and row-level security | 4.0, being built |
+| [0036](0036-google-sign-in-invitations-and-sessions.md) | Google sign-in, invitations and our own sessions | 4.0, being built |
+| [0037](0037-migrations-with-alembic.md) | Postgres migrations with Alembic | 4.0, being built |
+| [0038](0038-one-image-on-render-and-neon.md) | One container image, on Render and Neon | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0033) and the same layout as records 0005 onwards:
+Use the next number (0039) and the same layout as records 0005 onwards:
 
-- a title line, `# 0033: Title`
+- a title line, `# 0039: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

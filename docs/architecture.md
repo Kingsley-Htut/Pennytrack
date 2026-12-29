@@ -7,9 +7,12 @@ The reasons behind each design choice are in the
 [architecture decision records](decisions/README.md) (ADRs), which this file
 links to by number.
 
-The last section, [The 3.0 desktop app](#the-30-desktop-app), shows how the
+The section [The 3.0 desktop app](#the-30-desktop-app), shows how the
 Mac app fits around the rest: its layers, how it is built and installed, and
 what happens at launch, during use and at quit.
+
+One part describes something that is not built yet:
+[The planned hosted edition](#the-planned-hosted-edition).
 
 PennyTrack is a local, single-user expense tracker with front ends on one
 core: the Mac app (PennyTrack.app), which shows the web app's pages in its
@@ -666,3 +669,44 @@ what to do, with "Show Log File" when there is a log, and quits (FR-25).
 ### New dependencies
 
 Added in Step 7; see [Dependencies](#dependencies).
+
+## The planned hosted edition
+
+**This part is a plan. None of it is built or released yet.** It comes from the
+[4.0 requirements](requirements-v4.md), the
+[security threats](security-threats.md) and ADRs 0033 to 0038. Each step of 4.0
+moves what it builds into the sections above.
+
+```text
+Browser --HTTPS--> Render: the website --encrypted SQL--> Neon: Postgres 18
+   |                                                      (row-level security)
+   +--sign-in--> Google
+The owner's Mac --migrations and encrypted backups, separate logins--> Neon
+```
+
+```text
+src/pennytrack          shared pages, services and rules, and the Mac edition
+   ^
+   |  imports (never the other way)
+src/pennytrack_hosted   builds the website: sign-in, sessions, Postgres storage
+```
+
+### A member adds an expense
+
+1. The browser sends the form with its session cookie and form token.
+2. The website checks the address and the form token, then opens a transaction.
+3. A sign-in function in Postgres turns the hashed session ID into an account.
+   Without a valid session, the member is sent to sign in.
+4. The account is set for this transaction, and the service checks the fields.
+5. Postgres locks the account's row, picks the next expense number and saves
+   the amount as whole cents. Its rules check that the row belongs to the
+   account.
+6. The transaction is saved, and only then is the reply sent. If anything
+   fails, nothing is saved.
+
+### If it grew
+
+Always-on hosting and managed backups would come first. Sessions and previewed
+imports are kept in Postgres, not in the website's memory, so a second copy of
+the website could be added later. Caching and queues are not needed at this
+size.

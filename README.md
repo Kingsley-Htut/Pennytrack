@@ -362,7 +362,7 @@ and the [manual UI checklist](docs/manual-ui-checklist.md). See
 - Being built, not released: the [4.0 requirements](docs/requirements-v4.md) and
   the [security threats](docs/security-threats.md) for a hosted edition
 - [Architecture](docs/architecture.md) and the
-  [architecture decision records](docs/decisions/README.md) (0001 to 0032)
+  [architecture decision records](docs/decisions/README.md) (0001 to 0038)
 - [UI design](docs/ui-design.md)
 - [Testing](docs/testing.md), the
   [manual app checklist](docs/manual-app-checklist.md) and the
