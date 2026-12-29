@@ -1,4 +1,4 @@
-"""The front page and signing in with Google, by invitation only (ADR 0036).
+"""The front page, and signing in and out, by invitation only (ADR 0036).
 
 Someone presses the button, proves at Google who they are and comes back. If
 they have an account they are done. If they have an invitation, they first read
@@ -6,10 +6,12 @@ what is stored, and an account is made only when they agree. In between, who
 they are is kept in their own browser, in the signed session cookie, for a short
 time. PennyTrack stores nothing about people who change their mind.
 
-Nobody stays signed in yet: a later step of 4.0 adds sessions.
+Whoever is let in gets a session (sessions.py). The pages for expenses are still
+closed, so for now a member sees who they are and can sign out.
 """
 
 import time
+from collections.abc import Callable
 
 from flask import (
     Blueprint,
@@ -32,6 +34,7 @@ from pennytrack_hosted.google import (
     SignInExpiredError,
     SignInFailedError,
 )
+from pennytrack_hosted.sessions import Sessions
 
 NAME = "sign_in"
 CALLBACK_PATH = "/sign-in/callback"
@@ -39,9 +42,8 @@ MAC_APP_URL = "https://github.com/Kingsley-Htut/Pennytrack"
 # How long somebody may take to read what is stored.
 READING_SECONDS = 15 * 60
 
-# Keys in the session cookie.
+# A key in the cookie for forms and messages. It never says who is signed in.
 _NEWCOMER = "newcomer"
-_READY = "account_ready"
 
 # (status, title, what happened, what to do)
 Message = tuple[int, str, str, str]
@@ -70,6 +72,32 @@ NOT_READY: Message = (
     "Its database does not answer. It may only be waking up.",
     "Wait a minute, then sign in again.",
 )
+ENDED: Message = (
+    401,
+    "Welcome back",
+    "You were signed out. That usually happens after a day without PennyTrack, and "
+    "after a week in any case. Everything you saved is still there.",
+    "A form you had not sent was not saved.",
+)
+SIGNED_OUT: Message = (
+    200,
+    "You are signed out",
+    "Nobody can open your PennyTrack in this browser now.",
+    "You may still be signed in to Google. On a shared computer, sign out there too.",
+)
+NOT_SIGNED_OUT: Message = (
+    503,
+    "You are still signed in",
+    "PennyTrack could not reach its database, so it could not sign you out.",
+    "Wait a minute, go back and choose Sign out again.",
+)
+BLOCKED: Message = (
+    403,
+    "Your access has been stopped",
+    "Google confirmed who you are, but this account may not sign in at the moment. "
+    "Its data has not been deleted.",
+    "Ask the person who runs PennyTrack.",
+)
 SIGN_IN_FIRST: Message = (
     401,
     "Sign in first",
@@ -91,25 +119,49 @@ def return_address(address: str) -> str:
 def show_message(message: Message) -> ResponseReturnValue:
     """Show one of the messages above on a card, with the button to try again."""
     status, title, what, advice = message
-    page = render_template("hosted/message.html", title=title, what=what, advice=advice)
+    # Signing in again helps with everything except these two.
+    button = message not in (NOT_SIGNED_OUT, BLOCKED)
+    page = render_template(
+        "hosted/message.html", title=title, what=what, advice=advice, button=button
+    )
     return page, status
 
 
-def front_page() -> ResponseReturnValue:
-    """Show the page for people who are not signed in.
-
-    Whoever was reading what is stored and comes here has changed their mind.
+def closed_pages(
+    sessions: Sessions,
+) -> tuple[Callable[[], ResponseReturnValue], Callable[[], ResponseReturnValue]]:
+    """Return what to show at the website's own address, and instead of any other
+    page, while the pages for expenses are closed.
     """
-    session.pop(_NEWCOMER, None)
-    return render_template("hosted/front.html", mac_app_url=MAC_APP_URL)
+
+    def home() -> ResponseReturnValue:
+        # Whoever was reading what is stored and comes here changed their mind.
+        session.pop(_NEWCOMER, None)
+        try:
+            member = sessions.member()
+        except StorageError:
+            return show_message(NOT_READY)
+        if member is not None:
+            return render_template("hosted/member.html", email=member.email)
+        if sessions.has_ended():
+            return show_message(ENDED)
+        return render_template("hosted/front.html", mac_app_url=MAC_APP_URL)
+
+    def other_page() -> ResponseReturnValue:
+        try:
+            member = sessions.member()
+        except StorageError:
+            return show_message(NOT_READY)
+        if member is not None:
+            return redirect(url_for("pages.dashboard"), code=303)
+        return show_message(ENDED if sessions.has_ended() else SIGN_IN_FIRST)
+
+    return home, other_page
 
 
-def visitor_page() -> ResponseReturnValue:
-    """Tell a visitor that a page needs an account."""
-    return show_message(SIGN_IN_FIRST)
-
-
-def register_sign_in(app: Flask, google: Google, accounts: Accounts) -> None:
+def register_sign_in(
+    app: Flask, google: Google, accounts: Accounts, sessions: Sessions
+) -> None:
     """Add the addresses for signing in to ``app``."""
     pages = Blueprint(
         NAME,
@@ -131,7 +183,8 @@ def register_sign_in(app: Flask, google: Google, accounts: Accounts) -> None:
         try:
             person = google.read_answer()
             account = accounts.sign_in(person.google_id, person.email)
-            invited = account is not None or accounts.is_invited(person.email)
+            invited = account is None and accounts.is_invited(person.email)
+            allowed = account is not None and sessions.sign_in(account)
         except SignInCancelledError:
             return show_message(CANCELLED)
         except SignInExpiredError:
@@ -143,7 +196,7 @@ def register_sign_in(app: Flask, google: Google, accounts: Accounts) -> None:
         # Nothing from before is carried over to a person who is now known.
         session.clear()
         if account is not None:
-            return to_ready_page()
+            return to_home_page() if allowed else show_message(BLOCKED)
         if not invited:
             return no_invitation(person)
         remember(person)
@@ -163,20 +216,34 @@ def register_sign_in(app: Flask, google: Google, accounts: Accounts) -> None:
             return show_message(EXPIRED)
         try:
             account = accounts.create(person.google_id, person.email)
+            allowed = account is not None and sessions.sign_in(account)
         except StorageError:
             return show_message(NOT_READY)
         session.clear()
         if account is None:
             # It was removed or ran out while the page was open.
             return no_invitation(person)
-        return to_ready_page()
+        return to_home_page() if allowed else show_message(BLOCKED)
 
-    @pages.get("/sign-in/ready")
-    def ready() -> ResponseReturnValue:
-        # Shown once, and only to the person it is about.
-        if not session.pop(_READY, False):
+    @pages.post("/sign-out")
+    def sign_out() -> ResponseReturnValue:
+        try:
+            sessions.sign_out()
+        except StorageError:
+            return show_message(NOT_SIGNED_OUT)
+        session.clear()
+        return redirect(url_for(f"{NAME}.signed_out"), code=303)
+
+    @pages.get("/signed-out")
+    def signed_out() -> ResponseReturnValue:
+        # Someone who is signed in must not read here that they are not.
+        try:
+            member = sessions.member()
+        except StorageError:
+            return show_message(NOT_READY)
+        if member is not None:
             return redirect(url_for("pages.dashboard"), code=303)
-        return render_template("hosted/ready.html")
+        return show_message(SIGNED_OUT)
 
     app.register_blueprint(pages)
 
@@ -195,14 +262,13 @@ def failed(error: SignInFailedError) -> ResponseReturnValue:
     return show_message(FAILED)
 
 
-def to_ready_page() -> Response:
-    """Go on to the page that says the account is there.
+def to_home_page() -> Response:
+    """Go on to the website's own address, now as a member.
 
     Going to another address takes Google's one-time code out of the browser's
     address bar, and reloading the page does not send a form again.
     """
-    session[_READY] = True
-    return redirect(url_for(f"{NAME}.ready"), code=303)
+    return redirect(url_for("pages.dashboard"), code=303)
 
 
 def remember(person: GoogleIdentity) -> None:

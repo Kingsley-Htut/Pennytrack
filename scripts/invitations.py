@@ -1,4 +1,4 @@
-"""Invite people to the hosted edition, and see or take back invitations.
+"""Decide who may use the hosted edition: invitations and blocked accounts.
 
 This is for the operator. The website cannot make invitations, and its image
 does not contain this file, so there is no page that an attacker could use
@@ -8,9 +8,14 @@ Usage:
     python scripts/invitations.py add
     python scripts/invitations.py list
     python scripts/invitations.py remove
+    python scripts/invitations.py block
+    python scripts/invitations.py unblock
 
-``add`` and ``remove`` ask for the Google address. PennyTrack sends no email:
+All but ``list`` ask for the Google address. PennyTrack sends no email:
 tell the person yourself. An invitation can be used once, within 14 days.
+
+``block`` signs somebody out everywhere at once and keeps them out. Nothing of
+theirs is deleted, and ``unblock`` lets them in again.
 
 The database's address comes from PENNYTRACK_MIGRATION_DATABASE_URL, or the
 command asks for it without showing it. Neither belongs in the command itself,
@@ -22,6 +27,7 @@ import getpass
 import os
 import re
 import sys
+import uuid
 from collections.abc import Mapping, Sequence
 
 import psycopg
@@ -60,6 +66,31 @@ _REMOVE = """
 """
 
 
+# The address is the one that Google named at the last sign-in.
+_BLOCK = """
+    UPDATE pennytrack.accounts SET blocked_at = now()
+    WHERE blocked_at IS NULL AND id IN (
+        SELECT account_id FROM pennytrack.google_identities
+        WHERE lower(email COLLATE "C") = lower(%s::text COLLATE "C")
+    )
+    RETURNING id
+"""
+_UNBLOCK = """
+    UPDATE pennytrack.accounts SET blocked_at = NULL
+    WHERE blocked_at IS NOT NULL AND id IN (
+        SELECT account_id FROM pennytrack.google_identities
+        WHERE lower(email COLLATE "C") = lower(%s::text COLLATE "C")
+    )
+    RETURNING id
+"""
+_LIST_MEMBERS = """
+    SELECT i.email, a.blocked_at
+    FROM pennytrack.google_identities i JOIN pennytrack.accounts a
+        ON a.id = i.account_id
+    ORDER BY lower(i.email COLLATE "C"), a.id
+"""
+
+
 class InvitationProblem(Exception):
     """Raised with a message for the operator when nothing should be done."""
 
@@ -82,7 +113,8 @@ def add(connection: psycopg.Connection, email: str) -> None:
     """Invite somebody, or give an invitation 14 new days."""
     if connection.execute(_HAS_ACCOUNT, [email]).fetchone() == (True,):
         raise InvitationProblem(
-            f"{email} has an account already and can sign in. Nothing was changed."
+            f"{email} has an account already, so nothing was changed. "
+            "If it is blocked, use unblock."
         )
     row = connection.execute(_ADD, [email, DAYS]).fetchone()
     assert row is not None
@@ -91,13 +123,16 @@ def add(connection: psycopg.Connection, email: str) -> None:
 
 
 def show(connection: psycopg.Connection) -> None:
-    """List every invitation that has not been used."""
+    """List the members, and every invitation that has not been used."""
+    members = connection.execute(_LIST_MEMBERS).fetchall()
+    for email, blocked_at in members:
+        state = "member" if blocked_at is None else f"BLOCKED on {blocked_at:%Y-%m-%d}"
+        print(f"  {email}: {state}")
     rows = connection.execute(_LIST).fetchall()
     for email, until, usable in rows:
-        print(f"  {email}: {'until' if usable else 'EXPIRED on'} {until:%Y-%m-%d}")
-    print(
-        f"DONE: {len(rows)} unused {'invitation' if len(rows) == 1 else 'invitations'}."
-    )
+        state = "invited until" if usable else "invitation EXPIRED on"
+        print(f"  {email}: {state} {until:%Y-%m-%d}")
+    print(f"DONE: {len(members)} with an account, {len(rows)} invited.")
 
 
 def remove(connection: psycopg.Connection, email: str) -> None:
@@ -107,24 +142,56 @@ def remove(connection: psycopg.Connection, email: str) -> None:
     print(f"DONE: the invitation for {email} is gone.")
 
 
+def end_sessions(
+    connection: psycopg.Connection, accounts: Sequence[tuple[uuid.UUID]]
+) -> None:
+    """Sign these accounts out in every browser."""
+    connection.execute(
+        "DELETE FROM pennytrack.sessions WHERE account_id = ANY (%s)",
+        [[account for (account,) in accounts]],
+    )
+
+
+def block(connection: psycopg.Connection, email: str) -> None:
+    """Sign somebody out everywhere and keep them out."""
+    blocked = connection.execute(_BLOCK, [email]).fetchall()
+    if not blocked:
+        raise InvitationProblem(f"{email} has no account that could be blocked.")
+    end_sessions(connection, blocked)
+    print(f"DONE: {email} is signed out everywhere and cannot sign in.")
+    print("Nothing was deleted.")
+
+
+def unblock(connection: psycopg.Connection, email: str) -> None:
+    """Let somebody sign in again."""
+    unblocked = connection.execute(_UNBLOCK, [email]).fetchall()
+    if not unblocked:
+        raise InvitationProblem(f"{email} is not blocked.")
+    # A sign-in that was under way during the block must not come back to life.
+    end_sessions(connection, unblocked)
+    print(f"DONE: {email} can sign in again.")
+
+
+# Those that need an address. ``list`` is the other one.
+COMMANDS = {"add": add, "remove": remove, "block": block, "unblock": unblock}
+
+
 def main(
     argv: Sequence[str] | None = None, environment: Mapping[str, str] = os.environ
 ) -> int:
     """Run one command. Return 0 if it worked."""
-    parser = argparse.ArgumentParser(description="Invite people to PennyTrack.")
-    parser.add_argument("command", choices=("add", "list", "remove"))
+    parser = argparse.ArgumentParser(description="Decide who may use PennyTrack.")
+    parser.add_argument("command", choices=("list", *COMMANDS))
     command = parser.parse_args(argv).command
     url = environment.get(URL_SETTING, "").strip()
     try:
         url = url or getpass.getpass("Database address (not shown): ").strip()
         email = "" if command == "list" else ask_for_email(environment)
         with psycopg.connect(encrypted(url), connect_timeout=15) as connection:
-            if command == "add":
-                add(connection, email)
-            elif command == "list":
+            if command == "list":
                 show(connection)
             else:
-                remove(connection, email)
+                COMMANDS[command](connection, email)
     except InvitationProblem as problem:
         print(f"STOP: {problem}", file=sys.stderr)
         return 1

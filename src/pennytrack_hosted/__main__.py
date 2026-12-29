@@ -24,6 +24,7 @@ from pennytrack_hosted.database import (
 )
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase
+from pennytrack_hosted.sessions import PostgresSessions
 from pennytrack_hosted.settings import SettingsError, read_port, read_settings
 
 # Requests answered at the same time.
@@ -51,7 +52,7 @@ def stop_like_ctrl_c(signum: int, frame: FrameType | None) -> None:
 
 
 def no_account() -> uuid.UUID:
-    """Stand in for sessions, which a later step of 4.0 adds.
+    """Stand in for the member's account, which a later step of 4.0 connects.
 
     No page can ask for it: every page that uses the database is closed.
     """
@@ -80,6 +81,7 @@ def main(environment: Mapping[str, str] = os.environ) -> int:
         settings,
         open_storage=database.open_storage,
         accounts=PostgresAccounts(database),
+        session_store=PostgresSessions(database),
     )
     database.register(app)
     server = LocalServer(open_hosted_server(app, port))

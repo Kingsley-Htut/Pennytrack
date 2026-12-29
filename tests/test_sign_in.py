@@ -20,6 +20,7 @@ from werkzeug.test import TestResponse
 from pennytrack.repository import StorageError
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.google import SignInFailedError, read_identity
+from pennytrack_hosted.sessions import Member, Use
 from pennytrack_hosted.settings import HostedSettings
 from pennytrack_hosted.sign_in import READING_SECONDS, return_address
 
@@ -58,6 +59,48 @@ class FakeAccounts:
         return self.accounts[google_id]
 
 
+class FakeSessions:
+    """Sessions in memory. Every code gets a new one when ``renew`` is set."""
+
+    def __init__(self) -> None:
+        self.kept: dict[bytes, uuid.UUID] = {}
+        self.blocked: set[uuid.UUID] = set()
+        self.asked = 0
+        self.renew = False
+        self.asleep = False
+
+    def _wake(self) -> None:
+        self.asked += 1
+        if self.asleep:
+            raise StorageError("Made-up database trouble.")
+
+    def start(self, account_id: uuid.UUID, code_hash: bytes) -> bool:
+        self._wake()
+        if account_id in self.blocked:
+            return False
+        self.kept[code_hash] = account_id
+        return True
+
+    def use(self, code_hash: bytes, new_hash: bytes) -> Use | None:
+        self._wake()
+        account = self.kept.get(code_hash)
+        if account is None:
+            return None
+        if self.renew:
+            del self.kept[code_hash]
+            self.kept[new_hash] = account
+        return Use(Member(account, "sam@example.com"), self.renew)
+
+    def end(self, code_hash: bytes) -> None:
+        self._wake()
+        self.kept.pop(code_hash, None)
+
+
+@pytest.fixture
+def store() -> FakeSessions:
+    return FakeSessions()
+
+
 @pytest.fixture
 def accounts() -> FakeAccounts:
     return FakeAccounts()
@@ -69,9 +112,11 @@ def settings_for(database: str) -> HostedSettings:
 
 
 @pytest.fixture
-def app(accounts: FakeAccounts) -> Flask:
+def app(accounts: FakeAccounts, store: FakeSessions) -> Flask:
     settings = settings_for("postgresql://db.example/pennytrack")
-    return create_hosted_app(settings, {"TESTING": True}, accounts=accounts)
+    return create_hosted_app(
+        settings, {"TESTING": True}, accounts=accounts, session_store=store
+    )
 
 
 @pytest.fixture
@@ -137,10 +182,10 @@ def test_an_invited_person_reads_first_and_then_gets_an_account(
     assert "sam@example.com" in page
     assert accounts.accounts == {}
     reply = create(browser)
-    assert (reply.status_code, reply.headers["Location"]) == (303, "/sign-in/ready")
+    assert (reply.status_code, reply.headers["Location"]) == (303, "/")
     assert list(accounts.accounts) == ["1000000000001"]
     assert accounts.invited == set()
-    assert b"Your account is ready" in get(browser, "/sign-in/ready").data
+    assert b"You are signed in" in get(browser, "/").data
 
 
 def test_a_member_is_recognised_by_google_s_id_with_another_address(
@@ -148,7 +193,7 @@ def test_a_member_is_recognised_by_google_s_id_with_another_address(
 ) -> None:
     accounts.accounts["1000000000001"] = uuid.uuid4()
     google.email = "new-address@example.com"
-    assert sign_in(browser, google).headers["Location"] == "/sign-in/ready"
+    assert sign_in(browser, google).headers["Location"] == "/"
 
 
 def test_a_member_s_address_does_not_open_the_account_for_another_google_id(
@@ -214,22 +259,12 @@ def test_reading_for_too_long_means_starting_again(
     assert accounts.accounts == {}
 
 
-def test_the_ready_page_is_shown_once_and_only_after_signing_in(
-    browser: FlaskClient, google: FakeGoogle, accounts: FakeAccounts
-) -> None:
-    accounts.accounts["1000000000001"] = uuid.uuid4()
-    assert get(browser, "/sign-in/ready").headers["Location"] == "/"
-    sign_in(browser, google)
-    assert get(browser, "/sign-in/ready").status_code == 200
-    assert get(browser, "/sign-in/ready").headers["Location"] == "/"
-
-
 def test_nobody_gets_further_than_that_yet(
     browser: FlaskClient, google: FakeGoogle, accounts: FakeAccounts
 ) -> None:
     accounts.accounts["1000000000001"] = uuid.uuid4()
     sign_in(browser, google)
-    assert get(browser, "/expenses").status_code == 401
+    assert get(browser, "/expenses").headers["Location"] == "/"
     assert get(browser, "/api/expenses").status_code == 401
 
 

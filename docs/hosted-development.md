@@ -39,10 +39,11 @@ Then invite your own Google address, and open <http://localhost:8000> in Chrome:
 zsh scripts/hosted_invite.zsh add
 ```
 
-`list` shows the invitations, and `remove` takes one back. No email is sent.
-Signing in ends at "Your account is ready", because the pages with expenses are
-still closed. The website's cookies need HTTPS. Chrome makes an exception
-for `localhost`, but other browsers may not.
+`list` shows members and invitations, and `remove` takes an invitation back.
+`block` signs a member out at once and keeps them out until `unblock`. No email is
+sent. Signing in ends at "You are signed in", because the pages with expenses are
+still closed. The website's cookies need HTTPS. Chrome and Safari make
+an exception for `localhost`, but other browsers may not.
 
 ```bash
 zsh scripts/hosted_stop.zsh
@@ -127,12 +128,14 @@ To add a migration, copy the newest file and give it the next number. List in
 `REQUIRED_VERSION` in `pennytrack_hosted/database.py` when the website needs it.
 The tests run it forward, back and forward with about 2,000 made-up expenses.
 
-## Invite people
+## Invite and block people
 
 ```bash
 .venv/bin/python scripts/invitations.py add
 .venv/bin/python scripts/invitations.py list
 .venv/bin/python scripts/invitations.py remove
+.venv/bin/python scripts/invitations.py block
+.venv/bin/python scripts/invitations.py unblock
 ```
 
 - This is for a database elsewhere. For the website on your computer, use
@@ -141,6 +144,8 @@ The tests run it forward, back and forward with about 2,000 made-up expenses.
   login. The website itself cannot invite anybody.
 - An invitation works once, within 14 days, for one Google address. Inviting the
   same address again gives it 14 new days.
+- `block` finds an account by the address that Google named at its last sign-in. It
+  ends every session at once and deletes nothing.
 
 ## Change the image
 

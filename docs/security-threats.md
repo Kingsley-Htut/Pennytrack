@@ -24,7 +24,7 @@ against it, and what it will not protect against. The requirements are in
 | T1 | A member reads or changes another member's data, for example by changing an expense number in the address | Row-level security in Postgres, a restricted login, the same "not found" answer, break-in tests for every route | FR-50, NFR-27, NFR-28 |
 | T2 | The code forgets to filter by account | Postgres applies the rule itself, and shows nothing when no account is set | NFR-27 |
 | T3 | A reused database connection carries one member's identity into another's request | The account is set inside each transaction and ends with it | NFR-27, NFR-32 |
-| T4 | Someone steals or guesses a session | Random IDs stored only as hashes, protected cookies, a new ID at sign-in, expiry, and immediate sign-out | FR-49, NFR-29 |
+| T4 | Someone steals or guesses a session | Random IDs stored only as hashes, protected cookies, a new ID at sign-in and every hour, expiry after a day without use, immediate sign-out, and a command that blocks an account | FR-49, NFR-29 |
 | T5 | A faked or replayed answer from Google signs someone in | State, nonce, PKCE and the exact return address are checked | FR-48, NFR-29 |
 | T6 | Someone without an invitation gets an account | Only invited addresses can create one, and the check is made by PennyTrack, not by Google | FR-48 |
 | T7 | Another website makes a member's browser change data | Forgery tokens, `SameSite` cookies and the existing content security policy | NFR-29 |

@@ -120,7 +120,8 @@ def test_every_page_is_closed_unless_it_is_public(
 
 def test_only_shared_files_and_the_steps_of_signing_in_are_public() -> None:
     assert SHARED_ENDPOINTS == {"static", "favicon", "live", "sign_in.static"}
-    steps = {"start", "callback", "new_account", "create_account", "ready"}
+    steps = {"start", "callback", "new_account", "create_account"}
+    steps |= {"sign_out", "signed_out"}
     assert PUBLIC_ENDPOINTS == SHARED_ENDPOINTS | {f"sign_in.{step}" for step in steps}
 
 

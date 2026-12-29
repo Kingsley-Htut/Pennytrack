@@ -1115,7 +1115,8 @@ a link back to the list.
 **Approved by the project owner on 2026-12-29 (Step 15).** They were drawn first
 with the real styles and made-up data. Built so far (Step 17): the front page, no
 invitation, the first sign-in, and the messages for cancelling, for a problem at
-Google and for a database that does not answer. The step that builds a screen
+Google and for a database that does not answer. Step 18 added the messages for a
+session that ended, for signing out and for a blocked account. The step that builds a screen
 updates this section if it differs. Existing pages and the Mac app keep their look.
 
 | Screen | What it shows |
@@ -1123,7 +1124,9 @@ updates this section if it differs. Existing pages and the Mac app keep their lo
 | Front page | The one page for people who are not signed in: an opening section with the headline, the sign-in button and a real picture of the app, then budgets, the month comparison and "Your data, in plain words". People without an invitation are pointed to the Mac app. |
 | No invitation | Which Google address was used, that no account was made, and a way to use another one |
 | First sign-in | What is stored, who can read it, where, for how long and what a beta means, then the time zone. An account is made only after "Create account". The time zone comes with Step 19. |
-| Account ready | For now, the end of signing in: the account is there, and the pages for expenses are still being built |
+| Signed in | For now, what a member sees: their address and "Sign out". The account menu comes with Step 19. |
+| Signed out | That nobody can open their PennyTrack in this browser now, and that Google is a separate sign-out |
+| Access stopped | That the account is blocked, that nothing was deleted, and whom to ask. No sign-in button, because it would not help. |
 | Session ended | Why, that saved data is still there, and that an unsent form was not saved. The same page has its own words for signing out, for cancelling at Google and for a problem at Google. |
 | New account | Three ways to start: add an expense, import a file, or add made-up expenses |
 | Account menu | A button at the top right of every page, with the address, Settings and "Sign out" |
