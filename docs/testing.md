@@ -76,7 +76,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_migrations_postgres.py` | The Postgres migrations forward, back and forward again with made-up data (`tests/made_up.py`), two operators at once, the operator's command, and the bad rows the tables refuse |
 | | `tests/test_hosted_database.py` | The website looks at its database's version: too old, newer, asleep and awake again, and never shows its address |
 | | `tests/test_postgres_storage.py` | Budgets, categories and settings in Postgres: separate accounts, and the same change from many places at once |
-| | `tests/test_editions_agree.py` | The same requests to the Mac edition on SQLite and the hosted edition on Postgres: every API answer and the words on every shared page are the same |
+| | `tests/test_queries_contract.py` | Postgres and Python get the same 400 random questions and 102 ranges about awkward made-up expenses, and must give the same answers |
+| | `tests/test_editions_agree.py` | The same requests to the Mac edition on SQLite and the hosted edition on Postgres: every API answer and the words on every shared page are the same. No hosted page loads every expense |
 | | `tests/test_postgres_expenses.py` | Expenses in Postgres: the same as SQLite to the cent, separate accounts, requests that overlap, reused numbers and forms sent twice |
 | | `tests/test_hosted_expenses.py` | The hosted expense pages and API with two members: outdated pages, double clicks, another member's expense, and requests that succeed or change nothing |
 | | `tests/test_ci_files.py` | Every job on GitHub is required before a merge, nobody can go around the rules, helper actions are named by their exact code, and GitHub and `compose.yaml` use the same Postgres |

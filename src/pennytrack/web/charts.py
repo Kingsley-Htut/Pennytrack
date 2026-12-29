@@ -8,7 +8,6 @@ is escaped by the template engine. The one-sentence findings shown above each
 chart are written here too, so they are tested without HTML.
 """
 
-import calendar
 import datetime
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -51,11 +50,7 @@ class ComparedBars:
 
 def month_dates(month: Month) -> tuple[datetime.date, datetime.date]:
     """Return the first and last day of a month."""
-    last_day = calendar.monthrange(month.year, month.month)[1]
-    return (
-        datetime.date(month.year, month.month, 1),
-        datetime.date(month.year, month.month, last_day),
-    )
+    return month.first_day, month.last_day
 
 
 def month_span(first: Month, last: Month) -> list[Month]:

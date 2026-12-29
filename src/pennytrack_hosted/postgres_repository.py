@@ -23,17 +23,17 @@ from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError, validate_expense_id
 
-_COLUMNS = "number, date, amount_cents, category, description, row_id, version"
+COLUMNS = "number, date, amount_cents, category, description, row_id, version"
 _SELECT_ALL = f"""
-    SELECT {_COLUMNS} FROM pennytrack.expenses
+    SELECT {COLUMNS} FROM pennytrack.expenses
     WHERE account_id = %s ORDER BY number
 """
 _SELECT_ONE = f"""
-    SELECT {_COLUMNS} FROM pennytrack.expenses
+    SELECT {COLUMNS} FROM pennytrack.expenses
     WHERE account_id = %s AND number = %s
 """
 _SELECT_BY_FORM = f"""
-    SELECT {_COLUMNS} FROM pennytrack.expenses
+    SELECT {COLUMNS} FROM pennytrack.expenses
     WHERE account_id = %s AND submission_id = %s
 """
 # Only one request at a time chooses numbers for an account. NO KEY, so that
@@ -51,18 +51,18 @@ _INSERT = f"""
     SELECT %s, new.number, new.date, new.cents, new.category, new.description, %s
     FROM unnest(%s::bigint[], %s::date[], %s::bigint[], %s::text[], %s::text[])
         AS new (number, date, cents, category, description)
-    RETURNING {_COLUMNS}
+    RETURNING {COLUMNS}
 """
 _UPDATE = f"""
     UPDATE pennytrack.expenses
     SET date = %s, amount_cents = %s, category = %s, description = %s,
         version = version + 1
     WHERE account_id = %s AND number = %s
-    RETURNING {_COLUMNS}
+    RETURNING {COLUMNS}
 """
 _DELETE = f"""
     DELETE FROM pennytrack.expenses WHERE account_id = %s AND number = %s
-    RETURNING {_COLUMNS}
+    RETURNING {COLUMNS}
 """
 # Largest value a BIGINT can hold. A bigger number can never exist.
 _MAX_NUMBER = 2**63 - 1

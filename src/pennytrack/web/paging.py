@@ -7,6 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from pennytrack.models import Expense
+from pennytrack.queries import ExpenseQueries, ExpenseQuestion
+
 PER_PAGE = 25
 
 T = TypeVar("T")
@@ -33,9 +36,28 @@ def paginate(items: Sequence[T], number: int, per_page: int = PER_PAGE) -> Page[
     A page past the end is empty rather than an error, so a script that walks
     the pages can stop cleanly.
     """
+    start = _items_before(number, per_page)
+    return Page(tuple(items[start : start + per_page]), number, per_page, len(items))
+
+
+def find_page(
+    queries: ExpenseQueries,
+    question: ExpenseQuestion,
+    number: int,
+    per_page: int = PER_PAGE,
+) -> Page[Expense]:
+    """Return page ``number`` of the expenses that match, as ``paginate`` does.
+
+    Only that page has to be read, if the storage can find it by itself.
+    """
+    start = _items_before(number, per_page)
+    found = queries.find(question, skip=start, most=per_page)
+    return Page(found.items, number, per_page, found.total)
+
+
+def _items_before(number: int, per_page: int) -> int:
     if number < 1:
         raise ValueError("Page numbers start at 1.")
     if per_page < 1:
         raise ValueError("A page must hold at least one item.")
-    start = (number - 1) * per_page
-    return Page(tuple(items[start : start + per_page]), number, per_page, len(items))
+    return (number - 1) * per_page

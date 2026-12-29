@@ -30,12 +30,8 @@ from pennytrack.csv_import import (
 )
 from pennytrack.export import ExportError
 from pennytrack.models import Expense
-from pennytrack.reporting import (
-    GroupTotal,
-    summarise,
-    totals_by_category,
-    totals_by_month,
-)
+from pennytrack.queries import ExpenseQuestion, SpendingReport
+from pennytrack.reporting import GroupTotal
 from pennytrack.repository import ExpenseNotFoundError
 from pennytrack.settings_service import parse_currency_symbol
 from pennytrack.validation import (
@@ -61,6 +57,7 @@ from pennytrack.web.context import (
     budget_service,
     category_service,
     currency_symbol,
+    expense_queries,
     expense_service,
     import_drafts,
     repository,
@@ -79,7 +76,7 @@ from pennytrack.web.import_view import (
     same_as_preview,
 )
 from pennytrack.web.navigation import page_url
-from pennytrack.web.paging import Page, paginate
+from pennytrack.web.paging import Page, find_page
 from pennytrack.web.schemas import (
     money,
     parse_date_range,
@@ -184,14 +181,14 @@ def expenses() -> ResponseReturnValue:
     }
     try:
         query = parse_list_query(params)
-        results = expense_service().find_expenses(**query.filters)
+        question = ExpenseQuestion(**query.filters)
     except ValidationError as error:
         # The form stays filled in, so the user can correct what they typed.
         html = render_template(
             "expenses/list.html", error=str(error), page=None, **context
         )
         return html, 400
-    page = paginate(results, query.page)
+    page = find_page(expense_queries(), question, query.page)
     return render_template(
         "expenses/list.html",
         error=None,
@@ -853,24 +850,20 @@ def dashboard_months(args: Mapping[str, str], current: Month) -> DashboardMonths
     return DashboardMonths(month, compare, first, last)
 
 
-def expenses_between(first: Month, last: Month) -> list[Expense]:
-    """Return the expenses dated from the start of ``first`` to the end of ``last``."""
-    start = month_dates(first)[0]
-    end = month_dates(last)[1]
-    return expense_service().find_expenses(start=start, end=end)
+def spending_between(first: Month, last: Month) -> SpendingReport:
+    """Return the figures from the start of ``first`` to the end of ``last``."""
+    return expense_queries().report(first.first_day, last.last_day)
 
 
 def dashboard_context(months: DashboardMonths, span: Sequence[Month]) -> dict[str, Any]:
     """Gather everything the dashboard shows for valid months."""
-    in_month = expenses_between(months.month, months.month)
-    in_compare = expenses_between(months.compare, months.compare)
-    summary = summarise(in_month)
-    compare_spent = summarise(in_compare).total
-    categories = totals_by_category(in_month)
-    compare_categories = totals_by_category(in_compare)
-    trend = monthly_totals(
-        totals_by_month(expenses_between(months.first, months.last)), span
-    )
+    in_month = spending_between(months.month, months.month)
+    in_compare = spending_between(months.compare, months.compare)
+    summary = in_month.summary
+    compare_spent = in_compare.summary.total
+    categories = in_month.categories
+    compare_categories = in_compare.categories
+    trend = monthly_totals(spending_between(months.first, months.last).months, span)
     statuses = budget_service().statuses(months.month)
     cards = [budget_card(status, months.month) for status in statuses]
     symbol = currency_symbol()
@@ -1019,7 +1012,7 @@ def reports() -> ResponseReturnValue:
     ranges = quick_ranges(form, today())
     try:
         dates = parse_date_range(request.args)
-        expenses = expense_service().find_expenses(**dates)
+        report = expense_queries().report(**dates)
     except ValidationError as error:
         # The form keeps what was typed, so it can be corrected.
         html = render_template(
@@ -1032,9 +1025,9 @@ def reports() -> ResponseReturnValue:
         form=form,
         ranges=ranges,
         title=report_title(dates.get("start"), dates.get("end")),
-        summary=summarise(expenses),
-        categories=totals_by_category(expenses),
-        months=named_months(totals_by_month(expenses)),
+        summary=report.summary,
+        categories=report.categories,
+        months=named_months(report.months),
         export_url=url_for(
             "api.export_csv", **{name: value for name, value in form.items() if value}
         ),
@@ -1067,7 +1060,7 @@ def render_import_export(**context: Any) -> str:
         "file_hint": IMPORT_FILE_HINT,
         "notice": None,
         "preview": None,
-        "expense_count": len(expense_service().list_expenses()),
+        "expense_count": expense_queries().count(),
         "extra_section": edition().import_template,
         **edition().import_context(),
     }

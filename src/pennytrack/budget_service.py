@@ -11,9 +11,10 @@ from pennytrack.budgets import (
     BudgetChange,
     BudgetStatus,
     Month,
-    budget_statuses,
     budgets_in_effect,
+    statuses_from_totals,
 )
+from pennytrack.queries import queries_of
 from pennytrack.repository import BudgetRepository, ExpenseRepository
 from pennytrack.validation import ValidationError
 
@@ -71,6 +72,10 @@ class BudgetService:
 
     def statuses(self, month: Month) -> list[BudgetStatus]:
         """Return the status of every budget that applies in the month."""
-        return budget_statuses(
-            self._budgets.list_budget_changes(), self._expenses.list_all(), month
+        spent = queries_of(self._expenses).report(month.first_day, month.last_day)
+        return statuses_from_totals(
+            self._budgets.list_budget_changes(),
+            spent.summary.total,
+            spent.categories,
+            month,
         )
