@@ -1109,3 +1109,53 @@ a link back to the list.
   a new expense".
 - **Changed before a delete:** the confirmation page shows the expense as it is
   now, says that it was not deleted and asks again.
+
+### 14.2 The screens for accounts
+
+**Approved by the project owner on 2026-12-29 (Step 15), not built yet.** They were
+drawn first with the real styles and made-up data. The step that builds a screen
+updates this section if it differs. Existing pages and the Mac app keep their look.
+
+| Screen | What it shows |
+|---|---|
+| Front page | The one page for people who are not signed in: an opening section with the headline, the sign-in button and a real picture of the app, then budgets, the month comparison and "Your data, in plain words". People without an invitation are pointed to the Mac app. |
+| No invitation | Which Google address was used, that no account was made, and a way to use another one |
+| First sign-in | What is stored, who can read it, where, for how long and what a beta means, then the time zone. An account is made only after "Create account". |
+| Session ended | Why, that saved data is still there, and that an unsent form was not saved. The same page has its own words for signing out, for cancelling at Google and for a problem at Google. |
+| New account | Three ways to start: add an expense, import a file, or add made-up expenses |
+| Account menu | A button at the top right of every page, with the address, Settings and "Sign out" |
+| Settings | Groups on cards: display, account, your data, and deleting the account in a red frame at the bottom |
+| Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |
+| Limit reached | Which limit, that nothing was saved, and what to do |
+| Not ready | The database does not answer: wait a minute, and check before saving again |
+
+### 14.3 How they look
+
+- **One task, one card:** signing in and the messages around it are a single
+  card in the middle, at most 30rem wide, with the coin and the name above it.
+- **The front page's opening section** is `#064245`, the accent's darkest shade,
+  in light and dark mode. White on it is 11.2:1 and the lighter text 8.8:1.
+- **The coin** from the app icon (13.9) stands next to the name.
+- **Pictures of the app are real screenshots** with made-up data, and have a
+  text description.
+- **The Google button** follows Google's rules: its colours, its words and its own
+  logo. The logo is Google's file, never a drawing.
+- On a phone everything is one column. Menus work without JavaScript, as the
+  existing Menu does.
+
+### 14.4 Why these choices
+
+Checked against published guidelines and public pages of similar apps on
+2026-12-29. Only public pages were seen, not the inside of those apps.
+
+| Choice | Reason | Source |
+|---|---|---|
+| Show the app before asking to sign in | People leave when a sign-in is the first thing they meet. Monarch, YNAB and Copilot Money lead with their product. | [NN/g on login walls](https://www.nngroup.com/videos/login-walls/) |
+| Sign out in an account menu | That is where people look, and it shows which account is in use. It costs one more click. | [SAP Fiori, user menu](https://www.sap.com/design-system/fiori-design-web/v1-145/ui-elements/user-menu/usage) |
+| Type the email address, not "delete" | It names what is about to go. The button names the action. | [Vercel](https://vercel.com/geist/destructive-action-modal), [GitHub](https://primer.style/product/scenario-patterns/delete) |
+| Made-up expenses for a new account | Starter content is an alternative to an empty screen | [Material Design](https://m1.material.io/patterns/empty-states.html) |
+| The look of the Google button | Google requires it | [Google](https://developers.google.com/identity/branding-guidelines) |
+| Read first, then create the account | Our own rule (FR-48). No outside evidence for or against it was found. | |
+
+Still open: the real limits (Step 27), and what visitors see while the host itself
+is waking up (Step 38).
