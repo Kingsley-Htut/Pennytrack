@@ -14,8 +14,8 @@ services:
       PENNYTRACK_ADDRESS: localhost:8000
       # Without the start script these are empty, and nothing starts.
       PENNYTRACK_SECRET_KEY: ${PENNYTRACK_SECRET_KEY:-}
-      # The restricted login replaces this one with row-level security (ADR 0035).
-      PENNYTRACK_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_PASSWORD:-}@db/pennytrack
+      # The restricted login, never the administrator's (ADR 0035).
+      PENNYTRACK_DATABASE_URL: postgresql://pennytrack_app:${PENNYTRACK_LOCAL_APP_PASSWORD:-}@db/pennytrack
     # Only this computer can open it.
     ports: ["127.0.0.1:8000:8000"]
     networks: [front, back]
@@ -27,7 +27,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      migrate:
+      logins:
         condition: service_completed_successfully
     healthcheck:
       test: [CMD, python, -m, pennytrack_hosted.healthcheck]
@@ -54,6 +54,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Gives the restricted logins their passwords, then ends.
+  logins:
+    image: pennytrack-migrate:local
+    platform: linux/amd64
+    command: [python, scripts/migrate_database.py, logins]
+    environment:
+      PENNYTRACK_MIGRATION_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_PASSWORD:-}@db/pennytrack
+      PENNYTRACK_NEW_APP_PASSWORD: ${PENNYTRACK_LOCAL_APP_PASSWORD:-}
+      PENNYTRACK_NEW_BACKUP_PASSWORD: ${PENNYTRACK_LOCAL_BACKUP_PASSWORD:-}
+    networks: [back]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   db:
     image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc

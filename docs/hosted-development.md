@@ -54,13 +54,15 @@ The website reads these from its environment and refuses to start without them.
 |---|---|
 | `PENNYTRACK_ADDRESS` | The one address it answers, such as `localhost:8000` |
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
-| `PENNYTRACK_DATABASE_URL` | Where Postgres is. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
+| `PENNYTRACK_DATABASE_URL` | Where Postgres is, with the restricted login `pennytrack_app`. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
 | `PORT` | The port to listen on, 8000 if the host names none |
 
 The website also looks at the database's version when it starts:
 
 - **Too old, or without tables:** it refuses to start, so a host that is updating
   keeps the version that works.
+- **A login with too much power,** such as the administrator's: it refuses to
+  start, because the rules that keep accounts apart would not bind it.
 - **The version it needs, or newer:** it starts. A migration keeps the website
   before it working.
 - **No answer:** it starts and looks again before the first use, because a
@@ -76,15 +78,25 @@ SQL, with a part that goes forward and a part that goes back
 .venv/bin/python scripts/migrate_database.py status
 .venv/bin/python scripts/migrate_database.py forward
 .venv/bin/python scripts/migrate_database.py back
+.venv/bin/python scripts/migrate_database.py logins
 ```
 
 - It asks for the database's address without showing it. Never put the address in
   the command, because the Terminal remembers commands.
 - `forward` asks for the database's name first. `back` also shows what it
   deletes, and how many rows.
+- `logins` sets the passwords of the website's login and the backup login. It
+  asks for them without showing them. A migration never contains a password.
 - A migration that fails changes nothing. Two at once take turns.
 - The website's image does not contain this tool. The local start uses a separate
   image.
+
+Postgres keeps accounts apart with rules on every table
+([ADR 0035](decisions/0035-database-roles-and-row-level-security.md)). A migration
+that adds a table starts with `SET LOCAL ROLE pennytrack_owner` and gives the
+table its rules, including the one for backups. A test fails if one is missing.
+A migration that changes rows must lift `FORCE ROW LEVEL SECURITY` first and put
+it back, or it changes nothing without an error.
 
 To add a migration, copy the newest file and give it the next number. List in
 `DELETED_BY_GOING_BACK` the tables that its backward part removes, and raise

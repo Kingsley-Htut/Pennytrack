@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import secrets
 import signal
 import socket
 import subprocess
@@ -13,11 +14,14 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from psycopg import conninfo
+from conftest import APP_PASSWORD
+from postgres import APP_LOGIN, as_operator, signed_in_as
+from psycopg import conninfo, sql
 
 from pennytrack.repository import StorageError
 from pennytrack_hosted.database import (
     REQUIRED_VERSION,
+    DatabaseLoginError,
     DatabaseUnreachableError,
     DatabaseVersionError,
     VersionCheck,
@@ -31,9 +35,18 @@ from pennytrack_hosted.settings import ADDRESS, DATABASE_URL, PORT, SECRET_KEY
 NOWHERE = "postgresql://app:made-up-password@127.0.0.1:1/none"
 
 
+@pytest.fixture
+def empty_database(postgres_database: str, migrated_template: str) -> str:
+    """The address of an empty database, for the website's restricted login.
+
+    ``migrated_template`` made that login, which belongs to the whole server.
+    """
+    return signed_in_as(postgres_database, APP_LOGIN, APP_PASSWORD)
+
+
 def set_version(url: str, version: str | None) -> None:
     """Give an empty database a version table that says ``version``."""
-    with psycopg.connect(url) as connection:
+    with psycopg.connect(as_operator(url)) as connection:
         connection.execute("CREATE SCHEMA IF NOT EXISTS pennytrack")
         connection.execute(
             "CREATE TABLE IF NOT EXISTS pennytrack.schema_version (version_num text)"
@@ -43,48 +56,53 @@ def set_version(url: str, version: str | None) -> None:
             connection.execute(
                 "INSERT INTO pennytrack.schema_version VALUES (%s)", [version]
             )
+        # As the migrations do.
+        connection.execute("GRANT USAGE ON SCHEMA pennytrack TO pennytrack_app")
+        connection.execute(
+            "GRANT SELECT ON pennytrack.schema_version TO pennytrack_app"
+        )
 
 
-def test_an_empty_database_is_too_old(postgres_database: str) -> None:
-    assert read_version(postgres_database) == 0
+def test_an_empty_database_is_too_old(empty_database: str) -> None:
+    assert read_version(empty_database) == 0
     with pytest.raises(DatabaseVersionError, match="is at version 0"):
-        VersionCheck(postgres_database).run()
-    set_version(postgres_database, None)
+        VersionCheck(empty_database).run()
+    set_version(empty_database, None)
     with pytest.raises(DatabaseVersionError):
-        VersionCheck(postgres_database).run()
+        VersionCheck(empty_database).run()
 
 
 @pytest.mark.parametrize("more", [0, 1, 9])
 def test_the_needed_version_and_newer_ones_are_good(
-    postgres_database: str, more: int
+    empty_database: str, more: int
 ) -> None:
-    set_version(postgres_database, f"{REQUIRED_VERSION + more:04d}")
-    VersionCheck(postgres_database).run()
+    set_version(empty_database, f"{REQUIRED_VERSION + more:04d}")
+    VersionCheck(empty_database).run()
 
 
-def test_the_real_migrations_make_the_database_good(postgres_database: str) -> None:
+def test_the_real_migrations_make_the_database_good(empty_database: str) -> None:
     path = Path(__file__).resolve().parents[1] / "scripts" / "migrate_database.py"
     spec = importlib.util.spec_from_file_location("migrate_database", path)
     assert spec is not None and spec.loader is not None
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
-    tool.forward(postgres_database)
-    VersionCheck(postgres_database).run()
+    tool.forward(as_operator(empty_database))
+    VersionCheck(empty_database).run()
 
 
-def test_a_good_database_is_looked_at_once(postgres_database: str) -> None:
-    set_version(postgres_database, f"{REQUIRED_VERSION:04d}")
-    check = VersionCheck(postgres_database)
+def test_a_good_database_is_looked_at_once(empty_database: str) -> None:
+    set_version(empty_database, f"{REQUIRED_VERSION:04d}")
+    check = VersionCheck(empty_database)
     check.run()
-    set_version(postgres_database, "0000")
+    set_version(empty_database, "0000")
     check.run()
 
 
-def test_a_database_that_wakes_up_is_accepted_later(postgres_database: str) -> None:
-    check = VersionCheck(postgres_database)
+def test_a_database_that_wakes_up_is_accepted_later(empty_database: str) -> None:
+    check = VersionCheck(empty_database)
     with pytest.raises(StorageError, match="try again in a minute"):
         check.before_use()
-    set_version(postgres_database, f"{REQUIRED_VERSION:04d}")
+    set_version(empty_database, f"{REQUIRED_VERSION:04d}")
     check.before_use()
 
 
@@ -123,9 +141,9 @@ def start(url: str, port: int) -> subprocess.Popen:
 
 
 def test_the_website_does_not_start_with_an_old_database(
-    postgres_database: str,
+    empty_database: str,
 ) -> None:
-    with start(postgres_database, free_port()) as process:
+    with start(empty_database, free_port()) as process:
         try:
             output, _ = process.communicate(timeout=30)
         finally:
@@ -210,3 +228,60 @@ def test_every_connection_of_the_website_is_encrypted(
     for url in (*asked, database._pool.conninfo):
         assert conninfo.conninfo_to_dict(url)["sslmode"] == "require"
     assert len(asked) == 1
+
+
+def test_a_login_that_the_rules_do_not_bind_is_refused(
+    hosted_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    administrator = as_operator(hosted_database)
+    with pytest.raises(DatabaseLoginError, match="too much power"):
+        VersionCheck(administrator).run()
+    with pytest.raises(StorageError, match="cannot reach its data"):
+        VersionCheck(administrator).before_use()
+    with start(administrator, free_port()) as process:
+        try:
+            output, _ = process.communicate(timeout=30)
+        finally:
+            process.kill()
+    assert process.returncode == 1
+    assert "PennyTrack cannot start. This database login has too much" in output
+
+
+@pytest.mark.parametrize(
+    "power",
+    [
+        "BYPASSRLS",
+        "CREATEROLE",
+        "SUPERUSER",
+        "IN ROLE pennytrack_owner",
+        "IN ROLE pg_read_all_data",
+    ],
+)
+def test_each_way_around_the_rules_is_noticed(hosted_database: str, power: str) -> None:
+    name = "pennytrack_test_" + secrets.token_hex(4)
+    password = secrets.token_hex(16)
+    with psycopg.connect(as_operator(hosted_database), autocommit=True) as operator:
+        role = sql.Identifier(name)
+        operator.execute(
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} ").format(role, password)
+            + sql.SQL(power)
+        )
+        try:
+            operator.execute(
+                sql.SQL("GRANT USAGE ON SCHEMA pennytrack TO {}").format(role)
+            )
+            operator.execute(
+                sql.SQL("GRANT SELECT ON pennytrack.schema_version TO {}").format(role)
+            )
+            with pytest.raises(DatabaseLoginError, match="too much power"):
+                VersionCheck(signed_in_as(hosted_database, name, password)).run()
+        finally:
+            operator.execute(sql.SQL("DROP OWNED BY {}").format(role))
+            operator.execute(sql.SQL("DROP ROLE {}").format(role))
+
+
+def test_a_login_without_any_rights_is_refused(hosted_database: str) -> None:
+    with psycopg.connect(as_operator(hosted_database)) as operator:
+        operator.execute("REVOKE USAGE ON SCHEMA pennytrack FROM pennytrack_app")
+    with pytest.raises(DatabaseLoginError, match="may not read"):
+        VersionCheck(hosted_database).run()

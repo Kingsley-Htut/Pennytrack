@@ -694,11 +694,11 @@ every page is closed. It is the package `src/pennytrack_hosted` (ADR 0033, issue
 | `security.py` | Refuses every address except its own, and closes every page that is not on a short public list. Adds the headers a website needs. |
 | `edition.py` | `HostedEdition`: its wording, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
-| `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). Makes sure that a database on another computer is always reached encrypted. |
+| `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). Refuses a login that could go around the rules that keep accounts apart (ADR 0035). Makes sure that a database on another computer is always reached encrypted. |
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
 | `postgres_queries.py` | `PostgresQueries`: searches, sorts and adds up inside Postgres, with the same answers as Python (ADR 0040). |
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
-| `request_database.py` | `RequestDatabase`: one transaction for each request, saved only after a success, and a few connections kept ready (ADR 0034). |
+| `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success, and a few connections kept ready (ADR 0034). |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 

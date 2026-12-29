@@ -38,6 +38,10 @@ and remove databases.
 zsh scripts/test_with_postgres.zsh     # every test, with a throwaway Postgres
 ```
 
+The website's tests use its restricted login, as online. The administrator's
+only prepares and looks, and repeats some tests without Postgres's rules, to show
+that the code filters by account as well.
+
 It needs Docker Desktop to be open. A plain `pytest` skips these tests and says
 why. On GitHub they fail instead when there is no Postgres, so they can never be
 skipped there without anyone noticing.
@@ -75,6 +79,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_postgres.py` | A real Postgres 18: how the tests find it, and what it does unlike SQLite (`tests/postgres.py`, `tests/conftest.py`) |
 | | `tests/test_migrations_postgres.py` | The Postgres migrations forward, back and forward again with made-up data (`tests/made_up.py`), two operators at once, the operator's command, and the bad rows the tables refuse |
 | | `tests/test_hosted_database.py` | The website looks at its database's version: too old, newer, asleep and awake again, and never shows its address |
+| | `tests/test_row_level_security.py` | Postgres keeps accounts apart although every filter is forgotten: with and without an account, writing into another one, switching the rules off, the backup login, and an administrator with limited powers |
 | | `tests/test_postgres_storage.py` | Budgets, categories and settings in Postgres: separate accounts, and the same change from many places at once |
 | | `tests/test_queries_contract.py` | Postgres and Python get the same 400 random questions and 102 ranges about awkward made-up expenses, and must give the same answers |
 | | `tests/test_editions_agree.py` | The same requests to the Mac edition on SQLite and the hosted edition on Postgres: every API answer and the words on every shared page are the same. No hosted page loads every expense |

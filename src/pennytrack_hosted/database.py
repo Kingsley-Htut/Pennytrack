@@ -14,7 +14,7 @@ from psycopg import conninfo
 from pennytrack.repository import StorageError
 
 # The newest migration this website needs. A test compares it with them.
-REQUIRED_VERSION = 1
+REQUIRED_VERSION = 2
 CONNECT_SECONDS = 10
 # Ways to connect that are always encrypted. Without one of them, Postgres may
 # quietly go on in plain text.
@@ -23,6 +23,10 @@ ENCRYPTED_MODES = frozenset({"require", "verify-ca", "verify-full"})
 
 class DatabaseVersionError(Exception):
     """Raised when the database is too old for this website."""
+
+
+class DatabaseLoginError(Exception):
+    """Raised when the website was given a login that is not the restricted one."""
 
 
 class DatabaseUnreachableError(Exception):
@@ -50,18 +54,42 @@ def encrypted(url: str) -> str:
     return conninfo.make_conninfo(url, sslmode="require")
 
 
+# Whether this login could go around the rules that keep accounts apart (ADR
+# 0035): by its own powers, as a member of another role, or as an owner.
+_TOO_POWERFUL = """
+    SELECT rolsuper OR rolbypassrls OR rolcreaterole
+        OR EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid)
+        OR EXISTS (SELECT FROM pg_class c WHERE c.relowner = r.oid
+                   AND c.relnamespace = 'pennytrack'::regnamespace)
+    FROM pg_roles r WHERE rolname = session_user
+"""
+
+
 def read_version(url: str) -> int:
-    """Return the database's version, or 0 if it has none."""
+    """Return the database's version, or 0 if it has none.
+
+    Refuses to go on with a login that the rules do not bind.
+    """
     try:
         with psycopg.connect(url, connect_timeout=CONNECT_SECONDS) as connection:
             row = connection.execute(
                 "SELECT version_num FROM pennytrack.schema_version"
             ).fetchone()
+            power = connection.execute(_TOO_POWERFUL).fetchone()
     except (psycopg.errors.UndefinedTable, psycopg.errors.InvalidSchemaName):
         return 0
+    except psycopg.errors.InsufficientPrivilege:
+        raise DatabaseLoginError(
+            "This database login may not read PennyTrack's tables."
+        ) from None
     except psycopg.OperationalError:
         # Without its cause, whose text can hold the database's address.
         raise DatabaseUnreachableError("The database does not answer.") from None
+    if power != (False,):
+        raise DatabaseLoginError(
+            "This database login has too much power. Use pennytrack_app, never "
+            "the administrator's login."
+        )
     return 0 if row is None else int(row[0])
 
 
@@ -74,7 +102,7 @@ class VersionCheck:
         self._good = False
 
     def run(self) -> None:
-        """Raise DatabaseVersionError or DatabaseUnreachableError if not good."""
+        """Raise one of the errors above if it is not good."""
         with self._lock:
             if self._good:
                 return
@@ -90,7 +118,7 @@ class VersionCheck:
         """Check before a request uses the database, with a message for members."""
         try:
             self.run()
-        except (DatabaseVersionError, DatabaseUnreachableError):
+        except (DatabaseVersionError, DatabaseLoginError, DatabaseUnreachableError):
             raise StorageError(
                 "PennyTrack cannot reach its data right now. Nothing was changed. "
                 "Please try again in a minute."

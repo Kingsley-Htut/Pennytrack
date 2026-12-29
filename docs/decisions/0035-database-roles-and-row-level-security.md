@@ -75,6 +75,18 @@ Option A.
 - A test lists every table and fails if one has no rules and is not on a short
   list of tables without private data.
 
+Built in issue #132, with these details:
+
+- The owner, the website's login and the backup login come with migration 0002.
+  `pennytrack_signin` comes with the functions it is for.
+- The migration makes the logins without passwords, because the repository is
+  public. The operator sets them with `scripts/migrate_database.py logins`.
+- The website may lock its own account's row while it chooses an expense's
+  number, but a rule refuses every change to that row.
+- The website refuses to start with a login that could go around the rules.
+- The website's login can change its own password. Postgres has no way to
+  forbid that. An attacker would have to run their own SQL first.
+
 ## Consequences
 
 - A forgotten filter shows nothing that belongs to someone else.

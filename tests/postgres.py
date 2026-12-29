@@ -5,6 +5,7 @@ remove databases. Without it those tests are skipped on a developer's
 computer, but fail on GitHub, where a skipped test could hide a real problem.
 """
 
+import os
 import secrets
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -44,6 +45,25 @@ def test_server(environment: Mapping[str, str]) -> str:
     if parts.get("host") not in LOCAL_HOSTS or parts.get("hostaddr"):
         raise UnsafePostgresError(f"{URL_SETTING} must name this computer.")
     return url
+
+
+APP_LOGIN = "pennytrack_app"
+
+
+def signed_in_as(address: str, name: str, password: str) -> str:
+    """Return ``address`` for another login."""
+    parts = urlsplit(address)
+    place = parts.netloc.rpartition("@")[2]
+    return parts._replace(netloc=f"{name}:{password}@{place}").geturl()
+
+
+def as_operator(address: str) -> str:
+    """Return ``address`` for the test server's administrator.
+
+    No rule binds that login, so it can prepare and look at everything.
+    """
+    server = urlsplit(test_server(os.environ))
+    return urlsplit(address)._replace(netloc=server.netloc).geturl()
 
 
 # pytest would take the name for a test.

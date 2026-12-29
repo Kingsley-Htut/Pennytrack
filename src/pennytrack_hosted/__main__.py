@@ -17,6 +17,7 @@ from waitress.server import BaseWSGIServer, create_server
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.database import (
+    DatabaseLoginError,
     DatabaseUnreachableError,
     DatabaseVersionError,
 )
@@ -67,7 +68,7 @@ def main(environment: Mapping[str, str] = os.environ) -> int:
     database = RequestDatabase(settings.database_url, PostgresStorage, no_account)
     try:
         database.check.run()
-    except DatabaseVersionError as error:
+    except (DatabaseVersionError, DatabaseLoginError) as error:
         print(f"PennyTrack cannot start. {error}", file=sys.stderr)
         return 1
     except DatabaseUnreachableError as error:

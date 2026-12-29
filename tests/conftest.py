@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import secrets
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -10,15 +11,22 @@ from urllib.parse import urlsplit
 import psycopg
 import pytest
 from postgres import (
+    APP_LOGIN,
     HOW_TO_RUN,
     PostgresMissingError,
+    as_operator,
     on_github,
+    signed_in_as,
     temporary_database,
     test_server,
 )
 
 from pennytrack_hosted.postgres_repository import PostgresExpenses
 from pennytrack_hosted.postgres_storage import PostgresStorage
+from pennytrack_hosted.request_database import use_account
+
+APP_PASSWORD = secrets.token_hex(24)
+BACKUP_PASSWORD = secrets.token_hex(24)
 
 
 @pytest.fixture(scope="session")
@@ -49,19 +57,28 @@ def migrated_template(postgres_server: str) -> Iterator[str]:
     spec.loader.exec_module(tool)
     with temporary_database(postgres_server) as address:
         tool.forward(address)
+        given = {
+            "PENNYTRACK_NEW_APP_PASSWORD": APP_PASSWORD,
+            "PENNYTRACK_NEW_BACKUP_PASSWORD": BACKUP_PASSWORD,
+        }
+        assert tool.main(["logins"], {tool.URL_SETTING: address, **given}) == 0
         yield urlsplit(address).path.removeprefix("/")
 
 
 @pytest.fixture
 def hosted_database(postgres_server: str, migrated_template: str) -> Iterator[str]:
-    """The address of a database with PennyTrack's tables and nothing in them."""
+    """The address of a database with PennyTrack's tables and nothing in them.
+
+    It is for the website's restricted login, as online. ``as_operator`` gives
+    the administrator's address.
+    """
     with temporary_database(postgres_server, migrated_template) as address:
-        yield address
+        yield signed_in_as(address, APP_LOGIN, APP_PASSWORD)
 
 
 def add_account(address: str) -> uuid.UUID:
-    """Add an account and return its ID."""
-    with psycopg.connect(address) as connection:
+    """Add an account and return its ID. The website itself may not."""
+    with psycopg.connect(as_operator(address)) as connection:
         row = connection.execute(
             "INSERT INTO pennytrack.accounts DEFAULT VALUES RETURNING id"
         ).fetchone()
@@ -74,6 +91,7 @@ def postgres_expenses(hosted_database: str) -> Iterator[PostgresExpenses]:
     """The expenses of a new account, inside one open transaction."""
     account = add_account(hosted_database)
     with psycopg.connect(hosted_database) as connection:
+        use_account(connection, account)
         yield PostgresExpenses(connection, account, for_change=True)
 
 
@@ -82,4 +100,5 @@ def postgres_storage(hosted_database: str) -> Iterator[PostgresStorage]:
     """Everything of a new account, inside one open transaction."""
     account = add_account(hosted_database)
     with psycopg.connect(hosted_database) as connection:
+        use_account(connection, account)
         yield PostgresStorage(connection, account, for_change=True)

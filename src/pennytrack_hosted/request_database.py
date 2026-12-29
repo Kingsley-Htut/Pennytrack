@@ -19,6 +19,7 @@ from pennytrack.repository import StorageError
 from pennytrack.web.edition import Storage
 from pennytrack.web.errors import error_response
 from pennytrack_hosted.database import VersionCheck, encrypted
+from pennytrack_hosted.postgres_repository import plain_errors
 
 # As many as the server's threads: one request uses one connection.
 MOST_CONNECTIONS = 4
@@ -32,6 +33,18 @@ NOT_CONFIRMED = (
     "PennyTrack could not confirm that your change was saved. Check whether it is "
     "there before you try again."
 )
+
+
+def use_account(connection: psycopg.Connection, account_id: uuid.UUID) -> None:
+    """Say whose rows the rest of this transaction may see and change.
+
+    Postgres keeps to it (ADR 0035), and forgets it when the transaction ends,
+    so the next request on this connection starts without an account.
+    """
+    with plain_errors():
+        connection.execute(
+            "SELECT set_config('pennytrack.account_id', %s, true)", [str(account_id)]
+        )
 
 
 class MakeStorage(Protocol):
@@ -101,6 +114,7 @@ class RequestDatabase:
             if for_change
             else IsolationLevel.REPEATABLE_READ
         )
+        use_account(connection, account_id)
         return self._make_storage(connection, account_id, for_change=for_change)
 
     def _save_or_undo(self, response: Response) -> Response:
