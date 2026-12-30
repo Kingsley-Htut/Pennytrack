@@ -38,6 +38,8 @@ MAX_LISTED_ROWS = 50
 _FORMULA_TRIGGERS = ("=", "+", "-", "@")
 
 _DuplicateKey = tuple[object, ...]
+# Gets "Category" or "Description" and the text, and raises ValidationError.
+CheckText = Callable[[str, str], None]
 
 
 class CsvImportError(Exception):
@@ -135,12 +137,19 @@ def read_import_file(path: Path | str) -> str:
     return decode_import_bytes(data)
 
 
-def plan_import(text: str, existing: Iterable[Expense]) -> ImportPlan:
+def accept_text(field: str, text: str) -> None:
+    """Accept any text that the usual rules accept."""
+
+
+def plan_import(
+    text: str, existing: Iterable[Expense], check_text: CheckText = accept_text
+) -> ImportPlan:
     """Check every row of the CSV text and return the plan. Nothing is saved.
 
     A row is a duplicate when its date and amount match and its category and
     description match after trimming, collapsing spaces and ignoring case. It
     is compared with the stored expenses and with earlier rows of the file.
+    ``check_text`` may refuse a category or a description for another reason.
     """
     stored: dict[_DuplicateKey, str] = {}
     for expense in existing:
@@ -160,7 +169,7 @@ def plan_import(text: str, existing: Iterable[Expense]) -> ImportPlan:
             if not cells:
                 continue
             try:
-                expense = _parse_row(cells, positions)
+                expense = _parse_row(cells, positions, check_text)
             except ValidationError as exc:
                 errors.append(RowError(row_number, str(exc)))
                 continue
@@ -263,7 +272,9 @@ _FIELD_PARSERS: tuple[tuple[str, Callable[[str], object]], ...] = (
 )
 
 
-def _parse_row(cells: list[str], positions: dict[str, int]) -> NewExpense:
+def _parse_row(
+    cells: list[str], positions: dict[str, int], check_text: CheckText
+) -> NewExpense:
     """Validate one row with the same rules as the rest of the app.
 
     Every problem in the row is reported, not just the first.
@@ -276,7 +287,10 @@ def _parse_row(cells: list[str], positions: dict[str, int]) -> NewExpense:
     problems: list[str] = []
     for name, parse in _FIELD_PARSERS:
         try:
-            values[name] = parse(cells[positions[name]])
+            value = parse(cells[positions[name]])
+            if isinstance(value, str):
+                check_text(name.capitalize(), value)
+            values[name] = value
         except ValidationError as exc:
             problems.append(str(exc))
     if problems:

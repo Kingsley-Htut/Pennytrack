@@ -16,6 +16,18 @@ class StorageError(Exception):
     """Raised when expenses cannot be read from or written to storage."""
 
 
+class LimitReachedError(Exception):
+    """Raised when an account may not keep or do more. Nothing was changed.
+
+    Only the hosted edition has limits (ADR 0046). ``seconds`` says when it is
+    possible again, if time alone helps.
+    """
+
+    def __init__(self, message: str, *, seconds: int | None = None) -> None:
+        super().__init__(message)
+        self.seconds = seconds
+
+
 class ExpenseNotFoundError(LookupError):
     """Raised when no expense exists with the requested ID."""
 

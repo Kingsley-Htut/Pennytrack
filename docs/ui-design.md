@@ -1137,7 +1137,7 @@ updates this section if it differs. Existing pages and the Mac app keep their lo
 | Account menu | A button at the top right of every page, with the address, Settings and "Sign out". On a phone the coin and the arrow make room for it. |
 | Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" has the complete export, and leads to Import / Export. Deleting comes with Step 29. |
 | Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |
-| Limit reached | Which limit, that nothing was saved, and what to do |
+| Limit reached | Which limit, that nothing was saved, and what to do. For a file it is the error at the file, and for a long text the error at its field. Settings says how many expenses there are. |
 | Not ready | The database does not answer: wait a minute. A form that was sent was not saved, because PennyTrack asks who is signed in before it does anything. |
 
 ### 14.3 How they look
@@ -1169,5 +1169,5 @@ Checked against published guidelines and public pages of similar apps on
 | The look of the Google button | Google requires it | [Google](https://developers.google.com/identity/branding-guidelines) |
 | Read first, then create the account | Our own rule (FR-48). No outside evidence for or against it was found. | |
 
-Still open: the real limits (Step 27), and what visitors see while the host itself
+Still open: what visitors see while the host itself
 is waking up (Step 38).

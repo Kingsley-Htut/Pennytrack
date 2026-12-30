@@ -61,6 +61,7 @@ TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
     "settings": (lambda n: {"key": f"made-up {n}", "value": "x"}, "value", "Changed"),
     "google_identities": (identity, "email", "changed@example.com"),
     "import_previews": (draft, "file_name", "Changed"),
+    "daily_uses": (lambda n: {"kind": "file"}, "kind", "export"),
 }
 
 

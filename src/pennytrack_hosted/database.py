@@ -14,7 +14,7 @@ from psycopg import conninfo
 from pennytrack.repository import StorageError
 
 # The newest migration this website needs. A test compares it with them.
-REQUIRED_VERSION = 8
+REQUIRED_VERSION = 9
 CONNECT_SECONDS = 10
 # Ways to connect that are always encrypted. Without one of them, Postgres may
 # quietly go on in plain text.

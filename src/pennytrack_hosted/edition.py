@@ -17,6 +17,8 @@ from pennytrack.web.downloads import csv_download, json_download
 from pennytrack.web.edition import DraftStore, PageParts, PageWarning, Storage
 from pennytrack.web.import_drafts import ImportDraft
 from pennytrack_hosted import member_pages
+from pennytrack_hosted.daily_limits import NoteUse, check_use, no_limit
+from pennytrack_hosted.limits import EXPORT, FILE, check_text
 from pennytrack_hosted.made_up_pages import made_up_warning
 from pennytrack_hosted.postgres_drafts import CSV
 from pennytrack_hosted.postgres_storage import AccountDetails
@@ -36,6 +38,9 @@ class CarefulStorage(Protocol):
 
     def hold_additions(self) -> None:
         """Make other requests wait before they add to this account."""
+
+    def check_room(self, new: int) -> None:
+        """Raise LimitReachedError if ``new`` more expenses do not fit."""
 
 
 @runtime_checkable
@@ -100,7 +105,9 @@ class HostedEdition:
         self,
         open_storage: Callable[[], Storage],
         current_member: Callable[[], Member | None],
+        note_use: NoteUse = no_limit,
     ) -> None:
+        self._note_use = note_use
         self._open_storage = open_storage
         self._current_member = current_member
 
@@ -219,6 +226,23 @@ class HostedEdition:
     def send_everything(self, content: bytes, name: str) -> ResponseReturnValue:
         """Download the file. Nothing is written on the server."""
         return json_download(content, name)
+
+    def begin_file(self) -> None:
+        """Count a file that somebody wants checked, also if it is refused."""
+        check_use(self._note_use, FILE)
+
+    def begin_export(self) -> None:
+        """Count an export."""
+        check_use(self._note_use, EXPORT)
+
+    def check_text(self, field: str, text: str) -> None:
+        """Refuse a category or a description that is too long to keep."""
+        check_text(field, text)
+
+    def check_room(self, storage: Storage, new: int) -> None:
+        """Say how many expenses still fit, if these do not."""
+        if isinstance(storage, CarefulStorage):
+            storage.check_room(new)
 
     def begin_import(self, storage: Storage) -> None:
         """Let nobody add an expense between the check and the save.

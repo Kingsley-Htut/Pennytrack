@@ -43,6 +43,7 @@
   <div class="setting-words">
     <h2 id="data-heading">Your data</h2>
     <p class="muted">Take a copy, or bring expenses in.</p>
+    <p class="muted">{{ "{:,}".format(expense_count) }} of {{ "{:,}".format(most_expenses) }} expenses.</p>
   </div>
   <div class="setting-card">
     <div class="setting-row">
@@ -58,7 +59,7 @@
       <p>Some of your data is made up: {{ made_up }}.</p>
       <a class="button button-secondary" href="{{ url_for('made_up.ask') }}">Remove made-up data</a>
     </div>
-    {% elif no_expenses %}
+    {% elif not expense_count %}
     <div class="setting-row">
       <p>Made-up expenses and budgets, to look around. You can remove them at any time.</p>
       <form method="post" action="{{ url_for('made_up.add') }}" data-busy-label="Adding...">

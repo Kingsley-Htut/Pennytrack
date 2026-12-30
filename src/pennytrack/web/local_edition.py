@@ -157,6 +157,18 @@ class LocalEdition:
             flash(f"Everything was saved to {path}.", "success")
         return redirect(url_for("pages.import_export"), code=303)
 
+    def begin_file(self) -> None:
+        """Do nothing: there are no limits on somebody's own computer."""
+
+    def begin_export(self) -> None:
+        """Do nothing."""
+
+    def check_text(self, field: str, text: str) -> None:
+        """Accept every text that the usual rules accept."""
+
+    def check_room(self, storage: Storage, new: int) -> None:
+        """Do nothing."""
+
     def begin_import(self, storage: Storage) -> None:
         """Do nothing, as before 4.0."""
 

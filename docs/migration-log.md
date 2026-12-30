@@ -65,6 +65,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M45 | 25 | The website's CSV preview said "PennyTrack copies your database next to itself first". That is true only on a Mac. | No, the test that looks for Mac words opened no preview | Reading the template | Each edition says what protects an import, and a test opens the preview. |
 | M46 | 25 | A CSV preview and a complete export wait in the same place, so one could have been imported as the other. | No, there was only one kind | Asking what a code can be used for | Migration 0007 adds the kind, and a test tries both ways. |
 | M47 | 26 | Removing made-up budgets failed: the website's login had no right to delete a budget, because nothing had needed it. | The new tests, on the first run. The narrow rights of step 13 worked as intended | Running the tests on a real Postgres | It may delete marked budgets only. A rule in Postgres refuses the others. |
+| M48 | 27 | Two requests at once could both have taken the last place for a category or a budget. Only adding expenses locked the account. | No, there was no limit | Reading which steps are locked, as in M42 | Both lock the account and count after that. A test holds one request open while another one tries. |
+| M49 | 27 | A file that is refused made the website read every expense first, so broken files could use up the monthly traffic. | No, reading a file on a Mac costs nothing | Reading the order of the steps | A use is counted before anything is read, also for a file that is refused. |
 
 ## What the existing tests protected
 
@@ -141,6 +143,11 @@ says honestly whether an existing test caught it. The write-up at the end of
   change. Tests that list every address and version were updated on purpose, and so
   was the one that said "made-up expenses come with a later step". The new code was
   broken on purpose in 16 ways, one at a time, and the tests noticed every one.
+- **Step 27:** the Mac pages did not change. No existing check was changed. Tests that
+  list every table, function and version got the new ones. The new code was broken on
+  purpose in 29 ways, one at a time. The first version of the tests missed the two
+  locks of M48, and a new test notices both. One change did no harm, because a rule in
+  Postgres still held: the function that clears away notes cannot reach new ones.
 
 ## To check on the real host
 

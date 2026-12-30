@@ -20,6 +20,11 @@ from pennytrack.repository import StorageError
 from pennytrack.settings_service import CURRENCY_SYMBOL
 from pennytrack.validation import ValidationError
 from pennytrack_hosted.complete_import import Everything
+from pennytrack_hosted.limits import (
+    check_budget_changes,
+    check_categories,
+    check_text,
+)
 from pennytrack_hosted.postgres_drafts import CSV, PostgresDrafts
 from pennytrack_hosted.postgres_queries import PostgresQueries
 from pennytrack_hosted.postgres_repository import NOT_SAVED, plain_errors
@@ -74,6 +79,18 @@ _REMOVE_MADE_UP_EXPENSES = """
 _REMOVE_MADE_UP_BUDGETS = """
     DELETE FROM pennytrack.budget_changes WHERE account_id = %s AND made_up
     RETURNING 1
+"""
+_COUNT_BUDGETS = """
+    SELECT count(*) FROM pennytrack.budget_changes WHERE account_id = %s
+"""
+_SELECT_USES = """
+    SELECT used_at FROM pennytrack.daily_uses
+    WHERE account_id = %s AND kind = %s AND used_at > now() - interval '24 hours'
+    ORDER BY used_at DESC LIMIT %s
+"""
+_ADD_USE = """
+    INSERT INTO pennytrack.daily_uses (account_id, kind) VALUES (%s, %s)
+    RETURNING account_id
 """
 _ADD_CATEGORIES = """
     INSERT INTO pennytrack.categories (account_id, name)
@@ -159,7 +176,12 @@ class PostgresStorage(PostgresQueries):
         month = change.effective_from
         day = datetime.date(month.year, month.month, 1)
         cents = None if change.amount is None else to_cents(change.amount)
+        if change.category is not None:
+            check_text("Category", change.category)
+        # Two requests at once must not both be the last that fits.
+        self._lock_account()
         self._rows(_SAVE_BUDGET, change.category, day, cents)
+        check_budget_changes(self._rows(_COUNT_BUDGETS)[0][0])
 
     # CategoryRepository
 
@@ -173,8 +195,11 @@ class PostgresStorage(PostgresQueries):
         The service has looked already. This catches another request that added
         the same name in the meantime, with the service's own words.
         """
+        check_text("Category", name)
+        self._lock_account()
         if not self._rows(_ADD_CATEGORY, name):
             raise ValidationError(f"The category {name!r} already exists.")
+        check_categories(len(self.list_custom_categories()))
 
     # SettingsRepository
 
@@ -221,6 +246,21 @@ class PostgresStorage(PostgresQueries):
         self.save_setting(CURRENCY_SYMBOL, data.currency_symbol)
         if not self._has(data):
             raise StorageError(NOT_SAVED)
+
+    def note_use(self, kind: str, most: int) -> datetime.datetime | None:
+        """Note that a file is checked or an export made.
+
+        If there were ``most`` in the last 24 hours, nothing is noted, and the answer
+        is when the next one is possible. Everybody's old notes are cleared away.
+        """
+        self._lock_account()
+        times = [row[0] for row in self._rows(_SELECT_USES, kind, most)]
+        if len(times) == most:
+            return times[-1] + datetime.timedelta(hours=24)
+        self._rows(_ADD_USE, kind)
+        with plain_errors():
+            self._connection.execute("SELECT pennytrack.forget_old_uses()")
+        return None
 
     def made_up(self) -> MadeUp:
         """Count what is made up and was not changed since."""

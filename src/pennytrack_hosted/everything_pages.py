@@ -7,6 +7,7 @@ from flask import Blueprint, Flask, flash, redirect, request, url_for
 from flask.typing import ResponseReturnValue
 
 from pennytrack.csv_import import MAX_IMPORT_BYTES
+from pennytrack.repository import LimitReachedError
 from pennytrack.web.context import currency_symbol, repository
 from pennytrack.web.edition import edition
 from pennytrack.web.formatting import format_amount
@@ -199,18 +200,21 @@ def register_everything_pages(app: Flask) -> None:
         upload = request.files.get("file")
         if upload is None or not upload.filename:
             return refuse(CHOOSE_FILE, 400)
-        problem = not_empty()
-        if problem is not None:
-            return refuse(problem, 409)
         try:
             # One byte past the limit, so that a file that is too large is noticed.
             text = decode(upload.stream.read(MAX_IMPORT_BYTES + 1))
+            edition().begin_file()
+            problem = not_empty()
+            if problem is not None:
+                return refuse(problem, 409)
             data = read_everything(text)
             if not (data.expenses or data.budget_changes or data.custom_categories):
                 return refuse(NOTHING_IN_IT, 400)
             meeting = meet(data)
         except ImportRefusedError as error:
             return refuse(str(error), 400, *error.problems)
+        except LimitReachedError as error:
+            return refuse(str(error), 429)
         found = show_preview(text, file_label(upload.filename), data, meeting)
         return render_import_export(everything_preview=found)
 

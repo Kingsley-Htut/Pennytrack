@@ -139,6 +139,21 @@ class Edition(Protocol):
     def send_everything(self, content: bytes, name: str) -> ResponseReturnValue:
         """Give the person the complete export, or raise ExportError."""
 
+    def begin_file(self) -> None:
+        """Count a file that somebody wants checked, or raise LimitReachedError.
+
+        A page calls this, and ``begin_export()``, before it reads anything.
+        """
+
+    def begin_export(self) -> None:
+        """Count an export, or raise LimitReachedError."""
+
+    def check_text(self, field: str, text: str) -> None:
+        """Refuse a "Category" or "Description" that this edition cannot keep."""
+
+    def check_room(self, storage: Storage, new: int) -> None:
+        """Raise LimitReachedError if ``new`` more expenses do not fit."""
+
     def begin_import(self, storage: Storage) -> None:
         """Get ready before a file is compared with the stored expenses."""
 
