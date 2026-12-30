@@ -150,7 +150,7 @@ imports this package.
 | `web/charts.py`, `web/budget_bar.py` | Pure chart and budget-bar measurements, and the one-sentence chart findings (ADR 0016). |
 | `web/formatting.py` | How amounts, months and dates are written on the pages. |
 | `web/paging.py` | Pages of 25: `find_page()` asks for one page of the expenses that match, and `paginate()` splits a list. |
-| `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour, each for its owner, and what the Import / Export page says about them (ADR 0017). |
+| `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour in the Mac app, and what the Import / Export page says about them (ADR 0017). |
 | `web/downloads.py` | The CSV download, shared by the page and the API. |
 | `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
 | `web/backups_pages.py` | The Backups page (Step 17, FR-34, FR-35), app only: "Back up now" (a manual backup), every backup newest first with its kind, time and size, and restore with a confirmation page that shows the backup next to the current data. A listed backup is named by its file name, which must be in the list; a file chosen with the open dialog is kept by the app; the confirmation sends the SHA-256 it showed, so a backup that changed is checked again. `BackupService.restore()` does the work, with its safety backup first. "Back up now" also clears the dashboard's warning about a failed automatic backup. |
@@ -699,13 +699,14 @@ built on the shared part of the web app.
 | `member_pages.py` | What only a member has: their day, which follows the time zone in their settings (FR-51), the Settings page and the page for a new account. |
 | `time_zones.py` | The list of time zones and the day in each. Names and rules come from the pinned `tzdata` package, so an incomplete list on a computer does not matter, and older names that browsers send are understood. |
 | `accounts.py` | Asks three functions in Postgres who has an account or an invitation. The website cannot read those tables itself (ADR 0035). |
-| `edition.py` | `HostedEdition`: its wording, the coin and the account menu in every page's header, whose a previewed import is, and imports and exports without files on the server. |
+| `edition.py` | `HostedEdition`: its wording, the coin and the account menu in every page's header, where a previewed import is kept, and imports and exports without files on the server. |
 | `app.py` | `create_hosted_app()`: builds the website from the shared part, with protected cookies and a fixed secret key. Also `/health/live`, which says that the website is running and never uses the database. |
 | `database.py` | Looks at the database's version before the website starts and before it is first used (ADR 0037). Refuses a login that could go around the rules that keep accounts apart (ADR 0035). Makes sure that a database on another computer is always reached encrypted. |
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
 | `postgres_queries.py` | `PostgresQueries`: searches, sorts and adds up inside Postgres, with the same answers as Python (ADR 0040). |
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
-| `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success, and a few connections kept ready (ADR 0034). Signing in borrows one without an account. |
+| `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
+| `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success or with a new preview of an import, and a few connections kept ready (ADR 0034). Signing in borrows one without an account. |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 

@@ -4,9 +4,9 @@ A browser cannot send the same file twice, so the Import / Export page keeps
 the text it previewed under a random one-time code. The Import buttons send
 only the code, and the import uses exactly that text, checked again.
 
-A draft belongs to an owner: the account in the hosted edition, and always the
-same one on a Mac. Nobody else can take it, even with its code, and nobody's
-drafts push out another owner's.
+A draft can belong to an owner, and then nobody else can take it. The Mac app has
+one person and names none. The hosted edition keeps its drafts in Postgres instead
+(ADR 0042).
 
 Nothing here is written to disk. A restart forgets every draft, and so does
 taking one: a preview can be imported once.

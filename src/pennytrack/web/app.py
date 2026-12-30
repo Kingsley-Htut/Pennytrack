@@ -11,6 +11,7 @@ from flask import Flask
 from pennytrack.web.backups_pages import backups
 from pennytrack.web.desktop_pages import desktop_pages
 from pennytrack.web.import_1_0 import import_1_0
+from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.local_edition import LocalEdition
 from pennytrack.web.security import register_host_check, register_launch_check
 from pennytrack.web.shared_app import build_shared_app
@@ -54,6 +55,8 @@ def create_app(
     # window (ADR 0026).
     guards = (register_host_check, register_launch_check)
     app = build_shared_app(LocalEdition(), settings, guards)
+    # Previewed imports live in memory for the life of the app (ADR 0017).
+    app.extensions[EXTENSION_KEY] = ImportDrafts()
     app.register_blueprint(desktop_pages)
     app.register_blueprint(import_1_0)
     app.register_blueprint(backups)

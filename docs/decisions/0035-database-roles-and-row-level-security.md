@@ -55,10 +55,11 @@ Option A.
 |------|-------------|----------------|
 | `pennytrack_owner` | No | Owns the tables. Migrations act as it. |
 | `pennytrack_signin` | No | Owns the few sign-in functions. Its rules reach only accounts, invitations and sessions. |
+| `pennytrack_cleaner` | No | Owns the function that deletes expired previews of imports, and reaches nothing else (ADR 0042). |
 | `pennytrack_app` | Yes | The running website. Reads and changes only rows of the account that is set. |
 | `pennytrack_backup` | Yes | Reads everything and changes nothing. |
 
-- All four are made with SQL and none has `BYPASSRLS`. The host's own
+- All five are made with SQL and none has `BYPASSRLS`. The host's own
   administrator login only sets up the roles and runs migrations. The website
   never gets its password.
 - Every table with private data has row-level security enabled and forced.

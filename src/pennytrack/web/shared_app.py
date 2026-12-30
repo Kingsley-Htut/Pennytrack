@@ -18,7 +18,6 @@ from pennytrack.web.errors import (
     log_unexpected_error,
     register_error_handlers,
 )
-from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 from pennytrack.web.navigation import register_navigation
 from pennytrack.web.pages import pages
 from pennytrack.web.security import register_security_headers
@@ -68,8 +67,6 @@ def build_shared_app(
         register_guard(app)
     register_security_headers(app)
     csrf.init_app(app)
-    # Previewed imports live in memory for the life of the app (ADR 0017).
-    app.extensions[EXTENSION_KEY] = ImportDrafts()
     app.register_blueprint(api)
     app.register_blueprint(pages)
     register_error_handlers(app)

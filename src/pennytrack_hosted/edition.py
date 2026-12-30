@@ -11,9 +11,12 @@ from pennytrack.csv_import import ImportPlan, apply_import
 from pennytrack.import_service import ImportResult
 from pennytrack.models import Expense
 from pennytrack.repository import StorageError
+from pennytrack.web.context import repository
 from pennytrack.web.downloads import csv_download
-from pennytrack.web.edition import PageParts, PageWarning, Storage
+from pennytrack.web.edition import DraftStore, PageParts, PageWarning, Storage
+from pennytrack.web.import_drafts import ImportDraft
 from pennytrack_hosted import member_pages
+from pennytrack_hosted.request_database import save_after_conflict
 from pennytrack_hosted.sessions import Member
 
 
@@ -28,6 +31,35 @@ class CarefulStorage(Protocol):
         """Let ``add()`` recognise a form that was sent twice."""
 
 
+@runtime_checkable
+class KeepsDrafts(Protocol):
+    """A storage that keeps previewed imports too."""
+
+    def import_drafts(self) -> DraftStore:
+        """Return where they are kept."""
+
+
+class RememberedDrafts:
+    """Previewed imports that are saved with a refusal as well.
+
+    When the expenses changed after a preview, the answer is a refusal with a new
+    preview. What a refused request did is undone, but that preview must stay.
+    """
+
+    def __init__(self, drafts: DraftStore) -> None:
+        self._drafts = drafts
+
+    def store(self, draft: ImportDraft) -> str:
+        """Keep a draft, whatever the answer will be."""
+        code = self._drafts.store(draft)
+        save_after_conflict()
+        return code
+
+    def take(self, code: str) -> ImportDraft | None:
+        """Remove and return a draft, or None."""
+        return self._drafts.take(code)
+
+
 class HostedEdition:
     """PennyTrack as a website. It never names a file or folder of the server."""
 
@@ -38,8 +70,9 @@ class HostedEdition:
         "and try again."
     )
     preview_gone_message = (
-        "This preview is no longer available, so nothing was imported. A preview "
-        "can be imported once, within an hour. Choose the file again to preview it."
+        "This preview is no longer available, so nothing was imported. Only your "
+        "newest preview is kept, for an hour, and it can be imported once. Choose "
+        "the file again to preview it."
     )
     settings_template = None
     import_template = None
@@ -110,9 +143,12 @@ class HostedEdition:
         """Answer with the page that also has the time zone and the account."""
         return member_pages.settings_page(self._known_member())
 
-    def draft_owner(self) -> str:
-        """A previewed import belongs to the account that sent it."""
-        return str(self._known_member().account_id)
+    def import_drafts(self) -> DraftStore:
+        """Return this account's previewed import, in Postgres (ADR 0042)."""
+        storage = repository()
+        if not isinstance(storage, KeepsDrafts):
+            raise TypeError("This storage cannot keep a previewed import.")
+        return RememberedDrafts(storage.import_drafts())
 
     def settings_context(self) -> dict[str, Any]:
         """There is nothing to add: the whole page is this edition's own."""

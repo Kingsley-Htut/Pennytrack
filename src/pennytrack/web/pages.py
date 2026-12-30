@@ -1075,7 +1075,7 @@ def store_preview(plan: ImportPlan, text: str, file_name: str) -> ImportPreview:
         draft = ImportDraft(
             text, file_name, len(plan.new_rows), duplicate_numbers(plan)
         )
-        code = import_drafts().store(draft, edition().draft_owner())
+        code = import_drafts().store(draft)
     return describe_preview(plan, file_name, code)
 
 
@@ -1138,8 +1138,7 @@ def import_expenses() -> ResponseReturnValue:
     include = parse_flag(
         request.form.get("include_duplicates", "false"), "include_duplicates"
     )
-    owner = edition().draft_owner()
-    draft = import_drafts().take(request.form.get("draft", ""), owner)
+    draft = import_drafts().take(request.form.get("draft", ""))
     if draft is None:
         return render_import_export(notice=edition().preview_gone_message), 400
     plan = plan_import(draft.text, expense_service().list_expenses())

@@ -32,6 +32,7 @@ from pennytrack.web.errors import (
     EXPIRED_FORM_MESSAGE,
     SERVER_ERROR_MESSAGE,
 )
+from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
 
 
 class LocalEdition:
@@ -91,9 +92,9 @@ class LocalEdition:
         """The shared Settings page is the right one."""
         return None
 
-    def draft_owner(self) -> str:
-        """Everything belongs to the one person at this computer."""
-        return ""
+    def import_drafts(self) -> ImportDrafts:
+        """Return the app's own store, in memory (ADR 0017)."""
+        return current_app.extensions[EXTENSION_KEY]
 
     def settings_context(self) -> dict[str, Any]:
         """Return where the data is and, in the app, its files and backups."""

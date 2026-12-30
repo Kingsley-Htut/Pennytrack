@@ -31,7 +31,7 @@ from flask import Flask
 from flask.testing import FlaskClient
 from postgres import as_operator
 from psycopg import sql
-from test_isolation import NO_ACCESS, ONE_ROW, TABLES, key_of
+from test_isolation import NO_ACCESS, TABLES, key_of
 from test_sessions_database import pass_time
 from test_sign_in import BASE, ZONE, create, get, new_browser, settings_for, sign_in
 from werkzeug.test import TestResponse
@@ -47,6 +47,11 @@ KIMS = "EXP-0007"
 BOTHS = "EXP-0001"
 # The one-time code of the form that Kim sent for number 2.
 KIMS_FORM = "11111111-2222-4333-8444-555555555555"
+# The one-time code of the file that Kim previewed.
+KIMS_PREVIEW = "k" * 32
+# What a member records. These hold nothing else that a page could show.
+RECORDED = ("expenses", "categories", "budget_changes", "settings")
+RECORDED += ("import_previews",)
 NOW = datetime.datetime(2026, 12, 10, 12, tzinfo=datetime.UTC)
 # What only Kim has. No attack sends any of it, because a page may repeat what
 # somebody typed.
@@ -110,8 +115,8 @@ class Attack:
     """One request, or a few, that could reach Kim's data."""
 
     run: Callable[[Visitor], TestResponse]
-    # It names an expense that only Kim has.
-    names_kims: bool = False
+    # It names something that only Kim has, and this is the answer to that.
+    refused_with: int | None = None
 
 
 def look(path: str) -> tuple[Attack, ...]:
@@ -126,7 +131,7 @@ def number(
     A change is also tried with a number that both have. It must change only
     Sam's, although the numbers are the same.
     """
-    kims = Attack(lambda sam: run(sam, KIMS, sam.kims_stamp), names_kims=True)
+    kims = Attack(lambda sam: run(sam, KIMS, sam.kims_stamp), refused_with=404)
     if not change:
         return (kims,)
     return (kims, Attack(lambda sam: run(sam, BOTHS, sam.own_stamp)))
@@ -179,8 +184,13 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
     ("POST", "/import-export/preview"): attack(
         lambda sam: sam.upload("/import-export/preview", "Guess")
     ),
-    # test_member_pages_database.py tries this with a code of Kim's.
-    ("POST", "/import-export/import"): attack(lambda sam: sam.import_preview()),
+    ("POST", "/import-export/import"): (
+        Attack(lambda sam: sam.import_preview()),
+        Attack(
+            lambda sam: sam.form("/import-export/import", draft=KIMS_PREVIEW),
+            refused_with=400,
+        ),
+    ),
     ("GET", "/settings"): look("/settings"),
     ("POST", "/settings"): attack(
         lambda sam: sam.form("/settings", currency_symbol="x", time_zone="Asia/Tokyo")
@@ -301,7 +311,7 @@ class World:
 
     def fill(self, *, without_kim: bool = False) -> None:
         """Put back what both members have, whatever happened before."""
-        for table in ("expenses", "categories", "budget_changes", "settings"):
+        for table in RECORDED:
             name = sql.Identifier("pennytrack", table)
             self.operator.execute(sql.SQL("DELETE FROM {}").format(name))
         self.store(SAM, ((1, 100, SAMS_OWN, None),), "Sam's hobby", 200, "$")
@@ -312,6 +322,11 @@ class World:
                 (7, 100, "Hidden surprise", None),
             )
             self.store(KIM, expenses, "Hidden hobby", 888_888, "KIM$")
+            self.operator.execute(
+                "INSERT INTO pennytrack.import_previews VALUES (%s, %s, "
+                "'Hidden surprise.csv', %s, 1, '{}', now() + interval '1 hour')",
+                [self.accounts[KIM], KIMS_PREVIEW, CSV.format("Hidden").encode()],
+            )
 
     def store(
         self,
@@ -525,7 +540,7 @@ def test_every_attack_works_without_both(
     assert worked - {("GET", "/signed-out")} == FOR_MEMBERS.keys() - SHOW_NO_DATA
 
 
-@pytest.mark.parametrize("table", sorted(TABLES.keys() - ONE_ROW))
+@pytest.mark.parametrize("table", RECORDED)
 def test_the_rules_of_every_table_are_needed(
     world: World, monkeypatch: pytest.MonkeyPatch, table: str
 ) -> None:
@@ -541,9 +556,9 @@ def test_every_attack_is_a_proper_request(world: World) -> None:
         for attack in attacks:
             world.fill()
             status = attack.run(world.visitor(SAM)).status_code
-            if attack.names_kims:
-                # As for a number that nobody has: see works().
-                assert status == 404, key
+            if attack.refused_with:
+                # As for a number or a code that nobody has: see works().
+                assert status == attack.refused_with, key
             elif key in FOR_MEMBERS:
                 assert status in (200, 201, 302, 303), key
             else:

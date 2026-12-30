@@ -10,7 +10,7 @@ against it, and what it will not protect against. The requirements are in
 
 ## What needs protecting
 
-- Members' expenses, budgets, categories and settings
+- Members' expenses, budgets, categories, settings and previewed files
 - Google account IDs, email addresses and invitations
 - Sessions, which would let someone act as a member
 - The service's own secrets: its key, its database logins and its Google

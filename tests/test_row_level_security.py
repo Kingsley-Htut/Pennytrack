@@ -25,11 +25,13 @@ OWN_ROWS = (
     "budget_changes",
     "settings",
     "google_identities",
+    "import_previews",
 )
 # The website has no right to these at all, not even for its own account.
 NO_ACCESS = ("invitations", "sessions")
 PRIVATE = (*OWN_ROWS, *NO_ACCESS)
 SIGN_IN = "pennytrack_signin"
+CLEANER = "pennytrack_cleaner"
 APP = "pennytrack_app"
 REFUSED = psycopg.errors.InsufficientPrivilege
 
@@ -82,7 +84,12 @@ def test_every_table_has_its_rules(hosted_database: str) -> None:
             assert not mine, name
             continue
         assert mine and all("account_id" in qual for qual in mine), name
-    assert {role for _, role, _, _ in rules} == {APP, "pennytrack_backup", SIGN_IN}
+    roles = {APP, "pennytrack_backup", SIGN_IN, CLEANER}
+    assert {role for _, role, _, _ in rules} == roles
+    # Clearing away reaches one table, and only what has expired.
+    assert [(t, qual) for t, role, _, qual in rules if role == CLEANER] == [
+        ("import_previews", "(expires_at <= now())")
+    ]
     # Signing in reaches four tables and no expense.
     assert {t for t, role, _, _ in rules if role == SIGN_IN} == {
         "accounts",
@@ -173,6 +180,7 @@ def test_the_account_can_be_locked_but_not_changed(
         "SET ROLE pennytrack_owner",
         "SET ROLE pennytrack_backup",
         "SET ROLE pennytrack_signin",
+        "SET ROLE pennytrack_cleaner",
         "ALTER ROLE pennytrack_app BYPASSRLS",
         "TRUNCATE pennytrack.expenses",
         "CREATE TABLE pennytrack.more ()",
@@ -203,6 +211,7 @@ def test_the_backup_login_reads_everything_and_changes_nothing(
     everything = {"accounts": 2, "expenses": 50, "categories": 4}
     everything |= {"budget_changes": 6, "settings": 2}
     everything |= {"google_identities": 2, "invitations": 1, "sessions": 2}
+    everything |= {"import_previews": 2}
     with psycopg.connect(as_operator(hosted_database)) as operator:
         add_sign_in_rows(operator, accounts)
     with psycopg.connect(address, autocommit=True) as backup:
@@ -237,7 +246,7 @@ def limited_operator(postgres_database: str, migrated_template: str) -> Iterator
         server.execute(
             sql.SQL(
                 "GRANT pennytrack_owner, pennytrack_app, pennytrack_backup, "
-                "pennytrack_signin TO {} "
+                "pennytrack_signin, pennytrack_cleaner TO {} "
                 "WITH ADMIN OPTION, INHERIT FALSE, SET FALSE"
             ).format(role)
         )
@@ -256,11 +265,11 @@ def test_an_operator_with_limited_powers_can_do_everything(
     with psycopg.connect(limited_operator) as operator:
         add_accounts(operator, (5,))
     assert TOOL.losses(limited_operator, "0001")[0] == "  - expenses: 5 rows"
-    for version in ("0003", "0002", "0001"):
+    for version in ("0004", "0003", "0002", "0001"):
         TOOL.back(limited_operator)
         assert TOOL.stored_version(limited_operator) == version
     TOOL.forward(limited_operator)
-    for _ in range(4):
+    for _ in range(5):
         TOOL.back(limited_operator)
     assert TOOL.stored_version(limited_operator) is None
 
@@ -271,6 +280,8 @@ def test_an_operator_with_limited_powers_can_do_everything(
         ("pennytrack_backup", "BYPASSRLS", "0001"),
         (SIGN_IN, "BYPASSRLS", "0002"),
         (SIGN_IN, "LOGIN", "0002"),
+        (CLEANER, "BYPASSRLS", "0004"),
+        (CLEANER, "LOGIN", "0004"),
     ],
 )
 def test_a_role_with_too_much_power_stops_the_migration(

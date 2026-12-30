@@ -732,7 +732,8 @@ As built in Step 25 (ADR 0017):
   file name.
 - If the preview is gone (already used, older than an hour or lost in a
   restart), or the stored expenses changed so that the duplicates differ,
-  nothing is imported and the page says why.
+  nothing is imported and the page says why. The hosted edition keeps only the
+  newest preview of each account, also through a restart (ADR 0042).
 
 ## 9. Empty, loading, error and success states
 
