@@ -90,6 +90,16 @@ _LIST_MEMBERS = """
     ORDER BY lower(i.email COLLATE "C"), a.id
 """
 
+MOST_EVENTS = 50
+_EVENTS = """
+    SELECT happened_at AT TIME ZONE 'UTC', kind, account_id
+    FROM pennytrack.security_events ORDER BY happened_at DESC, id DESC LIMIT %s
+"""
+_REFUSED = """
+    SELECT day, times FROM pennytrack.refused_strangers
+    WHERE day > (now() AT TIME ZONE 'UTC')::date - 7 ORDER BY day
+"""
+
 
 class InvitationProblem(Exception):
     """Raised with a message for the operator when nothing should be done."""
@@ -152,12 +162,36 @@ def end_sessions(
     )
 
 
+def note(
+    connection: psycopg.Connection, accounts: Sequence[tuple[uuid.UUID]], kind: str
+) -> None:
+    """Record what was done to these accounts, and clear away what is too old."""
+    connection.execute("SELECT pennytrack.forget_old_events()")
+    connection.execute(
+        "INSERT INTO pennytrack.security_events (account_id, kind) "
+        "SELECT unnest(%s::uuid[]), %s",
+        [[account for (account,) in accounts], kind],
+    )
+
+
+def events(connection: psycopg.Connection) -> None:
+    """Show the newest security events. No address is shown."""
+    rows = connection.execute(_EVENTS, [MOST_EVENTS]).fetchall()
+    for happened_at, kind, account in reversed(rows):
+        print(f"  {happened_at:%Y-%m-%d %H:%M} UTC  {kind:<20} {account}")
+    refused = connection.execute(_REFUSED).fetchall()
+    for day, times in refused:
+        print(f"  {day:%Y-%m-%d}: {times} refused without an invitation")
+    print(f"DONE: {len(rows)} events shown, newest last. They are kept for 90 days.")
+
+
 def block(connection: psycopg.Connection, email: str) -> None:
     """Sign somebody out everywhere and keep them out."""
     blocked = connection.execute(_BLOCK, [email]).fetchall()
     if not blocked:
         raise InvitationProblem(f"{email} has no account that could be blocked.")
     end_sessions(connection, blocked)
+    note(connection, blocked, "blocked")
     print(f"DONE: {email} is signed out everywhere and cannot sign in.")
     print("Nothing was deleted.")
 
@@ -169,11 +203,13 @@ def unblock(connection: psycopg.Connection, email: str) -> None:
         raise InvitationProblem(f"{email} is not blocked.")
     # A sign-in that was under way during the block must not come back to life.
     end_sessions(connection, unblocked)
+    note(connection, unblocked, "unblocked")
     print(f"DONE: {email} can sign in again.")
 
 
-# Those that need an address. ``list`` is the other one.
+# Those that need an address, and those that only show something.
 COMMANDS = {"add": add, "remove": remove, "block": block, "unblock": unblock}
+SHOWING = {"list": show, "events": events}
 
 
 def main(
@@ -181,15 +217,15 @@ def main(
 ) -> int:
     """Run one command. Return 0 if it worked."""
     parser = argparse.ArgumentParser(description="Decide who may use PennyTrack.")
-    parser.add_argument("command", choices=("list", *COMMANDS))
+    parser.add_argument("command", choices=(*SHOWING, *COMMANDS))
     command = parser.parse_args(argv).command
     url = environment.get(URL_SETTING, "").strip()
     try:
         url = url or getpass.getpass("Database address (not shown): ").strip()
-        email = "" if command == "list" else ask_for_email(environment)
+        email = "" if command in SHOWING else ask_for_email(environment)
         with psycopg.connect(encrypted(url), connect_timeout=15) as connection:
-            if command == "list":
-                show(connection)
+            if command in SHOWING:
+                SHOWING[command](connection)
             else:
                 COMMANDS[command](connection, email)
     except InvitationProblem as problem:

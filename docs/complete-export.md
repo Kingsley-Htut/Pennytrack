@@ -50,6 +50,10 @@ For a spreadsheet, use the [CSV export](csv-import.md) instead. It has only expe
         "last_used_at": "2026-12-30T10:20:00Z",
         "ends_at": "2027-01-06T10:00:00Z"
       }
+    ],
+    "security_events": [
+      {"event": "exported", "happened_at": "2026-12-30T10:25:00Z"},
+      {"event": "signed_in", "happened_at": "2026-12-30T10:00:00Z"}
     ]
   }
 }
@@ -66,7 +70,7 @@ For a spreadsheet, use the [CSV export](csv-import.md) instead. It has only expe
 | `custom_categories` | Your own categories, in the order you added them |
 | `budget_changes` | A budget from a month onward. A category of `null` is the overall budget. An amount of `null` stops the budget. |
 | `expenses` | Every expense, in the order of its number |
-| `account` | Only online: who you are, and when you signed in |
+| `account` | Only online: who you are, when you signed in, and the security events of the last 90 days, newest first ([ADR 0047](decisions/0047-security-events.md)) |
 
 - Amounts are text with two decimal places, because many programs would round a
   number.
@@ -95,5 +99,3 @@ The Mac app cannot import this file.
   these times, for its daily limits.
 - PennyTrack's own technical marks, such as how often an expense was changed, whether it
   is made-up data for looking around, and whether the Mac app's welcome page was finished.
-
-Security events are added with step 28, which starts to record them.

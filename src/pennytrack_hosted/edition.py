@@ -86,7 +86,8 @@ class HostedEdition:
     footer = "This is the hosted edition of PennyTrack. Your data is stored online."
     plain_number_places = "CSV files and the JSON API"
     everything_adds = (
-        "It includes your email address, Google account ID and sign-in times."
+        "It includes your email address, Google account ID, sign-in times and recent "
+        "security events."
     )
     expired_form_message = (
         "This form has expired or could not be checked. Please reload the page "
@@ -218,6 +219,10 @@ class HostedEdition:
                     "ends_at": moment(session.ends_at),
                 }
                 for session in details.sessions
+            ],
+            "security_events": [
+                {"event": event.kind, "happened_at": moment(event.happened_at)}
+                for event in details.events
             ],
         }
         zone = {member_pages.TIME_ZONE: member_pages.member_time_zone()}

@@ -379,6 +379,7 @@ class World:
             self.operator.execute(sql.SQL("DELETE FROM {}").format(name))
         # The complete export lists them, so an old one must not look like a leak.
         self.operator.execute("DELETE FROM pennytrack.sessions")
+        self.operator.execute("DELETE FROM pennytrack.security_events")
         # Many attacks use files and exports, and must not end at the daily limit.
         self.operator.execute("DELETE FROM pennytrack.daily_uses")
         self.store(SAM, ((1, 100, SAMS_OWN, None),), "Sam's hobby", 200, "$")
@@ -502,7 +503,8 @@ def answer(visitor: Visitor, attack: Attack) -> str:
     )
     for name in ("csrf_token", "form_code", "draft"):
         text = re.sub(rf'("?{name}"?(?: value=|:))"[^"]*"', r"\1", text)
-    # When he signed in.
+    # When he signed in, in a file and on a page.
+    text = re.sub(r"<time[^>]*>[^<]*</time>", "", text)
     text = re.sub(r'(_at": )"[-0-9T:]+Z"', r"\1", text)
     return re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.\d+", "stamp", text)
 

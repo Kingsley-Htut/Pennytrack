@@ -26,7 +26,7 @@ from pennytrack_hosted.request_database import use_account
 
 NOT_PRIVATE = {"schema_version"}
 # The website has no right to these at all (test_sign_in_database.py).
-NO_ACCESS = {"invitations", "sessions"}
+NO_ACCESS = {"invitations", "sessions", "refused_strangers"}
 # One row for each account, so nothing can be added or moved.
 ONE_ROW = {"accounts", "google_identities", "import_previews"}
 
@@ -62,6 +62,7 @@ TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
     "google_identities": (identity, "email", "changed@example.com"),
     "import_previews": (draft, "file_name", "Changed"),
     "daily_uses": (lambda n: {"kind": "file"}, "kind", "export"),
+    "security_events": (lambda n: {"kind": "exported"}, "kind", "signed_in"),
 }
 
 

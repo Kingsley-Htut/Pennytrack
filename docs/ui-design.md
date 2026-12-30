@@ -1135,7 +1135,7 @@ updates this section if it differs. Existing pages and the Mac app keep their lo
 | New account | Three ways to start: add an expense, import a file, or add made-up expenses. Shown instead of the dashboard until there is an expense or a budget. |
 | Made-up data | The dashboard says that some of it is made up. Settings adds or removes it. Before removing, a page says how much will be deleted, and that own and changed items stay. |
 | Account menu | A button at the top right of every page, with the address, Settings and "Sign out". On a phone the coin and the arrow make room for it. |
-| Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" has the complete export, and leads to Import / Export. Deleting comes with Step 29. |
+| Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, recent activity (the newest 20 security events), your data, and deleting the account in a red frame at the bottom. "Your data" has the complete export, and leads to Import / Export. Deleting comes with Step 29. |
 | Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |
 | Limit reached | Which limit, that nothing was saved, and what to do. For a file it is the error at the file, and for a long text the error at its field. Settings says how many expenses there are. |
 | Not ready | The database does not answer: wait a minute. A form that was sent was not saved, because PennyTrack asks who is signed in before it does anything. |

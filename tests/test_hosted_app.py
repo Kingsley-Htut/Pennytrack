@@ -66,7 +66,7 @@ class StandIn(SqliteExpenseRepository):
 
     def account_details(self) -> AccountDetails:
         created = datetime.datetime(2026, 12, 1, tzinfo=datetime.UTC)
-        return AccountDetails("sam@example.com", "10", created, ())
+        return AccountDetails("sam@example.com", "10", created, (), ())
 
 
 def build(tmp_path: Path, *, signed_in: bool = True, **config: object) -> Flask:

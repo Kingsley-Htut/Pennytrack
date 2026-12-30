@@ -92,6 +92,14 @@ _ADD_USE = """
     INSERT INTO pennytrack.daily_uses (account_id, kind) VALUES (%s, %s)
     RETURNING account_id
 """
+_ADD_EVENT = """
+    INSERT INTO pennytrack.security_events (account_id, kind) VALUES (%s, %s)
+    RETURNING account_id
+"""
+_SELECT_EVENTS = """
+    SELECT kind, happened_at FROM pennytrack.security_events
+    WHERE account_id = %s ORDER BY happened_at DESC, id DESC LIMIT %s
+"""
 _ADD_CATEGORIES = """
     INSERT INTO pennytrack.categories (account_id, name)
     SELECT %s, new.name FROM unnest(%s::text[]) WITH ORDINALITY AS new (name, place)
@@ -141,6 +149,14 @@ class MadeUp:
 
 
 @dataclass(frozen=True)
+class SecurityEvent:
+    """Something that matters for an account's security, and when it happened."""
+
+    kind: str
+    happened_at: datetime.datetime
+
+
+@dataclass(frozen=True)
 class SessionTimes:
     """When somebody signed in. Never the code."""
 
@@ -157,6 +173,7 @@ class AccountDetails:
     google_id: str
     created_at: datetime.datetime
     sessions: tuple[SessionTimes, ...]
+    events: tuple[SecurityEvent, ...]
 
 
 class PostgresStorage(PostgresQueries):
@@ -221,7 +238,21 @@ class PostgresStorage(PostgresQueries):
             raise StorageError(NOT_SAVED)
         with plain_errors():
             sessions = self._connection.execute(_OWN_SESSIONS).fetchall()
-        return AccountDetails(*rows[0], tuple(SessionTimes(*row) for row in sessions))
+        return AccountDetails(
+            *rows[0],
+            tuple(SessionTimes(*row) for row in sessions),
+            tuple(self.security_events()),
+        )
+
+    def security_events(self, most: int | None = None) -> list[SecurityEvent]:
+        """Return the account's events of the last 90 days, newest first."""
+        return [SecurityEvent(*row) for row in self._rows(_SELECT_EVENTS, most)]
+
+    def note_event(self, kind: str) -> None:
+        """Record what only the website knows, and clear away what is too old."""
+        self._rows(_ADD_EVENT, kind)
+        with plain_errors():
+            self._connection.execute("SELECT pennytrack.forget_old_events()")
 
     def import_drafts(self, kind: str = CSV) -> PostgresDrafts:
         """Return where this account's previewed import is kept."""

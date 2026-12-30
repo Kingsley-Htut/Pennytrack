@@ -708,6 +708,7 @@ built on the shared part of the web app.
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
 | `limits.py`, `daily_limits.py` | How much one account may keep, and how often it may check files and export (ADR 0043, ADR 0046). |
 | `complete_import.py` | Reads a complete export that somebody uploads, and trusts nothing in it (ADR 0044). |
+| `activity.py` | The newest security events of an account, for Settings (ADR 0047). |
 | `everything_pages.py` | The preview and the import of a complete export. |
 | `made_up_data.py`, `made_up_pages.py` | Made-up expenses and budgets to look around, and the pages that add and remove them (ADR 0045). |
 | `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account, a CSV file or a complete export. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |

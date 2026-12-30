@@ -236,6 +236,7 @@ def register_everything_pages(app: Flask) -> None:
             page = render_import_export(notice=CHANGED, everything_preview=found)
             return page, 409
         storage().import_everything(data)
+        storage().note_event("imported_everything")
         message = success(len(data.expenses), data.total, data.currency_symbol)
         flash(message, "success")
         return redirect(url_for("pages.expenses"))

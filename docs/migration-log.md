@@ -148,6 +148,11 @@ says honestly whether an existing test caught it. The write-up at the end of
   purpose in 29 ways, one at a time. The first version of the tests missed the two
   locks of M48, and a new test notices both. One change did no harm, because a rule in
   Postgres still held: the function that clears away notes cannot reach new ones.
+- **Step 28:** the Mac pages did not change. One check was changed on purpose: deleting an
+  account used to leave none of its rows, and now leaves its security events for 90
+  days, with the random ID only. Tests that list tables, functions and versions got the
+  new ones. The new code was broken on purpose in 27 ways, one at a time. The first
+  version of the tests missed one, and now they notice all of them.
 
 ## To check on the real host
 

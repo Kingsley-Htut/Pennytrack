@@ -105,6 +105,9 @@ class FakeSessions:
         self._wake()
         self.kept.pop(code_hash, None)
 
+    def replace(self, code_hash: bytes) -> None:
+        self.end(code_hash)
+
 
 @pytest.fixture
 def store() -> FakeSessions:

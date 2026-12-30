@@ -12,7 +12,7 @@ from conftest import BACKUP_PASSWORD
 from made_up import add_accounts, add_sign_in_rows
 from postgres import as_operator, signed_in_as
 from psycopg import sql
-from test_migrations_postgres import TOOL
+from test_migrations_postgres import TOOL, VERSIONS
 
 from pennytrack_hosted.request_database import use_account
 
@@ -27,9 +27,10 @@ OWN_ROWS = (
     "google_identities",
     "import_previews",
     "daily_uses",
+    "security_events",
 )
 # The website has no right to these at all, not even for its own account.
-NO_ACCESS = ("invitations", "sessions")
+NO_ACCESS = ("invitations", "sessions", "refused_strangers")
 PRIVATE = (*OWN_ROWS, *NO_ACCESS)
 SIGN_IN = "pennytrack_signin"
 CLEANER = "pennytrack_cleaner"
@@ -87,17 +88,24 @@ def test_every_table_has_its_rules(hosted_database: str) -> None:
         assert mine and all("account_id" in qual for qual in mine), name
     roles = {APP, "pennytrack_backup", SIGN_IN, CLEANER}
     assert {role for _, role, _, _ in rules} == roles
-    # Clearing away reaches two tables, and only what has expired.
+    # Clearing away reaches four tables, and only what has expired.
     assert {(t, qual) for t, role, _, qual in rules if role == CLEANER} == {
         ("import_previews", "(expires_at <= now())"),
         ("daily_uses", "(used_at <= (now() - '24:00:00'::interval))"),
+        ("security_events", "(happened_at <= (now() - '90 days'::interval))"),
+        (
+            "refused_strangers",
+            "(day <= (((now() AT TIME ZONE 'UTC'::text))::date - 90))",
+        ),
     }
-    # Signing in reaches four tables and no expense.
+    # Signing in reaches six tables and no expense.
     assert {t for t, role, _, _ in rules if role == SIGN_IN} == {
         "accounts",
         "google_identities",
         "invitations",
         "sessions",
+        "security_events",
+        "refused_strangers",
     }
 
 
@@ -214,6 +222,7 @@ def test_the_backup_login_reads_everything_and_changes_nothing(
     everything |= {"budget_changes": 6, "settings": 2}
     everything |= {"google_identities": 2, "invitations": 1, "sessions": 2}
     everything |= {"import_previews": 2, "daily_uses": 2}
+    everything |= {"security_events": 2, "refused_strangers": 1}
     with psycopg.connect(as_operator(hosted_database)) as operator:
         add_sign_in_rows(operator, accounts)
     with psycopg.connect(address, autocommit=True) as backup:
@@ -267,11 +276,11 @@ def test_an_operator_with_limited_powers_can_do_everything(
     with psycopg.connect(limited_operator) as operator:
         add_accounts(operator, (5,))
     assert TOOL.losses(limited_operator, "0001")[0] == "  - expenses: 5 rows"
-    for version in ("0008", "0007", "0006", "0005", "0004", "0003", "0002", "0001"):
+    for version in reversed(VERSIONS[:-1]):
         TOOL.back(limited_operator)
         assert TOOL.stored_version(limited_operator) == version
     TOOL.forward(limited_operator)
-    for _ in range(9):
+    for _ in VERSIONS:
         TOOL.back(limited_operator)
     assert TOOL.stored_version(limited_operator) is None
 
