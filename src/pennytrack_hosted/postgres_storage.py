@@ -13,10 +13,13 @@ import datetime
 from dataclasses import dataclass
 
 from pennytrack.budgets import BudgetChange, Month
+from pennytrack.models import parse_expense_id
 from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import StorageError
+from pennytrack.settings_service import CURRENCY_SYMBOL
 from pennytrack.validation import ValidationError
-from pennytrack_hosted.postgres_drafts import PostgresDrafts
+from pennytrack_hosted.complete_import import Everything
+from pennytrack_hosted.postgres_drafts import CSV, PostgresDrafts
 from pennytrack_hosted.postgres_queries import PostgresQueries
 from pennytrack_hosted.postgres_repository import NOT_SAVED, plain_errors
 
@@ -32,6 +35,24 @@ _SAVE_BUDGET = """
     VALUES (%s, %s, %s, %s)
     ON CONFLICT (account_id, category_key, effective_from) DO UPDATE
         SET category = excluded.category, amount_cents = excluded.amount_cents
+    RETURNING id
+"""
+_SAVE_BUDGETS = """
+    INSERT INTO pennytrack.budget_changes
+        (account_id, category, effective_from, amount_cents)
+    SELECT %s, new.category, new.month, new.cents
+    FROM unnest(%s::text[], %s::date[], %s::bigint[]) WITH ORDINALITY
+        AS new (category, month, cents, place)
+    ORDER BY new.place
+    ON CONFLICT (account_id, category_key, effective_from) DO UPDATE
+        SET category = excluded.category, amount_cents = excluded.amount_cents
+    RETURNING id
+"""
+_ADD_CATEGORIES = """
+    INSERT INTO pennytrack.categories (account_id, name)
+    SELECT %s, new.name FROM unnest(%s::text[]) WITH ORDINALITY AS new (name, place)
+    ORDER BY new.place
+    ON CONFLICT (account_id, name_key) DO NOTHING
     RETURNING id
 """
 _SELECT_CATEGORIES = """
@@ -139,9 +160,46 @@ class PostgresStorage(PostgresQueries):
             sessions = self._connection.execute(_OWN_SESSIONS).fetchall()
         return AccountDetails(*rows[0], tuple(SessionTimes(*row) for row in sessions))
 
-    def import_drafts(self) -> PostgresDrafts:
+    def import_drafts(self, kind: str = CSV) -> PostgresDrafts:
         """Return where this account's previewed import is kept."""
-        return PostgresDrafts(self._connection, self._account_id)
+        return PostgresDrafts(self._connection, self._account_id, kind)
+
+    def import_everything(self, data: Everything) -> None:
+        """Save a complete export in an account without expenses (ADR 0044).
+
+        Expenses keep their numbers. Afterwards everything is read back and compared,
+        so that a difference undoes the whole import.
+        """
+        self._lock_account()
+        if self.count():
+            raise StorageError(NOT_SAVED)
+        if data.expenses:
+            numbers = [parse_expense_id(expense.id) for expense in data.expenses]
+            self._insert_as(numbers, data.expenses)
+        changes = data.budget_changes
+        if changes:
+            self._rows(
+                _SAVE_BUDGETS,
+                [change.category for change in changes],
+                [change.effective_from.first_day for change in changes],
+                [None if c.amount is None else to_cents(c.amount) for c in changes],
+            )
+        if data.custom_categories:
+            self._rows(_ADD_CATEGORIES, list(data.custom_categories))
+        self.save_setting(CURRENCY_SYMBOL, data.currency_symbol)
+        if not self._has(data):
+            raise StorageError(NOT_SAVED)
+
+    def _has(self, data: Everything) -> bool:
+        """Say whether everything arrived, to the cent."""
+        names = {name.casefold() for name in self.list_custom_categories()}
+        return (
+            self.list_all() == list(data.expenses)
+            and self.report().summary.total == data.total
+            and set(data.budget_changes) <= set(self.list_budget_changes())
+            and {name.casefold() for name in data.custom_categories} <= names
+            and self.get_setting(CURRENCY_SYMBOL) == data.currency_symbol
+        )
 
     @staticmethod
     def _to_budget_change(

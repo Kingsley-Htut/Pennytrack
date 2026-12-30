@@ -240,4 +240,12 @@ def test_every_shared_page_says_the_same(
                 # Only an account has an address and sign-in times.
                 assert told.count(HostedEdition.everything_adds) == 1
                 told = told.replace(HostedEdition.everything_adds, "")
+                # A Mac has backups instead of this section.
+                told, found = re.subn(
+                    r'<section[^>]*id="import-everything".*?</section>',
+                    "",
+                    told,
+                    flags=re.S,
+                )
+                assert found == 1
             assert words(told) == words(mine.text), path

@@ -224,6 +224,7 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     hosted = {rule.endpoint for rule in build(tmp_path).url_map.iter_rules()}
     missing = local - hosted
     own = PUBLIC_ENDPOINTS - {"static", "favicon"} | {"member.welcome"}
+    own |= {"everything.preview", "everything.confirm"}
     assert hosted - local == own
     assert LIVE_ENDPOINT in hosted
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY

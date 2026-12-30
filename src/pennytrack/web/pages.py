@@ -1059,12 +1059,15 @@ def render_import_export(**context: Any) -> str:
         "export_form": {"start": "", "end": ""},
         "export_error": None,
         "file_error": None,
+        # What is wrong in an edition's own section: a field's id and the message.
+        "more_errors": [],
         "file_hint": IMPORT_FILE_HINT,
         "notice": None,
         "preview": None,
         "expense_count": expense_queries().count(),
         "everything_error": None,
         "everything_adds": edition().everything_adds,
+        "import_promise": edition().import_promise,
         "extra_section": edition().import_template,
         **edition().import_context(),
     }

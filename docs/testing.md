@@ -102,6 +102,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_break_in.py` | One member attacks another through every page and API address: see [Break-in tests](#break-in-tests). A new address fails until it has an attack |
 | | `tests/test_complete_export.py` | The complete export: the whole file, exact totals, odd characters, and how the Mac edition saves or downloads it |
 | | `tests/test_complete_export_database.py` | A member's complete export with real sessions: everything of their own, nothing of anybody else's, and no code or fingerprint |
+| | `tests/test_complete_import.py` | Reading a complete export that is not trusted: what goes out comes back, about 40 ways to change or damage a file, long texts and invisible characters |
+| | `tests/test_import_everything.py` | From a Mac database to a member's account on the whole website: every amount, what is kept or replaced, refusals that change nothing, a double click, and a failure in each part |
 | | `tests/test_many_at_once.py` | Many requests at the same moment in one account: imports, numbers, whole changes, every cent and the order of lists. See [Many requests at once](#many-requests-at-once) |
 | | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |
 | | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |

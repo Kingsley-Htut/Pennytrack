@@ -209,10 +209,19 @@ class PostgresExpenses:
         self, drafts: Sequence[NewExpense], code: uuid.UUID | None
     ) -> list[Expense]:
         highest = int(self._rows(_HIGHEST_NUMBER)[0][0])
+        numbers = range(highest + 1, highest + 1 + len(drafts))
+        return self._insert_as(numbers, drafts, code)
+
+    def _insert_as(
+        self,
+        numbers: Iterable[int],
+        drafts: Sequence[NewExpense | Expense],
+        code: uuid.UUID | None = None,
+    ) -> list[Expense]:
         rows = self._rows(
             _INSERT,
             code,
-            [highest + place for place in range(1, len(drafts) + 1)],
+            list(numbers),
             [draft.date for draft in drafts],
             [to_cents(draft.amount) for draft in drafts],
             [draft.category for draft in drafts],

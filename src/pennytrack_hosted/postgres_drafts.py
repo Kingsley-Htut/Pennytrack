@@ -15,14 +15,16 @@ from pennytrack.web.import_drafts import DRAFT_SECONDS, ImportDraft
 from pennytrack_hosted.postgres_repository import NOT_SAVED, plain_errors
 
 MAX_NAME = 255
+CSV = "csv"
 
 _FORGET_OLD = "SELECT pennytrack.forget_old_previews()"
 _STORE = """
     INSERT INTO pennytrack.import_previews
-        (account_id, code, file_name, content, new_rows, duplicate_rows, expires_at)
-    VALUES (%s, %s, %s, %s, %s, %s, now() + make_interval(secs => %s))
+        (account_id, kind, code, file_name, content, new_rows, duplicate_rows,
+         expires_at)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, now() + make_interval(secs => %s))
     ON CONFLICT (account_id) DO UPDATE
-        SET code = excluded.code, file_name = excluded.file_name,
+        SET kind = excluded.kind, code = excluded.code, file_name = excluded.file_name,
             content = excluded.content, new_rows = excluded.new_rows,
             duplicate_rows = excluded.duplicate_rows,
             expires_at = excluded.expires_at
@@ -30,7 +32,7 @@ _STORE = """
 # Deleting and reading are one step, so two requests cannot both get it.
 _TAKE = """
     DELETE FROM pennytrack.import_previews
-    WHERE account_id = %s AND code = %s AND expires_at > now()
+    WHERE account_id = %s AND kind = %s AND code = %s AND expires_at > now()
     RETURNING file_name, content, new_rows, duplicate_rows
 """
 
@@ -38,9 +40,13 @@ _TAKE = """
 class PostgresDrafts:
     """The previewed import of one account, inside one request's transaction."""
 
-    def __init__(self, connection: psycopg.Connection, account_id: uuid.UUID) -> None:
+    def __init__(
+        self, connection: psycopg.Connection, account_id: uuid.UUID, kind: str = CSV
+    ) -> None:
+        """``kind`` says which files these are. The newest of any kind is kept."""
         self._connection = connection
         self._account_id = account_id
+        self._kind = kind
 
     def store(self, draft: ImportDraft) -> str:
         """Keep a draft instead of any earlier one. Return its one-time code.
@@ -53,6 +59,7 @@ class PostgresDrafts:
         name = draft.file_name.encode(errors="replace").decode().replace("\0", "")
         values = (
             self._account_id,
+            self._kind,
             code,
             name[:MAX_NAME],
             draft.text.encode(),
@@ -75,7 +82,9 @@ class PostgresDrafts:
         if "\0" in code:
             return None
         with plain_errors():
-            row = self._connection.execute(_TAKE, (self._account_id, code)).fetchone()
+            row = self._connection.execute(
+                _TAKE, (self._account_id, self._kind, code)
+            ).fetchone()
         if row is None:
             return None
         file_name, content, new_rows, duplicate_rows = row

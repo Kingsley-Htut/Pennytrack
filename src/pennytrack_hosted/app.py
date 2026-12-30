@@ -13,6 +13,7 @@ from pennytrack.web.edition import Storage
 from pennytrack.web.shared_app import build_shared_app
 from pennytrack_hosted.accounts import Accounts, NoAccounts
 from pennytrack_hosted.edition import HostedEdition
+from pennytrack_hosted.everything_pages import register_everything_pages
 from pennytrack_hosted.google import Google
 from pennytrack_hosted.member_pages import (
     member_today,
@@ -96,6 +97,7 @@ def create_hosted_app(
     )
     register_sign_in(app, google, accounts or NoAccounts(), sessions)
     register_member_pages(app)
+    register_everything_pages(app)
     sessions.register(app)
     # The host ends HTTPS and passes requests on with a header that says so.
     # Only that header, from the one proxy in front, is believed.

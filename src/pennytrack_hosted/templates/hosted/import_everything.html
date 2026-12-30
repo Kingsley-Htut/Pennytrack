@@ -1,0 +1,52 @@
+<section class="page-section" id="import-everything" aria-labelledby="import-everything-heading">
+  <h2 id="import-everything-heading">Import everything</h2>
+  <p>Bring the file that "Download everything" makes, from the Mac app or from this website. Its name starts with pennytrack-everything. Nothing is imported until you confirm.</p>
+  {% if expense_count and not everything_file_error %}
+  <p class="muted">This works only in an account without expenses, so that every expense keeps its number. To add to the expenses you have, import a CSV file instead.</p>
+  {% endif %}
+  {% if everything_problems %}
+  <h3>What to correct</h3>
+  <ul>
+    {% for problem in everything_problems %}
+    <li>{{ problem }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="form" method="post" action="{{ url_for('everything.preview') }}#everything-preview" enctype="multipart/form-data" novalidate data-busy-label="Checking file...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% call(described_by) field("everything-file", "PennyTrack file", everything_file_error, "JSON, at most 5 MiB.") %}
+    <input class="input" type="file" id="everything-file" name="file" accept=".json,application/json" required{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if everything_file_error %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Preview everything</button>
+    </div>
+  </form>
+</section>
+
+{% if everything_preview %}
+<section class="page-section" id="everything-preview" aria-labelledby="everything-preview-heading">
+  <h2 id="everything-preview-heading">Preview of <span class="import-file-name">{{ everything_preview.file_name }}</span></h2>
+  <p class="lead">Nothing has been imported yet.</p>
+  <ul class="import-counts">
+    {% for count in everything_preview.counts %}
+    <li><span class="import-count">{{ count.number }}</span> {{ count.words }}</li>
+    {% endfor %}
+  </ul>
+  <h3>Good to know</h3>
+  <ul>
+    {% for note in everything_preview.notes %}
+    <li>{{ note }}</li>
+    {% endfor %}
+  </ul>
+  <h3>Confirm the import</h3>
+  <p>Either everything is imported or nothing is.</p>
+  <div class="import-actions">
+    <form method="post" action="{{ url_for('everything.confirm') }}" data-busy-label="Importing...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="draft" value="{{ everything_preview.code }}">
+      <button class="button button-primary" type="submit">Import everything</button>
+    </form>
+    <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Cancel</a>
+  </div>
+</section>
+{% endif %}
