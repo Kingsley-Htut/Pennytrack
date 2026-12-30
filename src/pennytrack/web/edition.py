@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from flask import current_app
 from flask.typing import ResponseReturnValue
 
+from pennytrack.complete_export import EditionPart
 from pennytrack.csv_import import ImportPlan
 from pennytrack.import_service import ImportResult
 from pennytrack.models import Expense
@@ -82,6 +83,8 @@ class Edition(Protocol):
     expired_form_message: str
     # Shown when a previewed import is gone.
     preview_gone_message: str
+    # What the complete export holds here besides a person's own records, or None.
+    everything_adds: str | None
     # Extra sections for two pages, or None for none.
     settings_template: str | None
     import_template: str | None
@@ -127,6 +130,12 @@ class Edition(Protocol):
 
     def send_export(self, expenses: Sequence[Expense]) -> ResponseReturnValue:
         """Give the person their expenses as CSV, or raise ExportError."""
+
+    def complete_export_part(self) -> EditionPart:
+        """Return what the complete export holds only in this edition."""
+
+    def send_everything(self, content: bytes, name: str) -> ResponseReturnValue:
+        """Give the person the complete export, or raise ExportError."""
 
     def begin_import(self, storage: Storage) -> None:
         """Get ready before a file is compared with the stored expenses."""

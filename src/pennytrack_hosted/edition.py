@@ -7,15 +7,17 @@ from typing import Any, Protocol, runtime_checkable
 from flask import request, url_for
 from flask.typing import ResponseReturnValue
 
+from pennytrack.complete_export import EditionPart, moment
 from pennytrack.csv_import import ImportPlan, apply_import
 from pennytrack.import_service import ImportResult
 from pennytrack.models import Expense
 from pennytrack.repository import StorageError
 from pennytrack.web.context import repository
-from pennytrack.web.downloads import csv_download
+from pennytrack.web.downloads import csv_download, json_download
 from pennytrack.web.edition import DraftStore, PageParts, PageWarning, Storage
 from pennytrack.web.import_drafts import ImportDraft
 from pennytrack_hosted import member_pages
+from pennytrack_hosted.postgres_storage import AccountDetails
 from pennytrack_hosted.request_database import save_after_conflict
 from pennytrack_hosted.sessions import Member
 
@@ -40,6 +42,14 @@ class KeepsDrafts(Protocol):
 
     def import_drafts(self) -> DraftStore:
         """Return where they are kept."""
+
+
+@runtime_checkable
+class KnowsAccount(Protocol):
+    """A storage that knows what is kept about the account itself."""
+
+    def account_details(self) -> AccountDetails:
+        """Return who the account belongs to, and its sessions."""
 
 
 class RememberedDrafts:
@@ -68,6 +78,9 @@ class HostedEdition:
 
     footer = "This is the hosted edition of PennyTrack. Your data is stored online."
     plain_number_places = "CSV files and the JSON API"
+    everything_adds = (
+        "It includes your email address, Google account ID and sign-in times."
+    )
     expired_form_message = (
         "This form has expired or could not be checked. Please reload the page "
         "and try again."
@@ -172,6 +185,32 @@ class HostedEdition:
     def send_export(self, expenses: Sequence[Expense]) -> ResponseReturnValue:
         """Download the file."""
         return csv_download(expenses)
+
+    def complete_export_part(self) -> EditionPart:
+        """Add the time zone, and what is kept about the account itself."""
+        storage = repository()
+        if not isinstance(storage, KnowsAccount):
+            raise TypeError("This storage knows nothing about an account.")
+        details = storage.account_details()
+        account = {
+            "email": details.email,
+            "google_account_id": details.google_id,
+            "created_at": moment(details.created_at),
+            "sessions": [
+                {
+                    "signed_in_at": moment(session.signed_in_at),
+                    "last_used_at": moment(session.last_used_at),
+                    "ends_at": moment(session.ends_at),
+                }
+                for session in details.sessions
+            ],
+        }
+        zone = {member_pages.TIME_ZONE: member_pages.member_time_zone()}
+        return EditionPart("web", zone, account)
+
+    def send_everything(self, content: bytes, name: str) -> ResponseReturnValue:
+        """Download the file. Nothing is written on the server."""
+        return json_download(content, name)
 
     def begin_import(self, storage: Storage) -> None:
         """Let nobody add an expense between the check and the save.

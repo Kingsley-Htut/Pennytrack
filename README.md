@@ -364,7 +364,7 @@ and the [manual UI checklist](docs/manual-ui-checklist.md). See
   [migration log](docs/migration-log.md) and
   [running it on your computer](docs/hosted-development.md)
 - [Architecture](docs/architecture.md) and the
-  [architecture decision records](docs/decisions/README.md) (0001 to 0042)
+  [architecture decision records](docs/decisions/README.md) (0001 to 0043)
 - [UI design](docs/ui-design.md)
 - [Testing](docs/testing.md), the
   [manual app checklist](docs/manual-app-checklist.md) and the

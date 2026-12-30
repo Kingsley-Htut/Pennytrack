@@ -33,6 +33,7 @@ def create_app(
         "SECRET_KEY": secrets.token_hex(32),
         # The clock is configuration, so tests can fix "today" (NFR-10).
         "TODAY": datetime.date.today,
+        "NOW": lambda: datetime.datetime.now(datetime.UTC),
         # A missing database is created on first use, as in the menu.
         # "pennytrack serve" switches this off once it has made the database,
         # so one that disappears later is reported, not replaced (ADR 0023).

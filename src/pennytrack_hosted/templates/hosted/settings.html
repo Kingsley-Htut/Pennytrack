@@ -44,9 +44,15 @@
     <h2 id="data-heading">Your data</h2>
     <p class="muted">Take a copy, or bring expenses in.</p>
   </div>
-  <div class="setting-card setting-row">
-    <p>Your expenses as a CSV file. Budgets, categories and settings are not in it.</p>
-    <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import or export</a>
+  <div class="setting-card">
+    <div class="setting-row">
+      <p>One file with everything PennyTrack keeps about you.</p>
+      <a class="button button-primary" href="{{ url_for('pages.export_everything') }}">Download everything</a>
+    </div>
+    <div class="setting-row">
+      <p>A CSV file for a spreadsheet, or expenses to bring in.</p>
+      <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import or export</a>
+    </div>
   </div>
 </section>
 {% endblock %}

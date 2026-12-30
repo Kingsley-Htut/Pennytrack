@@ -237,7 +237,7 @@ def test_the_functions_are_locked_down(operator: psycopg.Connection) -> None:
         "FROM pg_proc WHERE pronamespace = 'pennytrack'::regnamespace"
     ).fetchall()
     signing_in = {"sign_in", "is_invited", "create_account"}
-    signing_in |= {"start_session", "use_session", "end_session"}
+    signing_in |= {"start_session", "use_session", "end_session", "own_sessions"}
     owners = dict.fromkeys(signing_in, "pennytrack_signin")
     owners["forget_old_previews"] = "pennytrack_cleaner"
     assert {row[0]: row[1] for row in rows} == owners

@@ -51,12 +51,13 @@ Every record listed here has the status Accepted.
 | [0040](0040-postgres-answers-questions-about-many-expenses.md) | Postgres answers questions about many expenses | 4.0, being built |
 | [0041](0041-each-account-has-a-time-zone.md) | Each account has a time zone | 4.0, being built. Previews belong to one account |
 | [0042](0042-previewed-imports-in-postgres.md) | Previewed imports are kept in Postgres online | 4.0, being built. The Mac app keeps them in memory (0017) |
+| [0043](0043-complete-export-and-limits.md) | One JSON file for the complete export, and limits for each account | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0043) and the same layout as records 0005 onwards:
+Use the next number (0044) and the same layout as records 0005 onwards:
 
-- a title line, `# 0043: Title`
+- a title line, `# 0044: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

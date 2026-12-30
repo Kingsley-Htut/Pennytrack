@@ -10,6 +10,7 @@ kept: these are single values that a member sees and can set again.
 """
 
 import datetime
+from dataclasses import dataclass
 
 from pennytrack.budgets import BudgetChange, Month
 from pennytrack.money import from_cents, to_cents
@@ -17,7 +18,7 @@ from pennytrack.repository import StorageError
 from pennytrack.validation import ValidationError
 from pennytrack_hosted.postgres_drafts import PostgresDrafts
 from pennytrack_hosted.postgres_queries import PostgresQueries
-from pennytrack_hosted.postgres_repository import NOT_SAVED
+from pennytrack_hosted.postgres_repository import NOT_SAVED, plain_errors
 
 _SELECT_BUDGETS = """
     SELECT category, effective_from, amount_cents FROM pennytrack.budget_changes
@@ -49,6 +50,37 @@ _SAVE_SETTING = """
     ON CONFLICT (account_id, key) DO UPDATE SET value = excluded.value
     RETURNING key
 """
+
+_SELECT_ACCOUNT = """
+    SELECT i.email, i.google_id, a.created_at
+    FROM pennytrack.accounts a
+    JOIN pennytrack.google_identities i ON i.account_id = a.id
+    WHERE a.id = %s
+"""
+# The website cannot read the sessions. This answers for the account of the
+# transaction, whatever this class believes (migration 0006).
+_OWN_SESSIONS = """
+    SELECT signed_in_at, last_used_at, ends_at FROM pennytrack.own_sessions()
+"""
+
+
+@dataclass(frozen=True)
+class SessionTimes:
+    """When somebody signed in. Never the code."""
+
+    signed_in_at: datetime.datetime
+    last_used_at: datetime.datetime
+    ends_at: datetime.datetime
+
+
+@dataclass(frozen=True)
+class AccountDetails:
+    """What is kept about the account itself, for its complete export."""
+
+    email: str
+    google_id: str
+    created_at: datetime.datetime
+    sessions: tuple[SessionTimes, ...]
 
 
 class PostgresStorage(PostgresQueries):
@@ -97,6 +129,15 @@ class PostgresStorage(PostgresQueries):
         self._rows(_SAVE_SETTING, key, value)
 
     # What only the hosted edition needs
+
+    def account_details(self) -> AccountDetails:
+        """Return who the account belongs to, and its sessions."""
+        rows = self._rows(_SELECT_ACCOUNT)
+        if not rows:
+            raise StorageError(NOT_SAVED)
+        with plain_errors():
+            sessions = self._connection.execute(_OWN_SESSIONS).fetchall()
+        return AccountDetails(*rows[0], tuple(SessionTimes(*row) for row in sessions))
 
     def import_drafts(self) -> PostgresDrafts:
         """Return where this account's previewed import is kept."""

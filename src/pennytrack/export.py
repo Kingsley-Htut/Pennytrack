@@ -90,13 +90,13 @@ def csv_bytes(expenses: Iterable[Expense]) -> bytes:
     return buffer.getvalue().encode("utf-8-sig")
 
 
-def export_expenses(
-    path: Path | str, expenses: Iterable[Expense], *, overwrite: bool = False
-) -> int:
-    """Write expenses to a CSV file and return how many were written.
+def write_export_file(
+    path: Path | str, content: bytes, *, overwrite: bool = False
+) -> None:
+    """Write a whole export file, or nothing.
 
-    Rows are ordered by date, then ID number. An existing file is replaced
-    only if overwrite is True, and only after the new file was written in full.
+    An existing file is replaced only if overwrite is True, and only after the
+    new file was written in full.
     """
     target = Path(path)
 
@@ -113,9 +113,8 @@ def export_expenses(
         handle_fd, temp_name = tempfile.mkstemp(
             dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
         )
-        # utf-8-sig writes a byte order mark so Excel detects UTF-8.
-        with os.fdopen(handle_fd, "w", encoding="utf-8-sig", newline="") as handle:
-            count = write_csv(handle, expenses)
+        with os.fdopen(handle_fd, "wb") as handle:
+            handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temp_name, target)
@@ -125,4 +124,16 @@ def export_expenses(
         if temp_name is not None:
             with contextlib.suppress(OSError):
                 Path(temp_name).unlink(missing_ok=True)
-    return count
+
+
+def export_expenses(
+    path: Path | str, expenses: Iterable[Expense], *, overwrite: bool = False
+) -> int:
+    """Write expenses to a CSV file and return how many were written.
+
+    Rows are ordered by date, then ID number. ``write_export_file()`` says what
+    happens to a file that exists.
+    """
+    rows = list(expenses)
+    write_export_file(path, csv_bytes(rows), overwrite=overwrite)
+    return len(rows)

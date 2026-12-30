@@ -21,6 +21,7 @@ from flask.typing import ResponseReturnValue
 
 from pennytrack import __version__
 from pennytrack.budgets import AlertLevel, BudgetChange, BudgetStatus, Month
+from pennytrack.complete_export import complete_export, file_name
 from pennytrack.csv_import import (
     MAX_IMPORT_BYTES,
     CsvImportError,
@@ -33,7 +34,7 @@ from pennytrack.models import Expense
 from pennytrack.queries import ExpenseQuestion, SpendingReport
 from pennytrack.reporting import GroupTotal
 from pennytrack.repository import ExpenseNotFoundError
-from pennytrack.settings_service import parse_currency_symbol
+from pennytrack.settings_service import CURRENCY_SYMBOL, parse_currency_symbol
 from pennytrack.validation import (
     ValidationError,
     parse_amount,
@@ -63,6 +64,7 @@ from pennytrack.web.context import (
     repository,
     settings_service,
     today,
+    utc_now,
 )
 from pennytrack.web.edition import edition
 from pennytrack.web.formatting import date_label, format_amount, month_label
@@ -1061,6 +1063,8 @@ def render_import_export(**context: Any) -> str:
         "notice": None,
         "preview": None,
         "expense_count": expense_queries().count(),
+        "everything_error": None,
+        "everything_adds": edition().everything_adds,
         "extra_section": edition().import_template,
         **edition().import_context(),
     }
@@ -1103,6 +1107,25 @@ def export_expenses() -> ResponseReturnValue:
     except ExportError as error:
         message = f"{error} Nothing was saved."
         return render_import_export(export_form=form, export_error=message), 500
+
+
+@pages.get("/import-export/everything")
+def export_everything() -> ResponseReturnValue:
+    """Give the person one file with everything PennyTrack keeps (FR-54)."""
+    content = complete_export(
+        expense_service().list_expenses(),
+        budget_service().list_changes(),
+        repository().list_custom_categories(),
+        {CURRENCY_SYMBOL: currency_symbol()},
+        version=__version__,
+        made_at=utc_now(),
+        part=edition().complete_export_part(),
+    )
+    try:
+        return edition().send_everything(content, file_name(today()))
+    except ExportError as error:
+        message = f"{error} Nothing was saved."
+        return render_import_export(everything_error=message), 500
 
 
 @pages.post("/import-export/preview")

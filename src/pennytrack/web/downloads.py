@@ -1,6 +1,5 @@
-"""The CSV download, shared by the Import / Export page and the API (FR-10).
-
-Both send exactly the same file, so the response is built in one place.
+"""The downloads: the CSV file, which the page and the API share (FR-10), and the
+complete export (FR-54).
 """
 
 from collections.abc import Iterable
@@ -13,9 +12,17 @@ from pennytrack.models import Expense
 
 def csv_download(expenses: Iterable[Expense]) -> Response:
     """Return expenses as a CSV file download. Nothing is written on the server."""
-    disposition = f'attachment; filename="{DEFAULT_EXPORT_NAME}"'
+    return _download(csv_bytes(expenses), DEFAULT_EXPORT_NAME, "text/csv")
+
+
+def json_download(content: bytes, name: str) -> Response:
+    """Return a JSON file download. ``name`` is PennyTrack's own, never typed."""
+    return _download(content, name, "application/json")
+
+
+def _download(content: bytes, name: str, mimetype: str) -> Response:
     return Response(
-        csv_bytes(expenses),
-        mimetype="text/csv",
-        headers={"Content-Disposition": disposition},
+        content,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
