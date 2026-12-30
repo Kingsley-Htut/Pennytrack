@@ -100,6 +100,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_member_pages_database.py` | Two members on the whole website with real sessions and Postgres: only their own data, 80 requests on four connections, a block that works at the next request, and previews that belong to one member |
 | | `tests/test_postgres_drafts.py` | Previewed imports in Postgres: one for each account, once, for an hour, also after a restart, a double click and a failed import. Clearing away reaches only expired ones |
 | | `tests/test_break_in.py` | One member attacks another through every page and API address: see [Break-in tests](#break-in-tests). A new address fails until it has an attack |
+| | `tests/test_many_at_once.py` | Many requests at the same moment in one account: imports, numbers, whole changes, every cent and the order of lists. See [Many requests at once](#many-requests-at-once) |
 | | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |
 | | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |
 | | `tests/test_desktop_dependencies.py` | The desktop extra is macOS only and holds pywebview; Briefcase and the desktop packages stay out of the core dependencies and CI; `requirements-desktop.txt` pins exact versions. Where the desktop dependencies are installed, also that the installed versions match the pins and the window toolkit imports |
@@ -357,6 +358,28 @@ anybody recorded, it goes in `SHOW_NO_DATA` as well.
 
 What these tests do not cover: they do not measure how long an answer takes, and
 they do not replace the security review in step 33.
+
+## Many requests at once
+
+`tests/test_many_at_once.py` uses the hosted website on a real Postgres (NFR-32).
+
+- **Known races, one by one.** A test holds one request at the worst moment and lets
+  another one in. These do not depend on luck.
+- **A crowd.** Eight browsers use one account at the same moment. Each does 20
+  things: add, edit, delete, click twice, send an outdated edit, and import good, bad
+  and shared files. They write down what the website promised. At the end, every
+  description, amount and number must match, and so must the total.
+- **Watchers.** Two more browsers look all the time. At every moment, an import is
+  there as a whole or not at all, and numbers are unique. Lists are in order, and the
+  parts of a report add up to its total.
+
+The crowd does the same things in every run, but the computer decides which request
+comes first. So it can find a problem in one run and not in the next. When it finds
+one, write a test for exactly that race.
+
+The website has four connections, here as on the host, so at most four requests use
+the database at the same moment. The load test in step 32 measures how long people
+wait. These tests do not.
 
 ## Desktop shell tests
 

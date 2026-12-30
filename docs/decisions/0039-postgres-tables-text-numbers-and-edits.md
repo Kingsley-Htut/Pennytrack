@@ -108,6 +108,9 @@ events get their own tables in the steps that build them (ADR 0036 and ADR 0042)
 
 - Adding locks the account's row, takes the highest number plus one, and saves,
   in one transaction. Other accounts are not held up.
+- An import locks it earlier, before the file is compared with the stored expenses
+  (added in step 22). Otherwise the same file sent twice at once was imported twice.
+  Adding an expense to that account waits until the import is saved.
 
 ### Edits that overlap
 

@@ -125,6 +125,15 @@ class PostgresExpenses:
         """Let ``add()`` recognise a form that was sent twice."""
         self._form_code = code
 
+    def hold_additions(self) -> None:
+        """Make other requests wait before they add to this account.
+
+        They go on when this request is saved or undone. A request that also uses
+        the previewed file takes that first, always in this order, so that two
+        requests never wait for each other.
+        """
+        self._lock_account()
+
     # ExpenseRepository
 
     def list_all(self) -> list[Expense]:

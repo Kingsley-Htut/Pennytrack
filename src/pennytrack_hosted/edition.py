@@ -30,6 +30,9 @@ class CarefulStorage(Protocol):
     def use_form_code(self, code: uuid.UUID) -> None:
         """Let ``add()`` recognise a form that was sent twice."""
 
+    def hold_additions(self) -> None:
+        """Make other requests wait before they add to this account."""
+
 
 @runtime_checkable
 class KeepsDrafts(Protocol):
@@ -169,6 +172,15 @@ class HostedEdition:
     def send_export(self, expenses: Sequence[Expense]) -> ResponseReturnValue:
         """Download the file."""
         return csv_download(expenses)
+
+    def begin_import(self, storage: Storage) -> None:
+        """Let nobody add an expense between the check and the save.
+
+        Otherwise the same file sent twice at once would be imported twice: each
+        request would find no duplicates yet.
+        """
+        if isinstance(storage, CarefulStorage):
+            storage.hold_additions()
 
     def import_expenses(
         self, storage: Storage, plan: ImportPlan, *, include_duplicates: bool
