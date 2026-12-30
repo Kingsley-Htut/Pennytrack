@@ -23,6 +23,7 @@ from pennytrack.csv_import import MAX_IMPORT_BYTES, CsvImportError
 from pennytrack.repository import (
     ExpenseChangedError,
     ExpenseNotFoundError,
+    LimitReachedError,
     StorageError,
 )
 from pennytrack.validation import ValidationError
@@ -105,6 +106,14 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(ExpenseChangedError)
     def expense_changed(error: ExpenseChangedError) -> ResponseReturnValue:
         return error_response(409, "Expense changed", str(error))
+
+    @app.errorhandler(LimitReachedError)
+    def limit_reached(error: LimitReachedError) -> ResponseReturnValue:
+        status = 409 if error.seconds is None else 429
+        response = make_response(error_response(status, "Limit reached", str(error)))
+        if error.seconds is not None:
+            response.headers["Retry-After"] = str(error.seconds)
+        return response
 
     @app.errorhandler(StorageError)
     def storage_problem(error: StorageError) -> ResponseReturnValue:

@@ -706,7 +706,7 @@ built on the shared part of the web app.
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
 | `postgres_queries.py` | `PostgresQueries`: searches, sorts and adds up inside Postgres, with the same answers as Python (ADR 0040). |
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
-| `limits.py` | How much one account may keep (ADR 0043). |
+| `limits.py`, `daily_limits.py` | How much one account may keep, and how often it may check files and export (ADR 0043, ADR 0046). |
 | `complete_import.py` | Reads a complete export that somebody uploads, and trusts nothing in it (ADR 0044). |
 | `everything_pages.py` | The preview and the import of a complete export. |
 | `made_up_data.py`, `made_up_pages.py` | Made-up expenses and budgets to look around, and the pages that add and remove them (ADR 0045). |

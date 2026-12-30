@@ -33,7 +33,7 @@ from pennytrack.export import ExportError
 from pennytrack.models import Expense
 from pennytrack.queries import ExpenseQuestion, SpendingReport
 from pennytrack.reporting import GroupTotal
-from pennytrack.repository import ExpenseNotFoundError
+from pennytrack.repository import ExpenseNotFoundError, LimitReachedError
 from pennytrack.settings_service import CURRENCY_SYMBOL, parse_currency_symbol
 from pennytrack.validation import (
     ValidationError,
@@ -217,7 +217,9 @@ def known_category(categories: Sequence[str]) -> Callable[[str], str]:
 
 def describe(text: str) -> str:
     """Check the description, which must not be empty."""
-    return require_plain_text(text, "Description")
+    clean = require_plain_text(text, "Description")
+    edition().check_text("Description", clean)
+    return clean
 
 
 def check_form(
@@ -1101,7 +1103,9 @@ def export_expenses() -> ResponseReturnValue:
     """
     form = {name: request.args.get(name, "").strip() for name in EXPORT_FIELDS}
     try:
-        expenses = expense_service().find_expenses(**parse_date_range(request.args))
+        limits = parse_date_range(request.args)
+        edition().begin_export()
+        expenses = expense_service().find_expenses(**limits)
     except ValidationError as error:
         # The form keeps what was typed, so it can be corrected.
         return render_import_export(export_form=form, export_error=str(error)), 400
@@ -1115,6 +1119,7 @@ def export_expenses() -> ResponseReturnValue:
 @pages.get("/import-export/everything")
 def export_everything() -> ResponseReturnValue:
     """Give the person one file with everything PennyTrack keeps (FR-54)."""
+    edition().begin_export()
     content = complete_export(
         expense_service().list_expenses(),
         budget_service().list_changes(),
@@ -1144,9 +1149,16 @@ def preview_import() -> ResponseReturnValue:
     try:
         # Read one byte past the limit so that a file that is too large is noticed.
         text = decode_import_bytes(upload.stream.read(MAX_IMPORT_BYTES + 1))
-        plan = plan_import(text, expense_service().list_expenses())
+        edition().begin_file()
+        stored = expense_service().list_expenses()
+        plan = plan_import(text, stored, edition().check_text)
+        if not plan.errors:
+            edition().check_room(repository(), len(plan.new_rows))
     except CsvImportError as error:
         return render_import_export(file_error=str(error)), 400
+    except LimitReachedError as error:
+        status = 409 if error.seconds is None else 429
+        return render_import_export(file_error=str(error)), status
     if not plan.row_count:
         return render_import_export(file_error=NO_ROWS), 400
     preview = store_preview(plan, text, file_label(upload.filename))
@@ -1168,7 +1180,8 @@ def import_expenses() -> ResponseReturnValue:
     if draft is None:
         return render_import_export(notice=edition().preview_gone_message), 400
     edition().begin_import(repository())
-    plan = plan_import(draft.text, expense_service().list_expenses())
+    stored = expense_service().list_expenses()
+    plan = plan_import(draft.text, stored, edition().check_text)
     if not same_as_preview(draft, plan):
         preview = store_preview(plan, draft.text, draft.file_name)
         return render_import_export(notice=EXPENSES_CHANGED, preview=preview), 409

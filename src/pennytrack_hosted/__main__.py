@@ -16,6 +16,7 @@ from waitress.server import BaseWSGIServer, create_server
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.accounts import PostgresAccounts
 from pennytrack_hosted.app import create_hosted_app
+from pennytrack_hosted.daily_limits import DailyUses
 from pennytrack_hosted.database import (
     DatabaseLoginError,
     DatabaseUnreachableError,
@@ -65,6 +66,7 @@ def build_website(settings: HostedSettings) -> tuple[Flask, RequestDatabase]:
         open_storage=database.open_storage,
         accounts=PostgresAccounts(database),
         session_store=PostgresSessions(database),
+        note_use=DailyUses(database, signed_in_account),
     )
     database.register(app)
     return app, database

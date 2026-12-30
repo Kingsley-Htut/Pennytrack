@@ -379,6 +379,8 @@ class World:
             self.operator.execute(sql.SQL("DELETE FROM {}").format(name))
         # The complete export lists them, so an old one must not look like a leak.
         self.operator.execute("DELETE FROM pennytrack.sessions")
+        # Many attacks use files and exports, and must not end at the daily limit.
+        self.operator.execute("DELETE FROM pennytrack.daily_uses")
         self.store(SAM, ((1, 100, SAMS_OWN, None),), "Sam's hobby", 200, "$")
         if not without_kim:
             expenses = (

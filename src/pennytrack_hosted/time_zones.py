@@ -103,6 +103,11 @@ def _rules(name: str) -> ZoneInfo:
         return ZoneInfo.from_file(opened, key=name)
 
 
+def time_in(name: str, moment: datetime.datetime) -> datetime.datetime:
+    """Return ``moment`` as clocks show it in a zone that ``find()`` returned."""
+    return moment.astimezone(_rules(name))
+
+
 def day_in(name: str, moment: datetime.datetime) -> datetime.date:
     """Return the date at ``moment`` in a time zone that ``find()`` returned."""
-    return moment.astimezone(_rules(name)).date()
+    return time_in(name, moment).date()

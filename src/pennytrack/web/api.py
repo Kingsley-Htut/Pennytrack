@@ -243,14 +243,19 @@ def report() -> ResponseReturnValue:
 @api.get("/export")
 def export_csv() -> ResponseReturnValue:
     """Download expenses as CSV. Nothing is written on the server (FR-10)."""
-    expenses = expense_service().find_expenses(**parse_date_range(request.args))
+    limits = parse_date_range(request.args)
+    edition().begin_export()
+    expenses = expense_service().find_expenses(**limits)
     return csv_download(expenses)
 
 
 @api.post("/import/preview")
 def preview_import() -> ResponseReturnValue:
     """Check a CSV file and show what an import would do. Nothing is saved."""
-    plan = plan_import(read_upload(), expense_service().list_expenses())
+    text = read_upload()
+    edition().begin_file()
+    stored = expense_service().list_expenses()
+    plan = plan_import(text, stored, edition().check_text)
     return jsonify(import_plan_to_json(plan))
 
 
@@ -261,8 +266,10 @@ def import_csv() -> ResponseReturnValue:
     include = parse_flag(
         request.form.get("include_duplicates", "false"), "include_duplicates"
     )
+    edition().begin_file()
     edition().begin_import(repository())
-    plan = plan_import(text, expense_service().list_expenses())
+    stored = expense_service().list_expenses()
+    plan = plan_import(text, stored, edition().check_text)
     result = edition().import_expenses(repository(), plan, include_duplicates=include)
     return jsonify(
         imported=len(result.imported),

@@ -54,12 +54,13 @@ Every record listed here has the status Accepted.
 | [0043](0043-complete-export-and-limits.md) | One JSON file for the complete export, and limits for each account | 4.0, being built |
 | [0044](0044-importing-a-complete-export.md) | A complete export is imported into an account without expenses | 4.0, being built |
 | [0045](0045-made-up-data.md) | Made-up data is marked when it is added | 4.0, being built |
+| [0046](0046-keeping-to-the-limits.md) | How the limits for each account are kept | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0046) and the same layout as records 0005 onwards:
+Use the next number (0047) and the same layout as records 0005 onwards:
 
-- a title line, `# 0046: Title`
+- a title line, `# 0047: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

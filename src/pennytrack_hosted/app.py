@@ -12,6 +12,7 @@ from pennytrack.repository import StorageError
 from pennytrack.web.edition import Storage
 from pennytrack.web.shared_app import build_shared_app
 from pennytrack_hosted.accounts import Accounts, NoAccounts
+from pennytrack_hosted.daily_limits import NoteUse, no_limit
 from pennytrack_hosted.edition import HostedEdition
 from pennytrack_hosted.everything_pages import register_everything_pages
 from pennytrack_hosted.google import Google
@@ -59,11 +60,13 @@ def create_hosted_app(
     accounts: Accounts | None = None,
     session_store: SessionStore | None = None,
     current_member: Callable[[], Member | None] | None = None,
+    note_use: NoteUse = no_limit,
 ) -> Flask:
     """Build the website.
 
-    ``open_storage``, ``accounts`` and ``session_store`` come from the database.
-    Tests replace them, and can say who is signed in with ``current_member``.
+    ``open_storage``, ``accounts``, ``session_store`` and ``note_use`` come from the
+    database. Tests replace them, and can say who is signed in with
+    ``current_member``.
     They are arguments, not settings, so nothing in the host's environment can
     open the website by mistake. ``config`` is for tests.
     """
@@ -88,7 +91,9 @@ def create_hosted_app(
             visitors=visitor_pages(sessions),
         ),
     )
-    app = build_shared_app(HostedEdition(open_storage, member), values, guards)
+    app = build_shared_app(
+        HostedEdition(open_storage, member, note_use), values, guards
+    )
     app.add_url_rule(LIVE_PATH, LIVE_ENDPOINT, live)
     google = Google(
         app,

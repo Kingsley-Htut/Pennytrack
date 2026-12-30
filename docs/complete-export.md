@@ -91,6 +91,8 @@ The Mac app cannot import this file.
 - The secret codes that keep a browser signed in, and their fingerprints.
 - A file that you previewed and did not import. It is your own file, and it is
   deleted soon after an hour.
+- When you checked files or made exports in the last 24 hours. The website keeps only
+  these times, for its daily limits.
 - PennyTrack's own technical marks, such as how often an expense was changed, whether it
   is made-up data for looking around, and whether the Mac app's welcome page was finished.
 

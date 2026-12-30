@@ -22,6 +22,7 @@ from pennytrack.models import (
 from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError, validate_expense_id
+from pennytrack_hosted.limits import check_expenses, check_text
 
 COLUMNS = "number, date, amount_cents, category, description, row_id, version"
 _SELECT_ALL = f"""
@@ -40,7 +41,8 @@ _SELECT_BY_FORM = f"""
 # requests that only refer to the account need not wait.
 _LOCK_ACCOUNT = "SELECT 1 FROM pennytrack.accounts WHERE id = %s FOR NO KEY UPDATE"
 _HIGHEST_NUMBER = """
-    SELECT coalesce(max(number), 0) FROM pennytrack.expenses WHERE account_id = %s
+    SELECT coalesce(max(number), 0), count(*)
+    FROM pennytrack.expenses WHERE account_id = %s
 """
 # One statement for any number of rows. COPY would be faster, but it does not
 # work with row-level security (ADR 0035).
@@ -86,6 +88,12 @@ def plain_errors() -> Iterator[None]:
         yield
     except psycopg.Error:
         raise StorageError(NOT_SAVED) from None
+
+
+def _check_texts(expense: NewExpense | Expense) -> None:
+    """Refuse texts that are too long, before Postgres does without a reason."""
+    check_text("Category", expense.category)
+    check_text("Description", expense.description)
 
 
 class PostgresExpenses:
@@ -135,6 +143,10 @@ class PostgresExpenses:
         """
         self._lock_account()
 
+    def check_room(self, new: int) -> None:
+        """Raise LimitReachedError if ``new`` more expenses do not fit."""
+        check_expenses(self._numbers()[1], new)
+
     # ExpenseRepository
 
     def list_all(self) -> list[Expense]:
@@ -175,6 +187,7 @@ class PostgresExpenses:
     def update(self, expense: Expense) -> None:
         """Replace the stored expense with the same ID."""
         wanted, number = self._locate(expense.id)
+        _check_texts(expense)
         with plain_errors():
             rows = self._connection.execute(
                 _UPDATE,
@@ -209,9 +222,15 @@ class PostgresExpenses:
     def _insert(
         self, drafts: Sequence[NewExpense], code: uuid.UUID | None
     ) -> list[Expense]:
-        highest = int(self._rows(_HIGHEST_NUMBER)[0][0])
+        highest, stored = self._numbers()
+        check_expenses(stored, len(drafts))
         numbers = range(highest + 1, highest + 1 + len(drafts))
         return self._insert_as(numbers, drafts, code)
+
+    def _numbers(self) -> tuple[int, int]:
+        """Return the highest number, and how many expenses there are."""
+        highest, stored = self._rows(_HIGHEST_NUMBER)[0]
+        return int(highest), int(stored)
 
     def _insert_as(
         self,
@@ -221,6 +240,8 @@ class PostgresExpenses:
         *,
         made_up: bool = False,
     ) -> list[Expense]:
+        for draft in drafts:
+            _check_texts(draft)
         rows = self._rows(
             _INSERT,
             code,

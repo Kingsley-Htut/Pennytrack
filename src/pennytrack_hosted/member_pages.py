@@ -31,6 +31,7 @@ from pennytrack.web.context import (
 from pennytrack.web.edition import PageWarning
 from pennytrack.web.formatting import date_label, format_amount
 from pennytrack.web.pages import EXAMPLE_AMOUNT, SYMBOL_HINT, check_form
+from pennytrack_hosted.limits import MAX_EXPENSES
 from pennytrack_hosted.made_up_pages import in_words, made_up
 from pennytrack_hosted.sessions import Member
 from pennytrack_hosted.time_zones import UTC, day_in, find, time_zones
@@ -103,7 +104,8 @@ def show_settings(
         symbol_hint=SYMBOL_HINT,
         time_zones=time_zones(),
         made_up=in_words(made_up()),
-        no_expenses=not expense_queries().count(),
+        expense_count=expense_queries().count(),
+        most_expenses=MAX_EXPENSES,
         today=None
         if zone is None
         else f"{member_today():%A} {date_label(member_today())}",
