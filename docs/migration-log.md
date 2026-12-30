@@ -55,7 +55,10 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M35 | 19 | Chrome calls some places by older names, such as Asia/Calcutta, and the image's list of time zones does not have those. People there could not have used PennyTrack. A Mac has the whole list, so it worked there. | No | Comparing the names of a browser engine with the image | Names and rules come from the pinned `tzdata` package, and a test turns the computer's own list off. |
 | M36 | 19 | A page asks for "today" several times. At midnight it could have mixed two days, or two months. | No, the tests stop the clock | Working through midnight | A request asks the clock once. A test moves it while a page is made. |
 | M37 | 19 | The header now asks who is signed in, on error pages as well. With the database asleep, the page that explains a problem would have failed itself. | No | Working through a sleeping database | Such a page is shown without the account menu. |
-| M38 | 20 | The first break-in tests looked for another member's words in each answer. They would have missed a total or a count that includes other people, and a change that hits another member's expense with the same number. The website had none of these mistakes. | No, on one Mac there is nobody else | Taking 21 protections out of the code, one at a time: 7 were not noticed | Every answer is now compared with the same one without the other member's data. All 21 are noticed. |
+| M38 | 20 | The first break-in tests looked for another member's words in each answer. They would have missed a total or a count that includes other people, and a change that hits another member's expense with the same number. The website had none of these mistakes. | No, on one Mac there is nobody else | Breaking the code in 21 ways, one at a time: 16 protections taken out and 5 mistakes added. 7 were not noticed | Every answer is now compared with the same one without the other member's data. All 21 are noticed. |
+| M39 | 21 | When the expenses changed after a preview, PennyTrack refuses the import and shows a new preview. Online, what a refused request did is undone, so that new preview would have been gone before anybody could use it. On a Mac it is in memory, where nothing is undone. | No, the test for this used the Mac's memory | Reading both parts together | That one refusal is saved, and a test imports the new preview. |
+| M40 | 21 | Five previews of 5 MiB for each of 50 members could reach 1.25 GiB. The planned free database holds 1 GB. | No, a Mac has room | Working out the largest case | Each account keeps only its newest preview, for an hour. Limits follow in step 27. |
+| M41 | 21 | Memory is emptied by a restart, but a database keeps a file until something deletes it. The website sees only one account at a time, so it could not clear away the files of people who never come back. | No | Asking who deletes it | A function with a role of its own deletes everybody's expired previews, and can do nothing else. |
 
 ## What the existing tests protected
 
@@ -104,7 +107,11 @@ says honestly whether an existing test caught it. The write-up at the end of
   through all 52 ways to use the website, and none worked, also with either of the
   two layers broken. With both broken, one worked at every address that shows or
   changes data.
-  Import previews still have one layer only, the code. Step 21 adds the second.
+  Import previews still had one layer only, the code, until step 21.
+- **Step 21:** the shared pages now ask the edition where previews are kept. 65 pages,
+  files and API replies of the Mac edition were compared before and after, and are
+  the same byte for byte, apart from random form tokens. Tests that list every table,
+  role and function failed until the new ones were added to them, as intended.
 
 ## To check on the real host
 

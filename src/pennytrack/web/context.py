@@ -17,8 +17,7 @@ from pennytrack.category_service import CategoryService
 from pennytrack.queries import ExpenseQueries, queries_of
 from pennytrack.services import ExpenseService
 from pennytrack.settings_service import SettingsService
-from pennytrack.web.edition import Storage, edition
-from pennytrack.web.import_drafts import EXTENSION_KEY, ImportDrafts
+from pennytrack.web.edition import DraftStore, Storage, edition
 
 
 def database_path() -> Path:
@@ -72,6 +71,6 @@ def currency_symbol() -> str:
     return g.currency_symbol
 
 
-def import_drafts() -> ImportDrafts:
-    """Return the app's store of previewed imports (ADR 0017)."""
-    return current_app.extensions[EXTENSION_KEY]
+def import_drafts() -> DraftStore:
+    """Return where this edition keeps previewed imports (ADR 0017, ADR 0042)."""
+    return edition().import_drafts()

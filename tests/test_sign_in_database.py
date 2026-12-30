@@ -236,17 +236,14 @@ def test_the_functions_are_locked_down(operator: psycopg.Connection) -> None:
         "has_function_privilege('pennytrack_backup', oid, 'EXECUTE') "
         "FROM pg_proc WHERE pronamespace = 'pennytrack'::regnamespace"
     ).fetchall()
-    assert {row[0] for row in rows} == {
-        "sign_in",
-        "is_invited",
-        "create_account",
-        "start_session",
-        "use_session",
-        "end_session",
-    }
-    for name, *rest in rows:
+    signing_in = {"sign_in", "is_invited", "create_account"}
+    signing_in |= {"start_session", "use_session", "end_session"}
+    owners = dict.fromkeys(signing_in, "pennytrack_signin")
+    owners["forget_old_previews"] = "pennytrack_cleaner"
+    assert {row[0]: row[1] for row in rows} == owners
+    for name, _, *rest in rows:
         fixed = ["search_path=pg_catalog, pg_temp"]
-        assert rest == ["pennytrack_signin", True, fixed, True, False], name
+        assert rest == [True, fixed, True, False], name
 
 
 def test_the_role_for_signing_in_can_do_nothing_else(
@@ -262,7 +259,8 @@ def test_the_role_for_signing_in_can_do_nothing_else(
         "has_table_privilege('pennytrack_signin', 'pennytrack.accounts', 'SELECT')"
     ).fetchone()
     assert rights == (False, False)
-    for table in ("expenses", "categories", "budget_changes", "settings"):
+    private = ("expenses", "categories", "budget_changes", "settings")
+    for table in (*private, "import_previews"):
         row = operator.execute(
             "SELECT has_table_privilege('pennytrack_signin', %s, "
             "'SELECT, INSERT, UPDATE, DELETE')",

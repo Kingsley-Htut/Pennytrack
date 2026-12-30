@@ -2,7 +2,8 @@
 
 A request opens its transaction when it first needs the database. If the
 answer is a success, the transaction is saved before the answer is sent.
-After any other answer, or an error, everything the request did is undone.
+After any other answer, or an error, everything the request did is undone. The one
+exception is a new preview of an import (``save_after_conflict``).
 """
 
 import logging
@@ -46,6 +47,14 @@ def use_account(connection: psycopg.Connection, account_id: uuid.UUID) -> None:
         connection.execute(
             "SELECT set_config('pennytrack.account_id', %s, true)", [str(account_id)]
         )
+
+
+def save_after_conflict() -> None:
+    """Save what this request did even if the answer is "409 Conflict".
+
+    Call it only after the last change, and only if every change may stay.
+    """
+    g.save_after_conflict = True
 
 
 class MakeStorage(Protocol):
@@ -155,13 +164,15 @@ class RequestDatabase:
         connection = g.get("database_connection")
         if connection is None:
             return response
+        kept = response.status_code == 409 and g.get("save_after_conflict", False)
+        save = kept or response.status_code < 400
         try:
-            if response.status_code < 400:
+            if save:
                 connection.commit()
             else:
                 connection.rollback()
         except psycopg.Error:
-            if response.status_code >= 400:
+            if not save:
                 return response
             # The page may have a message such as "added" waiting for the next
             # one, which would not be true.

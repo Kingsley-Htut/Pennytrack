@@ -23,6 +23,7 @@ from pennytrack.repository import (
     ExpenseRepository,
     SettingsRepository,
 )
+from pennytrack.web.import_drafts import ImportDraft
 
 EDITION_EXTENSION_KEY = "pennytrack_edition"
 
@@ -58,6 +59,16 @@ class PageParts:
     style: str
     account: str | None
     email: str | None
+
+
+class DraftStore(Protocol):
+    """Keeps previewed imports until they are imported or too old (ADR 0017)."""
+
+    def store(self, draft: ImportDraft) -> str:
+        """Keep a draft and return its one-time code."""
+
+    def take(self, code: str) -> ImportDraft | None:
+        """Remove and return a draft, or None if there is none for ``code``."""
 
 
 class Edition(Protocol):
@@ -99,8 +110,8 @@ class Edition(Protocol):
     def settings_page(self) -> ResponseReturnValue | None:
         """Answer for the Settings page, or None for the shared one."""
 
-    def draft_owner(self) -> str:
-        """Say whose previewed imports this request may use."""
+    def import_drafts(self) -> DraftStore:
+        """Return where the previewed imports of this request's person are."""
 
     def settings_context(self) -> dict[str, Any]:
         """Return the values that ``settings_template`` needs."""

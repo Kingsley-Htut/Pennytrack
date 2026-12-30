@@ -57,4 +57,4 @@ Options A, C and E.
   saved stay as they are.
 - The website asks for one more setting on pages that need today's date.
 - Until Step 21 each member can keep up to 25 MiB of previews in memory, so the
-  website must not go online before that.
+  website must not go online before that. Step 21 is done: see ADR 0042.

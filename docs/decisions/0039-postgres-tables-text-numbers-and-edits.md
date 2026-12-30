@@ -75,7 +75,7 @@ Options A, C, F, H and J.
 ### Tables
 
 All are in the schema `pennytrack`. Sign-in, previewed imports and security
-events get their own tables in the steps that build them.
+events get their own tables in the steps that build them (ADR 0036 and ADR 0042).
 
 | Table | Main columns | Unique |
 |---|---|---|

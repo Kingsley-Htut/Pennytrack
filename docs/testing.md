@@ -98,6 +98,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_time_zones.py` | The list of time zones: every place can be told apart, older names that browsers send, nothing else is accepted, the day around midnight and when clocks change, and no use of the computer's own list |
 | | `tests/test_member_pages.py` | A member's day in every page and in the JSON API, Settings that save both values or neither, the page for a new account, and the account menu, which visitors and the Mac app never have |
 | | `tests/test_member_pages_database.py` | Two members on the whole website with real sessions and Postgres: only their own data, 80 requests on four connections, a block that works at the next request, and previews that belong to one member |
+| | `tests/test_postgres_drafts.py` | Previewed imports in Postgres: one for each account, once, for an hour, also after a restart, a double click and a failed import. Clearing away reaches only expired ones |
 | | `tests/test_break_in.py` | One member attacks another through every page and API address: see [Break-in tests](#break-in-tests). A new address fails until it has an attack |
 | | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |
 | | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |
@@ -354,10 +355,8 @@ method, the address, and how somebody would use it to get at another member's da
 If it works without an account, it goes in `FOR_EVERYBODY`. If it shows nothing that
 anybody recorded, it goes in `SHOW_NO_DATA` as well.
 
-What these tests do not cover: import previews are kept in memory until step 21, so
-only the code keeps them apart, not Postgres
-(`tests/test_member_pages_database.py` tries that). They do not measure how long an
-answer takes, and they do not replace the security review in step 33.
+What these tests do not cover: they do not measure how long an answer takes, and
+they do not replace the security review in step 33.
 
 ## Desktop shell tests
 

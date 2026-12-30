@@ -28,7 +28,7 @@ NOT_PRIVATE = {"schema_version"}
 # The website has no right to these at all (test_sign_in_database.py).
 NO_ACCESS = {"invitations", "sessions"}
 # One row for each account, so nothing can be added or moved.
-ONE_ROW = {"accounts", "google_identities"}
+ONE_ROW = {"accounts", "google_identities", "import_previews"}
 
 
 def expense(number: int) -> dict[str, object]:
@@ -45,6 +45,12 @@ def identity(number: int) -> dict[str, object]:
     return {"google_id": f"10{number}", "email": f"member-{number}@example.com"}
 
 
+def draft(number: int) -> dict[str, object]:
+    ends = "2100-01-01"
+    row = {"file_name": "made-up.csv", "content": b"x", "new_rows": 1}
+    return {**row, "code": f"{number:032}", "duplicate_rows": [], "expires_at": ends}
+
+
 # For every table: how to make its row number n, and a harmless change.
 # A new table needs a line here, or the first test fails.
 TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
@@ -54,6 +60,7 @@ TABLES: dict[str, tuple[Callable[[int], dict[str, object]], str, object]] = {
     "budget_changes": (budget, "amount_cents", 999),
     "settings": (lambda n: {"key": f"made-up {n}", "value": "x"}, "value", "Changed"),
     "google_identities": (identity, "email", "changed@example.com"),
+    "import_previews": (draft, "file_name", "Changed"),
 }
 
 

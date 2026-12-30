@@ -74,7 +74,9 @@ def add_accounts(
 def add_sign_in_rows(
     connection: psycopg.Connection, accounts: Sequence[uuid.UUID]
 ) -> None:
-    """Give accounts made-up Google identities and sessions, and invite one more."""
+    """Give accounts made-up Google identities, sessions and a previewed import,
+    and invite one more person.
+    """
     for number, account in enumerate(accounts):
         connection.execute(
             "INSERT INTO pennytrack.google_identities VALUES (%s, %s, %s)",
@@ -84,6 +86,11 @@ def add_sign_in_rows(
             "INSERT INTO pennytrack.sessions (account_id, code_hash, ends_at) "
             "VALUES (%s, sha256(%s), now() + interval '7 days')",
             [account, str(account).encode()],
+        )
+        connection.execute(
+            "INSERT INTO pennytrack.import_previews VALUES (%s, %s, 'made-up.csv', "
+            "'date,amount,category,description', 1, '{}', now() + interval '1 hour')",
+            [account, account.hex],
         )
     connection.execute(
         "INSERT INTO pennytrack.invitations (email, expires_at) "

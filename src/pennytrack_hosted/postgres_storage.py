@@ -2,7 +2,8 @@
 
 ``PostgresExpenses`` holds the expenses, and ``PostgresQueries`` answers
 questions about many of them. This class adds the budgets, the
-custom categories and the settings, so one request needs one storage.
+custom categories, the settings and the previewed import, so one request needs one
+storage.
 
 When two requests change the same budget or setting at once, the last one is
 kept: these are single values that a member sees and can set again.
@@ -14,6 +15,7 @@ from pennytrack.budgets import BudgetChange, Month
 from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import StorageError
 from pennytrack.validation import ValidationError
+from pennytrack_hosted.postgres_drafts import PostgresDrafts
 from pennytrack_hosted.postgres_queries import PostgresQueries
 from pennytrack_hosted.postgres_repository import NOT_SAVED
 
@@ -93,6 +95,12 @@ class PostgresStorage(PostgresQueries):
     def save_setting(self, key: str, value: str) -> None:
         """Store a setting, replacing any earlier value."""
         self._rows(_SAVE_SETTING, key, value)
+
+    # What only the hosted edition needs
+
+    def import_drafts(self) -> PostgresDrafts:
+        """Return where this account's previewed import is kept."""
+        return PostgresDrafts(self._connection, self._account_id)
 
     @staticmethod
     def _to_budget_change(
