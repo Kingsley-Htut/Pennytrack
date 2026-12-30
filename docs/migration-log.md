@@ -64,6 +64,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M44 | 24 | An older test compared two pages that hold a form's token, which has the time in it. It failed whenever a new second began between them. | It was the test itself | It failed once in step 22 | The test leaves the token out and still compares everything else. |
 | M45 | 25 | The website's CSV preview said "PennyTrack copies your database next to itself first". That is true only on a Mac. | No, the test that looks for Mac words opened no preview | Reading the template | Each edition says what protects an import, and a test opens the preview. |
 | M46 | 25 | A CSV preview and a complete export wait in the same place, so one could have been imported as the other. | No, there was only one kind | Asking what a code can be used for | Migration 0007 adds the kind, and a test tries both ways. |
+| M47 | 26 | Removing made-up budgets failed: the website's login had no right to delete a budget, because nothing had needed it. | The new tests, on the first run. The narrow rights of step 13 worked as intended | Running the tests on a real Postgres | It may delete marked budgets only. A rule in Postgres refuses the others. |
 
 ## What the existing tests protected
 
@@ -136,6 +137,10 @@ says honestly whether an existing test caught it. The write-up at the end of
   version and the shared pages were updated on purpose. The new code was broken on
   purpose in 25 ways, one at a time. The first version of the tests missed two, and new
   tests notice both.
+- **Step 26:** the dashboard can now show more than one warning. The Mac pages did not
+  change. Tests that list every address and version were updated on purpose, and so
+  was the one that said "made-up expenses come with a later step". The new code was
+  broken on purpose in 16 ways, one at a time, and the tests noticed every one.
 
 ## To check on the real host
 

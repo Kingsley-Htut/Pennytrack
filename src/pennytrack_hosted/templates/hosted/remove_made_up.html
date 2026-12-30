@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Remove the made-up data?{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Remove the made-up data?</h1>
+</div>
+<p class="lead">{{ what }} will be deleted.</p>
+<p>Your own expenses and budgets stay. So does everything made-up that you changed, because it is yours now.</p>
+<form class="form" method="post" action="{{ url_for('made_up.remove') }}" data-busy-label="Removing...">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-actions">
+    <button class="button button-danger" type="submit">Remove made-up data</button>
+    <a class="button button-secondary" href="{{ url_for('pages.settings') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

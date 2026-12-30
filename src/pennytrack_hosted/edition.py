@@ -17,6 +17,7 @@ from pennytrack.web.downloads import csv_download, json_download
 from pennytrack.web.edition import DraftStore, PageParts, PageWarning, Storage
 from pennytrack.web.import_drafts import ImportDraft
 from pennytrack_hosted import member_pages
+from pennytrack_hosted.made_up_pages import made_up_warning
 from pennytrack_hosted.postgres_drafts import CSV
 from pennytrack_hosted.postgres_storage import AccountDetails
 from pennytrack_hosted.request_database import save_after_conflict
@@ -143,9 +144,10 @@ class HostedEdition:
         """Show a new account its own page first."""
         return member_pages.start_page()
 
-    def dashboard_warning(self) -> PageWarning | None:
-        """Ask for the time zone if there is none."""
-        return member_pages.time_zone_warning()
+    def dashboard_warnings(self) -> tuple[PageWarning, ...]:
+        """Ask for the time zone if there is none, and name made-up data."""
+        found = (member_pages.time_zone_warning(), made_up_warning())
+        return tuple(warning for warning in found if warning is not None)
 
     def page_parts(self) -> PageParts:
         """Return the coin, the account menu and their style sheet."""

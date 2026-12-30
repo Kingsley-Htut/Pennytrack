@@ -939,13 +939,13 @@ def dashboard() -> ResponseReturnValue:
             "dashboard.html",
             error=str(error),
             form=form,
-            warning=edition().dashboard_warning(),
+            warnings=edition().dashboard_warnings(),
         )
         return html, 400
     return render_template(
         "dashboard.html",
         error=None,
-        warning=edition().dashboard_warning(),
+        warnings=edition().dashboard_warnings(),
         **dashboard_context(months, span),
     )
 

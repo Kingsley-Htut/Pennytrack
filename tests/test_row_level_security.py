@@ -265,11 +265,11 @@ def test_an_operator_with_limited_powers_can_do_everything(
     with psycopg.connect(limited_operator) as operator:
         add_accounts(operator, (5,))
     assert TOOL.losses(limited_operator, "0001")[0] == "  - expenses: 5 rows"
-    for version in ("0006", "0005", "0004", "0003", "0002", "0001"):
+    for version in ("0007", "0006", "0005", "0004", "0003", "0002", "0001"):
         TOOL.back(limited_operator)
         assert TOOL.stored_version(limited_operator) == version
     TOOL.forward(limited_operator)
-    for _ in range(7):
+    for _ in range(8):
         TOOL.back(limited_operator)
     assert TOOL.stored_version(limited_operator) is None
 

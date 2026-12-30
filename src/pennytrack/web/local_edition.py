@@ -83,12 +83,13 @@ class LocalEdition:
         """Show a new user of the Mac app the welcome page first (FR-31)."""
         return url_for("desktop_pages.welcome") if welcome_due() else None
 
-    def dashboard_warning(self) -> PageWarning | None:
+    def dashboard_warnings(self) -> tuple[PageWarning, ...]:
         """Warn when today's automatic backup failed."""
         problem = backup_problem()
         if problem is None:
-            return None
-        return PageWarning(problem, url_for("backups.backups_page"), "Go to Backups")
+            return ()
+        backups = url_for("backups.backups_page")
+        return (PageWarning(problem, backups, "Go to Backups"),)
 
     def page_parts(self) -> None:
         """Nothing: the pages look as before 4.0."""

@@ -709,6 +709,7 @@ built on the shared part of the web app.
 | `limits.py` | How much one account may keep (ADR 0043). |
 | `complete_import.py` | Reads a complete export that somebody uploads, and trusts nothing in it (ADR 0044). |
 | `everything_pages.py` | The preview and the import of a complete export. |
+| `made_up_data.py`, `made_up_pages.py` | Made-up expenses and budgets to look around, and the pages that add and remove them (ADR 0045). |
 | `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account, a CSV file or a complete export. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
 | `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success or with a new preview of an import, and a few connections kept ready (ADR 0034). Signing in borrows one without an account. |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
