@@ -120,6 +120,20 @@ def test_going_all_the_way_back_leaves_no_table(postgres_database: str) -> None:
     assert TOOL.stored_version(postgres_database) is None
 
 
+def test_a_preview_never_loses_its_kind(postgres_database: str) -> None:
+    """Without its kind, a complete export would be taken for a CSV file."""
+    TOOL.forward(postgres_database)
+    with psycopg.connect(postgres_database) as connection:
+        accounts = add_accounts(connection, (1,))
+        add_sign_in_rows(connection, accounts)
+    TOOL.back(postgres_database)
+    with psycopg.connect(postgres_database) as connection:
+        kept = connection.execute(
+            "SELECT count(*) FROM pennytrack.import_previews"
+        ).fetchone()
+    assert kept == (0,)
+
+
 def test_a_second_operator_waits_for_the_first(postgres_database: str) -> None:
     environment = {**os.environ, TOOL.URL_SETTING: postgres_database}
     with psycopg.connect(postgres_database, autocommit=True) as first:

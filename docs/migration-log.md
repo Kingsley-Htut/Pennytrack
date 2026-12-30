@@ -62,6 +62,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M42 | 22 | The same file sent to `POST /api/import` several times at once was imported more than once, in 19 of 20 tries. Each request looked for duplicates before the others had saved. On the Import page, an expense added in another tab at that moment became a duplicate without a warning. The Mac app's JSON API has the same mistake, in 10 of 10 tries. | No, no test sent two imports at once | Reading which steps are locked, then sending requests together | An import locks the account before it looks for duplicates. For the Mac app it is a [known limitation](known_limitations.md). |
 | M43 | 24 | No text has a limit. The storage took a description of 1,000,000 characters, so counting expenses would not have protected a free database. A category of 5,000 characters is refused with "try again in a minute", which never helps. | No, a Mac has room | Measuring how much space an account needs | Limits agreed in ADR 0043. Step 27 builds them. |
 | M44 | 24 | An older test compared two pages that hold a form's token, which has the time in it. It failed whenever a new second began between them. | It was the test itself | It failed once in step 22 | The test leaves the token out and still compares everything else. |
+| M45 | 25 | The website's CSV preview said "PennyTrack copies your database next to itself first". That is true only on a Mac. | No, the test that looks for Mac words opened no preview | Reading the template | Each edition says what protects an import, and a test opens the preview. |
+| M46 | 25 | A CSV preview and a complete export wait in the same place, so one could have been imported as the other. | No, there was only one kind | Asking what a code can be used for | Migration 0007 adds the kind, and a test tries both ways. |
 
 ## What the existing tests protected
 
@@ -130,6 +132,10 @@ says honestly whether an existing test caught it. The write-up at the end of
   the test of M44. Writing a CSV file now shares its code with the new export, and its
   tests passed without a change. The new code was broken on purpose in 14 ways, one at
   a time, and the tests noticed every one.
+- **Step 25:** the Mac pages did not change. The tests that list every address, every
+  version and the shared pages were updated on purpose. The new code was broken on
+  purpose in 25 ways, one at a time. The first version of the tests missed two, and new
+  tests notice both.
 
 ## To check on the real host
 

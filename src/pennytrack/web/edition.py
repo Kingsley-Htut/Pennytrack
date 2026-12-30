@@ -85,6 +85,8 @@ class Edition(Protocol):
     preview_gone_message: str
     # What the complete export holds here besides a person's own records, or None.
     everything_adds: str | None
+    # What protects the data during an import, above the Import buttons.
+    import_promise: str
     # Extra sections for two pages, or None for none.
     settings_template: str | None
     import_template: str | None
@@ -113,7 +115,7 @@ class Edition(Protocol):
     def settings_page(self) -> ResponseReturnValue | None:
         """Answer for the Settings page, or None for the shared one."""
 
-    def import_drafts(self) -> DraftStore:
+    def import_drafts(self, kind: str = "csv") -> DraftStore:
         """Return where the previewed imports of this request's person are."""
 
     def settings_context(self) -> dict[str, Any]:

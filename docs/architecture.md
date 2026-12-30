@@ -706,7 +706,10 @@ built on the shared part of the web app.
 | `postgres_repository.py` | `PostgresExpenses`: one account's expenses, behind the same interface as the SQLite storage. Locks the account while it chooses a number, and an expense while it is changed (ADR 0039). |
 | `postgres_queries.py` | `PostgresQueries`: searches, sorts and adds up inside Postgres, with the same answers as Python (ADR 0040). |
 | `postgres_storage.py` | `PostgresStorage`: adds the account's budgets, custom categories and settings, so one request needs one storage. When two requests save the same budget or setting at once, the last one is kept. |
-| `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
+| `limits.py` | How much one account may keep (ADR 0043). |
+| `complete_import.py` | Reads a complete export that somebody uploads, and trusts nothing in it (ADR 0044). |
+| `everything_pages.py` | The preview and the import of a complete export. |
+| `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account, a CSV file or a complete export. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
 | `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success or with a new preview of an import, and a few connections kept ready (ADR 0034). Signing in borrows one without an account. |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |

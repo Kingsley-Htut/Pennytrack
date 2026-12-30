@@ -714,7 +714,9 @@ As built in Step 25 (ADR 0017):
 
 - The page has two sections, Export and Import. Step 24 of 4.0 adds a third above
   them, Everything, with one button for the complete export (ADR 0043). The Export
-  form's dates are optional; empty dates download every expense.
+  form's dates are optional; empty dates download every expense. Online, Step 25 adds
+  Import everything at the end: a file, a preview with the counts, the total and what
+  changes, and one button (ADR 0044).
 - A preview appears under the Import form. It gives the counts (rows read,
   new, duplicates, errors), then every row with an error, every duplicate with
   the reason ("already stored as EXP-0003" or "same as row 4"), and the first

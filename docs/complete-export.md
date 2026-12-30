@@ -72,6 +72,20 @@ For a spreadsheet, use the [CSV export](csv-import.md) instead. It has only expe
   number.
 - Text is UTF-8 and exactly as stored. Older data may hold invisible characters.
 
+## Importing it
+
+"Import everything" on the website's Import / Export page reads the file, from the Mac
+app or from the website, shows a preview, and imports everything or nothing
+([ADR 0044](decisions/0044-importing-a-complete-export.md)).
+
+- The account must have no expenses, so that every expense keeps its number.
+- A file that was changed by hand is refused, also if only the summary no longer fits.
+- Descriptions can have 200 characters online, and category names 50. The page lists
+  what is too long.
+- The time zone of the account stays, and the `account` part is ignored.
+
+The Mac app cannot import this file.
+
 ## What is not in it
 
 - The secret codes that keep a browser signed in, and their fingerprints.

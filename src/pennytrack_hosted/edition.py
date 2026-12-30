@@ -17,6 +17,7 @@ from pennytrack.web.downloads import csv_download, json_download
 from pennytrack.web.edition import DraftStore, PageParts, PageWarning, Storage
 from pennytrack.web.import_drafts import ImportDraft
 from pennytrack_hosted import member_pages
+from pennytrack_hosted.postgres_drafts import CSV
 from pennytrack_hosted.postgres_storage import AccountDetails
 from pennytrack_hosted.request_database import save_after_conflict
 from pennytrack_hosted.sessions import Member
@@ -40,8 +41,8 @@ class CarefulStorage(Protocol):
 class KeepsDrafts(Protocol):
     """A storage that keeps previewed imports too."""
 
-    def import_drafts(self) -> DraftStore:
-        """Return where they are kept."""
+    def import_drafts(self, kind: str) -> DraftStore:
+        """Return where those of one kind are kept."""
 
 
 @runtime_checkable
@@ -91,7 +92,8 @@ class HostedEdition:
         "the file again to preview it."
     )
     settings_template = None
-    import_template = None
+    import_template = "hosted/import_everything.html"
+    import_promise = "Either every row is imported or none is."
 
     def __init__(
         self,
@@ -159,20 +161,24 @@ class HostedEdition:
         """Answer with the page that also has the time zone and the account."""
         return member_pages.settings_page(self._known_member())
 
-    def import_drafts(self) -> DraftStore:
+    def import_drafts(self, kind: str = CSV) -> DraftStore:
         """Return this account's previewed import, in Postgres (ADR 0042)."""
         storage = repository()
         if not isinstance(storage, KeepsDrafts):
             raise TypeError("This storage cannot keep a previewed import.")
-        return RememberedDrafts(storage.import_drafts())
+        return RememberedDrafts(storage.import_drafts(kind))
 
     def settings_context(self) -> dict[str, Any]:
         """There is nothing to add: the whole page is this edition's own."""
         return {}
 
     def import_context(self) -> dict[str, Any]:
-        """There is no extra import section."""
-        return {}
+        """Nothing was sent to the section for a complete export yet."""
+        return {
+            "everything_file_error": None,
+            "everything_problems": (),
+            "everything_preview": None,
+        }
 
     def api_settings(self) -> dict[str, str | None]:
         """Name the time zone. The local edition names its database here."""

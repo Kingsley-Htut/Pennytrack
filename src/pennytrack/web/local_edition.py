@@ -44,6 +44,10 @@ class LocalEdition:
     )
     plain_number_places = "CSV files, the JSON API and the terminal menu"
     everything_adds = None
+    import_promise = (
+        "PennyTrack copies your database next to itself first. Then either every row "
+        "is imported or none is."
+    )
     expired_form_message = EXPIRED_FORM_MESSAGE
     preview_gone_message = (
         "This preview is no longer available, so nothing was imported. A preview "
@@ -94,7 +98,7 @@ class LocalEdition:
         """The shared Settings page is the right one."""
         return None
 
-    def import_drafts(self) -> ImportDrafts:
+    def import_drafts(self, kind: str = "csv") -> ImportDrafts:
         """Return the app's own store, in memory (ADR 0017)."""
         return current_app.extensions[EXTENSION_KEY]
 

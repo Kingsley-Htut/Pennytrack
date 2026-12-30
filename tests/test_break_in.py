@@ -23,6 +23,7 @@ import re
 import uuid
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 
 import psycopg
 import pytest
@@ -36,6 +37,8 @@ from test_sessions_database import pass_time
 from test_sign_in import BASE, ZONE, create, get, new_browser, settings_for, sign_in
 from werkzeug.test import TestResponse
 
+from pennytrack.complete_export import EditionPart, complete_export
+from pennytrack.models import Expense
 from pennytrack_hosted import __main__ as website
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.security import PUBLIC_ENDPOINTS
@@ -100,6 +103,36 @@ class Visitor:
         found = re.search(r'name="draft" value="([^"]+)"', page)
         return self.form("/import-export/import", draft=found[1] if found else "none")
 
+    def send_everything(self) -> TestResponse:
+        file = (io.BytesIO(everything("Made-up snack")), "made-up.json")
+        return self.browser.post(
+            "/import-export/everything/preview",
+            data={"file": file, "csrf_token": self.token},
+            base_url=BASE,
+        )
+
+    def import_everything(self) -> TestResponse:
+        """Import it into his own account, which has to be empty for that."""
+        self.api("DELETE", f"/api/expenses/{BOTHS}")
+        page = self.send_everything().text
+        found = re.search(r'name="draft" value="([^"]+)"', page)
+        code = found[1] if found else "none"
+        return self.form("/import-export/everything/import", draft=code)
+
+
+def everything(words: str) -> bytes:
+    """Return a complete export with one expense."""
+    expense = Expense("EXP-0009", NOW.date(), Decimal("3.50"), "Food", words)
+    return complete_export(
+        [expense],
+        [],
+        [],
+        {"currency_symbol": "$"},
+        version="4.0.0",
+        made_at=NOW,
+        part=EditionPart("Mac"),
+    )
+
 
 NEW = {"date": "2026-12-10", "amount": "1.00", "category": "Food"}
 NEW |= {"description": "Planted"}
@@ -117,6 +150,8 @@ class Attack:
     run: Callable[[Visitor], TestResponse]
     # It names something that only Kim has, and this is the answer to that.
     refused_with: int | None = None
+    # What kind of file Kim has previewed.
+    kims_file: str = "csv"
 
 
 def look(path: str) -> tuple[Attack, ...]:
@@ -190,6 +225,20 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
         Attack(
             lambda sam: sam.form("/import-export/import", draft=KIMS_PREVIEW),
             refused_with=400,
+        ),
+    ),
+    # It says how many expenses the account has, or takes the file of an empty one.
+    ("POST", "/import-export/everything/preview"): (
+        Attack(lambda sam: sam.send_everything(), refused_with=409),
+    ),
+    ("POST", "/import-export/everything/import"): (
+        Attack(lambda sam: sam.import_everything()),
+        Attack(
+            lambda sam: sam.form(
+                "/import-export/everything/import", draft=KIMS_PREVIEW
+            ),
+            refused_with=400,
+            kims_file="everything",
         ),
     ),
     ("GET", "/settings"): look("/settings"),
@@ -310,7 +359,7 @@ class World:
         assert row is not None
         self.accounts[email] = row[0]
 
-    def fill(self, *, without_kim: bool = False) -> None:
+    def fill(self, *, without_kim: bool = False, kims_file: str = "csv") -> None:
         """Put back what both members have, whatever happened before."""
         for table in RECORDED:
             name = sql.Identifier("pennytrack", table)
@@ -327,8 +376,15 @@ class World:
             self.store(KIM, expenses, "Hidden hobby", 888_888, "KIM$")
             self.operator.execute(
                 "INSERT INTO pennytrack.import_previews VALUES (%s, %s, "
-                "'Hidden surprise.csv', %s, 1, '{}', now() + interval '1 hour')",
-                [self.accounts[KIM], KIMS_PREVIEW, CSV.format("Hidden").encode()],
+                "'Hidden surprise', %s, 1, '{}', now() + interval '1 hour', %s)",
+                [
+                    self.accounts[KIM],
+                    KIMS_PREVIEW,
+                    CSV.format("Hidden").encode()
+                    if kims_file == "csv"
+                    else everything("Hidden"),
+                    kims_file,
+                ],
             )
 
     def store(
@@ -432,7 +488,7 @@ def answer(visitor: Visitor, attack: Attack) -> str:
 
 def works(world: World, attack: Attack, *, kim_looks: bool) -> bool:
     """Say whether an attack gets at Kim's data, from a fresh start."""
-    world.fill()
+    world.fill(kims_file=attack.kims_file)
     if kim_looks:
         # Something that was kept in memory for her could show up at Sam's.
         attack.run(world.visitor(KIM))
@@ -559,7 +615,7 @@ def test_every_attack_is_a_proper_request(world: World) -> None:
     """A request that is refused for a mistake in it would prove nothing."""
     for key, attacks in ATTACKS.items():
         for attack in attacks:
-            world.fill()
+            world.fill(kims_file=attack.kims_file)
             status = attack.run(world.visitor(SAM)).status_code
             if attack.refused_with:
                 # As for a number or a code that nobody has: see works().

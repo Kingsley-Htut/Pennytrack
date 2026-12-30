@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components.html" import banner, error_summary, field, scroll_table %}
-{% block title %}{% if file_error %}Error: {% endif %}Import / Export{% endblock %}
+{% block title %}{% if file_error or more_errors %}Error: {% endif %}Import / Export{% endblock %}
 {% block content %}
 {% macro expense_cells(row) -%}
 <th scope="row">{{ row.row_number }}</th>
@@ -21,7 +21,7 @@
 </div>
 
 {% if notice %}{{ banner("error", notice) }}{% endif %}
-{{ error_summary([("file", file_error)] if file_error else []) }}
+{{ error_summary(([("file", file_error)] if file_error else []) + more_errors) }}
 
 <section class="page-section" aria-labelledby="everything-heading">
   <h2 id="everything-heading">Everything</h2>
@@ -158,7 +158,7 @@
 
   {% if preview.choices %}
   <h3>Confirm the import</h3>
-  <p>PennyTrack copies your database next to itself first. Then either every row is imported or none is.</p>
+  <p>{{ import_promise }}</p>
   <div class="import-actions">
     {% for choice in preview.choices %}
     <form method="post" action="{{ url_for('pages.import_expenses') }}" data-busy-label="Importing...">

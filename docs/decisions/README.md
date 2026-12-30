@@ -52,12 +52,13 @@ Every record listed here has the status Accepted.
 | [0041](0041-each-account-has-a-time-zone.md) | Each account has a time zone | 4.0, being built. Previews belong to one account |
 | [0042](0042-previewed-imports-in-postgres.md) | Previewed imports are kept in Postgres online | 4.0, being built. The Mac app keeps them in memory (0017) |
 | [0043](0043-complete-export-and-limits.md) | One JSON file for the complete export, and limits for each account | 4.0, being built |
+| [0044](0044-importing-a-complete-export.md) | A complete export is imported into an account without expenses | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0044) and the same layout as records 0005 onwards:
+Use the next number (0045) and the same layout as records 0005 onwards:
 
-- a title line, `# 0044: Title`
+- a title line, `# 0045: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`
