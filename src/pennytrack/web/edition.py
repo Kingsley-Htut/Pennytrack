@@ -128,6 +128,9 @@ class Edition(Protocol):
     def send_export(self, expenses: Sequence[Expense]) -> ResponseReturnValue:
         """Give the person their expenses as CSV, or raise ExportError."""
 
+    def begin_import(self, storage: Storage) -> None:
+        """Get ready before a file is compared with the stored expenses."""
+
     def import_expenses(
         self, storage: Storage, plan: ImportPlan, *, include_duplicates: bool
     ) -> ImportResult:

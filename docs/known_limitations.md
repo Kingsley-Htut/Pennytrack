@@ -75,6 +75,10 @@ app, its download, and the 2.0 web app and terminal menu it builds on. Most are 
   is running (ADR 0026). Two databases can still be used side by side. The
   lock needs macOS or Linux: on Windows the commands run without it, as in
   2.0, and can use one database at the same time.
+- **The same file sent twice at the same moment.** If a script sends one file to
+  `POST /api/import` twice at once, both may be imported, because neither sees
+  the other's expenses yet. Sent one after the other, the second finds only
+  duplicates. The Import page is safe: each preview can be imported once.
 - **Waiting for the database.** If another program, such as a database
   browser, is writing to the database, PennyTrack waits up to 5 seconds,
   then says the database is busy and changes nothing (ADR 0023).

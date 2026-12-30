@@ -1141,6 +1141,7 @@ def import_expenses() -> ResponseReturnValue:
     draft = import_drafts().take(request.form.get("draft", ""))
     if draft is None:
         return render_import_export(notice=edition().preview_gone_message), 400
+    edition().begin_import(repository())
     plan = plan_import(draft.text, expense_service().list_expenses())
     if not same_as_preview(draft, plan):
         preview = store_preview(plan, draft.text, draft.file_name)

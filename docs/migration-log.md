@@ -59,6 +59,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M39 | 21 | When the expenses changed after a preview, PennyTrack refuses the import and shows a new preview. Online, what a refused request did is undone, so that new preview would have been gone before anybody could use it. On a Mac it is in memory, where nothing is undone. | No, the test for this used the Mac's memory | Reading both parts together | That one refusal is saved, and a test imports the new preview. |
 | M40 | 21 | Five previews of 5 MiB for each of 50 members could reach 1.25 GiB. The planned free database holds 1 GB. | No, a Mac has room | Working out the largest case | Each account keeps only its newest preview, for an hour. Limits follow in step 27. |
 | M41 | 21 | Memory is emptied by a restart, but a database keeps a file until something deletes it. The website sees only one account at a time, so it could not clear away the files of people who never come back. | No | Asking who deletes it | A function with a role of its own deletes everybody's expired previews, and can do nothing else. |
+| M42 | 22 | The same file sent to `POST /api/import` several times at once was imported more than once, in 19 of 20 tries. Each request looked for duplicates before the others had saved. On the Import page, an expense added in another tab at that moment became a duplicate without a warning. The Mac app's JSON API has the same mistake, in 10 of 10 tries. | No, no test sent two imports at once | Reading which steps are locked, then sending requests together | An import locks the account before it looks for duplicates. For the Mac app it is a [known limitation](known_limitations.md). |
 
 ## What the existing tests protected
 
@@ -112,6 +113,14 @@ says honestly whether an existing test caught it. The write-up at the end of
   files and API replies of the Mac edition were compared before and after, and are
   the same byte for byte, apart from random form tokens. Tests that list every table,
   role and function failed until the new ones were added to them, as intended.
+- **Step 22:** the shared import page and API ask the edition to get ready first. The
+  Mac edition does nothing there. No existing test was changed, and all passed, apart
+  from one failure in one run: an older test compares two pages that hold a form token
+  with the time in it, and fails if a new second begins between them. It has nothing to
+  do with this step. The code was then broken on purpose in 17 ways that matter, such
+  as a missing lock or an amount that is a few cents off. The first version of the new
+  tests missed two. An older test noticed one of those, and a new test now notices the
+  other.
 
 ## To check on the real host
 

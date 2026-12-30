@@ -261,6 +261,7 @@ def import_csv() -> ResponseReturnValue:
     include = parse_flag(
         request.form.get("include_duplicates", "false"), "include_duplicates"
     )
+    edition().begin_import(repository())
     plan = plan_import(text, expense_service().list_expenses())
     result = edition().import_expenses(repository(), plan, include_duplicates=include)
     return jsonify(

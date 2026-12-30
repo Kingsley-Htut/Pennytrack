@@ -135,6 +135,9 @@ class LocalEdition:
             flash(f"Exported {count} {noun} to {path}.", "success")
         return redirect(url_for("pages.import_export"), code=303)
 
+    def begin_import(self, storage: Storage) -> None:
+        """Do nothing, as before 4.0."""
+
     def import_expenses(
         self, storage: Storage, plan: ImportPlan, *, include_duplicates: bool
     ) -> ImportResult:
