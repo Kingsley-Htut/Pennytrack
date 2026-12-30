@@ -126,7 +126,8 @@ def test_a_preview_never_loses_its_kind(postgres_database: str) -> None:
     with psycopg.connect(postgres_database) as connection:
         accounts = add_accounts(connection, (1,))
         add_sign_in_rows(connection, accounts)
-    TOOL.back(postgres_database)
+    while TOOL.stored_version(postgres_database) != "0006":
+        TOOL.back(postgres_database)
     with psycopg.connect(postgres_database) as connection:
         kept = connection.execute(
             "SELECT count(*) FROM pennytrack.import_previews"

@@ -18,5 +18,13 @@
     <p class="muted">Everything from the Mac app, or a CSV file with expenses. You see a preview first.</p>
     <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import a file</a>
   </section>
+  <section class="welcome-way">
+    <h2>Look around first</h2>
+    <p class="muted">Fill your account with made-up expenses and budgets. You can remove them at any time.</p>
+    <form method="post" action="{{ url_for('made_up.add') }}" data-busy-label="Adding...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-secondary" type="submit">Add made-up data</button>
+    </form>
+  </section>
 </div>
 {% endblock %}

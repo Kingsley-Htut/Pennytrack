@@ -177,8 +177,7 @@ def test_a_new_account_starts_with_ways_to_begin(member: FlaskClient) -> None:
     assert "Your account is ready" in page
     assert 'href="/expenses/new">Add your first expense' in page
     assert 'href="/import-export">Import a file' in page
-    # Made-up expenses come with a later step.
-    assert "made-up" not in page
+    assert 'action="/made-up-data/add"' in page
     # The dashboard of a month can be asked for.
     assert get(member, "/?month=2026-12").status_code == 200
     add_expense(member)

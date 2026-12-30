@@ -225,6 +225,7 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     missing = local - hosted
     own = PUBLIC_ENDPOINTS - {"static", "favicon"} | {"member.welcome"}
     own |= {"everything.preview", "everything.confirm"}
+    own |= {"made_up.add", "made_up.ask", "made_up.remove"}
     assert hosted - local == own
     assert LIVE_ENDPOINT in hosted
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY
@@ -244,6 +245,10 @@ def test_every_page_works_and_says_nothing_about_a_mac(
         if path == "/welcome":
             # Only for an account with nothing in it (test_member_pages.py).
             assert reply.headers["Location"] == "/"
+            continue
+        if path == "/made-up-data/remove":
+            # Only for an account with some of it (test_made_up_data.py).
+            assert reply.headers["Location"] == "/settings"
             continue
         assert reply.status_code == 200, path
         if not reply.content_type.startswith(("text/html", "application/json")):

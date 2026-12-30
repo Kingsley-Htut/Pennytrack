@@ -47,16 +47,17 @@ _HIGHEST_NUMBER = """
 _INSERT = f"""
     INSERT INTO pennytrack.expenses
         (account_id, number, date, amount_cents, category, description,
-         submission_id)
-    SELECT %s, new.number, new.date, new.cents, new.category, new.description, %s
+         submission_id, made_up)
+    SELECT %s, new.number, new.date, new.cents, new.category, new.description, %s, %s
     FROM unnest(%s::bigint[], %s::date[], %s::bigint[], %s::text[], %s::text[])
         AS new (number, date, cents, category, description)
     RETURNING {COLUMNS}
 """
+# Whoever changes a made-up expense makes it their own (ADR 0045).
 _UPDATE = f"""
     UPDATE pennytrack.expenses
     SET date = %s, amount_cents = %s, category = %s, description = %s,
-        version = version + 1
+        version = version + 1, made_up = false
     WHERE account_id = %s AND number = %s
     RETURNING {COLUMNS}
 """
@@ -217,10 +218,13 @@ class PostgresExpenses:
         numbers: Iterable[int],
         drafts: Sequence[NewExpense | Expense],
         code: uuid.UUID | None = None,
+        *,
+        made_up: bool = False,
     ) -> list[Expense]:
         rows = self._rows(
             _INSERT,
             code,
+            made_up,
             list(numbers),
             [draft.date for draft in drafts],
             [to_cents(draft.amount) for draft in drafts],

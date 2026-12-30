@@ -91,7 +91,7 @@ The Mac app cannot import this file.
 - The secret codes that keep a browser signed in, and their fingerprints.
 - A file that you previewed and did not import. It is your own file, and it is
   deleted soon after an hour.
-- PennyTrack's own technical marks, such as how often an expense was changed, and
-  whether the Mac app's welcome page was finished.
+- PennyTrack's own technical marks, such as how often an expense was changed, whether it
+  is made-up data for looking around, and whether the Mac app's welcome page was finished.
 
 Security events are added with step 28, which starts to record them.

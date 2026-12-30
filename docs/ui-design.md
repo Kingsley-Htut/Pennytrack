@@ -1132,7 +1132,8 @@ updates this section if it differs. Existing pages and the Mac app keep their lo
 | Signed out | That nobody can open their PennyTrack in this browser now, and that Google is a separate sign-out |
 | Access stopped | That the account is blocked, that nothing was deleted, and whom to ask. No sign-in button, because it would not help. |
 | Session ended | Why, that saved data is still there, and that an unsent form was not saved. The same page has its own words for signing out, for cancelling at Google and for a problem at Google. |
-| New account | Three ways to start: add an expense, import a file, or add made-up expenses. Shown instead of the dashboard until there is an expense or a budget. Made-up expenses come with Step 26. |
+| New account | Three ways to start: add an expense, import a file, or add made-up expenses. Shown instead of the dashboard until there is an expense or a budget. |
+| Made-up data | The dashboard says that some of it is made up. Settings adds or removes it. Before removing, a page says how much will be deleted, and that own and changed items stay. |
 | Account menu | A button at the top right of every page, with the address, Settings and "Sign out". On a phone the coin and the arrow make room for it. |
 | Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" has the complete export, and leads to Import / Export. Deleting comes with Step 29. |
 | Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |

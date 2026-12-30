@@ -53,6 +53,20 @@
       <p>A CSV file for a spreadsheet, or expenses to bring in.</p>
       <a class="button button-secondary" href="{{ url_for('pages.import_export') }}">Import or export</a>
     </div>
+    {% if made_up %}
+    <div class="setting-row">
+      <p>Some of your data is made up: {{ made_up }}.</p>
+      <a class="button button-secondary" href="{{ url_for('made_up.ask') }}">Remove made-up data</a>
+    </div>
+    {% elif no_expenses %}
+    <div class="setting-row">
+      <p>Made-up expenses and budgets, to look around. You can remove them at any time.</p>
+      <form method="post" action="{{ url_for('made_up.add') }}" data-busy-label="Adding...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-secondary" type="submit">Add made-up data</button>
+      </form>
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

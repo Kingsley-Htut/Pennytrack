@@ -4,7 +4,8 @@ The manual UI checklist (docs/manual-ui-checklist.md) needs a database that
 shows every state worth looking at: budgets that are OK, Approaching and
 Exceeded, enough expenses for several pages, more categories than a chart
 shows, all three kinds of category, a long description, accented text and a
-large amount. Every value is made up.
+large amount. Every value is made up. The expenses are those that a member of the
+hosted edition can add to look around (pennytrack_hosted.made_up_data).
 
 The expenses are dated relative to "today", so the dashboard's current month
 is always full. The script never writes over an existing file and never
@@ -18,67 +19,18 @@ import argparse
 import datetime
 import sys
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
 from pennytrack.budget_service import BudgetService
 from pennytrack.budgets import Month
 from pennytrack.category_service import CategoryService
-from pennytrack.models import NewExpense
 from pennytrack.sqlite_repository import SqliteExpenseRepository, default_database_path
+from pennytrack_hosted.made_up_data import made_up_expenses
 
 DEFAULT_PATH = Path("/tmp/pennytrack-demo.db")
-MONTHS = 7
 CUSTOM_CATEGORIES = ("Pets", "Gifts")
-
-# Spending that comes back every month: (day, amount, category, description).
-# Days stop at 26, so they exist in every month.
-REGULAR = (
-    (1, "1850.00", "Housing", "Rent"),
-    (2, "64.20", "Utilities", "Electricity bill"),
-    (3, "92.40", "Food", "Weekly groceries"),
-    (5, "38.00", "Transport", "Tram and train top-up"),
-    (8, "24.00", "Entertainment", "Cinema tickets"),
-    (10, "88.75", "Food", "Weekly groceries"),
-    (12, "4.80", "Coffee", "Flat white"),
-    (14, "36.50", "Health", "Pharmacy"),
-    (17, "95.10", "Food", "Weekly groceries"),
-    (19, "42.00", "Transport", "Tram and train top-up"),
-    (21, "59.00", "Utilities", "Internet"),
-    (24, "101.30", "Food", "Weekly groceries"),
-    (26, "4.80", "Coffee", "Flat white"),
-)
-
-# Extra spending in the current month, chosen so its budgets land in all
-# three states: Food at exactly 85%, Transport at 110%, Entertainment at 40%.
-THIS_MONTH = (
-    (9, "46.50", "Transport", "Taxi home in the rain"),
-    (11, "65.00", "Gifts", "Birthday present for Sam"),
-    (13, "1249.00", "Shopping", "Laptop repair"),
-    (15, "18.40", "Food", "Caf\u00e9 cr\u00e8me and pastries"),
-    (16, "38.50", "Transport", "Airport train"),
-    (
-        20,
-        "114.05",
-        "Food",
-        "Weekend market: fruit, vegetables, bread, cheese and flowers for the "
-        "week ahead",
-    ),
-    (22, "24.00", "Entertainment", "Concert tickets"),
-)
-
-# Earlier months spend a little more or less than the current one, so the
-# month-by-month comparison has something to show. Rent never changes.
-SCALE = (
-    Decimal("1"),
-    Decimal("0.93"),
-    Decimal("1.07"),
-    Decimal("0.96"),
-    Decimal("1.04"),
-    Decimal("0.90"),
-    Decimal("1.10"),
-)
 
 # (category or None for overall, amount or None to stop, months before now)
 BUDGETS = (
@@ -91,26 +43,6 @@ BUDGETS = (
     ("Shopping", None, 1),
     ("Pets", "80.00", 0),
 )
-
-
-def demo_expenses(today: datetime.date) -> Iterator[NewExpense]:
-    """Yield the synthetic expenses, oldest month first, none after today."""
-    current = Month.of(today)
-    for months_ago in range(MONTHS - 1, -1, -1):
-        month = current.plus(-months_ago)
-        rows = REGULAR + (THIS_MONTH if months_ago == 0 else ())
-        for day, amount, category, description in sorted(rows):
-            value = Decimal(amount)
-            if not category == "Housing":
-                value = (value * SCALE[months_ago]).quantize(Decimal("0.01"))
-            if months_ago == 0:
-                day = min(day, today.day)
-            yield NewExpense(
-                date=datetime.date(month.year, month.month, day),
-                amount=value,
-                category=category,
-                description=description,
-            )
 
 
 def refusal(path: Path) -> str | None:
@@ -137,7 +69,7 @@ def build(path: Path, today: datetime.date) -> SqliteExpenseRepository:
     categories = CategoryService(store, store)
     for name in CUSTOM_CATEGORIES:
         categories.add_category(name)
-    store.add_many(demo_expenses(today))
+    store.add_many(made_up_expenses(today))
     budgets = BudgetService(store, store)
     current = Month.of(today)
     for category, amount, months_ago in BUDGETS:

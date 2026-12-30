@@ -106,8 +106,8 @@ class Edition(Protocol):
     def start_page(self) -> str | None:
         """Return the address to open before the dashboard, or None."""
 
-    def dashboard_warning(self) -> PageWarning | None:
-        """Return a warning for the top of the dashboard, or None."""
+    def dashboard_warnings(self) -> tuple[PageWarning, ...]:
+        """Return the warnings for the top of the dashboard."""
 
     def page_parts(self) -> PageParts | None:
         """Return what this edition adds to every page's frame, or None."""

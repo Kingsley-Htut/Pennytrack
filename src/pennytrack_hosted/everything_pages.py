@@ -174,7 +174,11 @@ def refuse(message: str, status: int, *problems: str) -> ResponseReturnValue:
 def not_empty() -> str | None:
     """Return why this account cannot import everything, or None."""
     count = storage().count()
-    return NOT_EMPTY.format(counted(count, "expense")) if count else None
+    if not count:
+        return None
+    made_up = storage().made_up().expenses
+    hint = f" Of these, {made_up:,} {_is(made_up)} made up: remove them in Settings."
+    return NOT_EMPTY.format(counted(count, "expense")) + (hint if made_up else "")
 
 
 def success(count: int, total: Decimal, symbol: str) -> str:

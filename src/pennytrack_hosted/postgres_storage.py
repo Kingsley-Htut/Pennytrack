@@ -10,10 +10,11 @@ kept: these are single values that a member sees and can set again.
 """
 
 import datetime
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pennytrack.budgets import BudgetChange, Month
-from pennytrack.models import parse_expense_id
+from pennytrack.models import NewExpense, parse_expense_id
 from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import StorageError
 from pennytrack.settings_service import CURRENCY_SYMBOL
@@ -34,7 +35,8 @@ _SAVE_BUDGET = """
         (account_id, category, effective_from, amount_cents)
     VALUES (%s, %s, %s, %s)
     ON CONFLICT (account_id, category_key, effective_from) DO UPDATE
-        SET category = excluded.category, amount_cents = excluded.amount_cents
+        SET category = excluded.category, amount_cents = excluded.amount_cents,
+            made_up = false
     RETURNING id
 """
 _SAVE_BUDGETS = """
@@ -45,8 +47,33 @@ _SAVE_BUDGETS = """
         AS new (category, month, cents, place)
     ORDER BY new.place
     ON CONFLICT (account_id, category_key, effective_from) DO UPDATE
-        SET category = excluded.category, amount_cents = excluded.amount_cents
+        SET category = excluded.category, amount_cents = excluded.amount_cents,
+            made_up = false
     RETURNING id
+"""
+_ADD_MADE_UP_BUDGETS = """
+    INSERT INTO pennytrack.budget_changes
+        (account_id, category, effective_from, amount_cents, made_up)
+    SELECT %s, new.category, new.month, new.cents, true
+    FROM unnest(%s::text[], %s::date[], %s::bigint[]) WITH ORDINALITY
+        AS new (category, month, cents, place)
+    ORDER BY new.place
+    RETURNING id
+"""
+_COUNT_MADE_UP = """
+    SELECT
+        (SELECT count(*) FROM pennytrack.expenses e
+         WHERE e.account_id = a.id AND e.made_up),
+        (SELECT count(*) FROM pennytrack.budget_changes b
+         WHERE b.account_id = a.id AND b.made_up)
+    FROM pennytrack.accounts a WHERE a.id = %s
+"""
+_REMOVE_MADE_UP_EXPENSES = """
+    DELETE FROM pennytrack.expenses WHERE account_id = %s AND made_up RETURNING 1
+"""
+_REMOVE_MADE_UP_BUDGETS = """
+    DELETE FROM pennytrack.budget_changes WHERE account_id = %s AND made_up
+    RETURNING 1
 """
 _ADD_CATEGORIES = """
     INSERT INTO pennytrack.categories (account_id, name)
@@ -83,6 +110,17 @@ _SELECT_ACCOUNT = """
 _OWN_SESSIONS = """
     SELECT signed_in_at, last_used_at, ends_at FROM pennytrack.own_sessions()
 """
+
+
+@dataclass(frozen=True)
+class MadeUp:
+    """How much made-up data there is."""
+
+    expenses: int = 0
+    budget_changes: int = 0
+
+    def __bool__(self) -> bool:
+        return bool(self.expenses or self.budget_changes)
 
 
 @dataclass(frozen=True)
@@ -176,19 +214,40 @@ class PostgresStorage(PostgresQueries):
         if data.expenses:
             numbers = [parse_expense_id(expense.id) for expense in data.expenses]
             self._insert_as(numbers, data.expenses)
-        changes = data.budget_changes
-        if changes:
-            self._rows(
-                _SAVE_BUDGETS,
-                [change.category for change in changes],
-                [change.effective_from.first_day for change in changes],
-                [None if c.amount is None else to_cents(c.amount) for c in changes],
-            )
+        if data.budget_changes:
+            self._rows(_SAVE_BUDGETS, *_columns(data.budget_changes))
         if data.custom_categories:
             self._rows(_ADD_CATEGORIES, list(data.custom_categories))
         self.save_setting(CURRENCY_SYMBOL, data.currency_symbol)
         if not self._has(data):
             raise StorageError(NOT_SAVED)
+
+    def made_up(self) -> MadeUp:
+        """Count what is made up and was not changed since."""
+        rows = self._rows(_COUNT_MADE_UP)
+        return MadeUp(*rows[0]) if rows else MadeUp()
+
+    def add_made_up(
+        self, expenses: Sequence[NewExpense], budgets: Sequence[BudgetChange]
+    ) -> bool:
+        """Add made-up data, and mark it. False if the account has expenses.
+
+        Budgets are added only if there are none, so nobody's own is mixed up.
+        """
+        self._lock_account()
+        if self.count():
+            return False
+        self._insert_as(range(1, len(expenses) + 1), expenses, made_up=True)
+        if not self.list_budget_changes():
+            self._rows(_ADD_MADE_UP_BUDGETS, *_columns(budgets))
+        return True
+
+    def remove_made_up(self) -> MadeUp:
+        """Delete what is still marked as made up, and nothing else."""
+        return MadeUp(
+            len(self._rows(_REMOVE_MADE_UP_EXPENSES)),
+            len(self._rows(_REMOVE_MADE_UP_BUDGETS)),
+        )
 
     def _has(self, data: Everything) -> bool:
         """Say whether everything arrived, to the cent."""
@@ -210,3 +269,12 @@ class PostgresStorage(PostgresQueries):
             return BudgetChange(category, Month.of(day), amount)
         except ValidationError:
             raise StorageError(NOT_SAVED) from None
+
+
+def _columns(changes: Sequence[BudgetChange]) -> tuple[list, list, list]:
+    """Return budget changes as one list for each column."""
+    return (
+        [change.category for change in changes],
+        [change.effective_from.first_day for change in changes],
+        [None if c.amount is None else to_cents(c.amount) for c in changes],
+    )

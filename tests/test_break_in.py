@@ -103,6 +103,11 @@ class Visitor:
         found = re.search(r'name="draft" value="([^"]+)"', page)
         return self.form("/import-export/import", draft=found[1] if found else "none")
 
+    def fill_empty(self) -> TestResponse:
+        """Fill his own account, which has to be empty for that."""
+        self.api("DELETE", f"/api/expenses/{BOTHS}")
+        return self.form("/made-up-data/add")
+
     def send_everything(self) -> TestResponse:
         file = (io.BytesIO(everything("Made-up snack")), "made-up.json")
         return self.browser.post(
@@ -241,6 +246,14 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
             kims_file="everything",
         ),
     ),
+    # Only an account without expenses can be filled.
+    ("POST", "/made-up-data/add"): attack(
+        lambda sam: sam.form("/made-up-data/add"), lambda sam: sam.fill_empty()
+    ),
+    ("GET", "/made-up-data/remove"): look("/made-up-data/remove"),
+    ("POST", "/made-up-data/remove"): attack(
+        lambda sam: sam.form("/made-up-data/remove")
+    ),
     ("GET", "/settings"): look("/settings"),
     ("POST", "/settings"): attack(
         lambda sam: sam.form("/settings", currency_symbol="x", time_zone="Asia/Tokyo")
@@ -374,6 +387,12 @@ class World:
                 (7, 100, "Hidden surprise", None),
             )
             self.store(KIM, expenses, "Hidden hobby", 888_888, "KIM$")
+            # Some of hers is made up. Nobody else may see or remove that.
+            self.operator.execute(
+                "UPDATE pennytrack.expenses SET made_up = true "
+                "WHERE account_id = %s AND number = 7",
+                [self.accounts[KIM]],
+            )
             self.operator.execute(
                 "INSERT INTO pennytrack.import_previews VALUES (%s, %s, "
                 "'Hidden surprise', %s, 1, '{}', now() + interval '1 hour', %s)",
