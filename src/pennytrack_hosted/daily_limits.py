@@ -53,7 +53,11 @@ class DailyUses:
         with self._database.for_account(self._current_account()) as storage:
             if not isinstance(storage, PostgresStorage):
                 raise TypeError("This storage cannot note a use.")
-            return storage.note_use(kind, MOST_USES[kind])
+            again = storage.note_use(kind, MOST_USES[kind])
+            if again is None and kind == EXPORT:
+                # Before the file is sent, so a copy can never leave unnoticed.
+                storage.note_event("exported")
+            return again
 
 
 def check_use(note: NoteUse, kind: str) -> None:

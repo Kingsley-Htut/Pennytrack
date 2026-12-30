@@ -6,6 +6,7 @@
 #   zsh scripts/hosted_invite.zsh remove    asks for the address
 #   zsh scripts/hosted_invite.zsh block     asks, signs out at once and keeps out
 #   zsh scripts/hosted_invite.zsh unblock   asks for the address
+#   zsh scripts/hosted_invite.zsh events    shows the newest security events
 
 emulate -L zsh
 setopt no_unset pipe_fail
@@ -13,7 +14,7 @@ export PATH="$HOME/.docker/bin:/usr/local/bin:/Applications/Docker.app/Contents/
 
 stop() { print -r -- ""; print -r -- "STOP: $1"; exit 1 }
 
-(( $# == 1 )) && [[ "$1" == (add|list|remove|block|unblock) ]] || stop "Say what to do: add, list, remove, block or unblock."
+(( $# == 1 )) && [[ "$1" == (add|list|remove|block|unblock|events) ]] || stop "Say what to do: add, list, remove, block, unblock or events."
 cd "${0:A:h}/.." || stop "The project folder was not found."
 command -v docker >/dev/null 2>&1 || stop "The docker command was not found. Install Docker Desktop first."
 docker info >/dev/null 2>&1 || stop "Docker is not running. Open Docker Desktop, wait until it is ready and try again."
@@ -24,7 +25,7 @@ PENNYTRACK_LOCAL_PASSWORD="$(docker compose exec -T db printenv POSTGRES_PASSWOR
 [[ -n "$PENNYTRACK_LOCAL_PASSWORD" ]] || stop "The website is not running. Start it with: zsh scripts/hosted_start.zsh"
 export PENNYTRACK_LOCAL_PASSWORD
 export PENNYTRACK_INVITE_EMAIL="${PENNYTRACK_INVITE_EMAIL:-}"
-if [[ "$1" != list && -z "$PENNYTRACK_INVITE_EMAIL" ]]; then
+if [[ "$1" != (list|events) && -z "$PENNYTRACK_INVITE_EMAIL" ]]; then
   read -r "PENNYTRACK_INVITE_EMAIL?Their Google address: "
   [[ -n "$PENNYTRACK_INVITE_EMAIL" ]] || stop "No address was given. Nothing was changed."
 fi

@@ -63,7 +63,10 @@ class SessionStore(Protocol):
         """Return whose session it is, or None. It may store the new code."""
 
     def end(self, code_hash: bytes) -> None:
-        """End a session at once. One that has ended already is no problem."""
+        """Sign out at once. A session that has ended already is no problem."""
+
+    def replace(self, code_hash: bytes) -> None:
+        """End a session because the browser gets a new one. Nobody signed out."""
 
 
 class NoSessions:
@@ -78,6 +81,9 @@ class NoSessions:
         return None
 
     def end(self, code_hash: bytes) -> None:
+        """There is nothing to end."""
+
+    def replace(self, code_hash: bytes) -> None:
         """There is nothing to end."""
 
 
@@ -114,6 +120,11 @@ class PostgresSessions:
         """End a session at once."""
         with self._database.without_account() as connection:
             connection.execute("SELECT pennytrack.end_session(%s)", [code_hash])
+
+    def replace(self, code_hash: bytes) -> None:
+        """End a session that a new one takes the place of."""
+        with self._database.without_account() as connection:
+            connection.execute("SELECT pennytrack.replace_session(%s)", [code_hash])
 
 
 def fingerprint(code: str) -> bytes:
@@ -152,7 +163,7 @@ class Sessions:
         if not self._store.start(account_id, fingerprint(code)):
             return False
         if before is not None:
-            self._store.end(fingerprint(before))
+            self._store.replace(fingerprint(before))
         self._keep(code)
         return True
 

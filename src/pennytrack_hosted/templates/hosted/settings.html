@@ -39,6 +39,25 @@
   </div>
 </section>
 
+{% if activity %}
+<section class="setting-group" aria-labelledby="activity-heading">
+  <div class="setting-words">
+    <h2 id="activity-heading">Recent activity</h2>
+    <p class="muted">If one of these was not you, sign out here and secure your Google account.</p>
+    <p class="muted">Kept for 90 days, without your expenses.</p>
+  </div>
+  <div class="setting-card">
+    <div class="activity" role="region" aria-labelledby="activity-heading" tabindex="0">
+    <ul>
+      {% for item in activity %}
+      <li>{{ item.words }} <time class="muted" datetime="{{ item.moment }}">{{ item.time }}</time></li>
+      {% endfor %}
+    </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section class="setting-group" aria-labelledby="data-heading">
   <div class="setting-words">
     <h2 id="data-heading">Your data</h2>

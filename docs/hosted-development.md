@@ -143,6 +143,7 @@ in `pennytrack_hosted/security.py`. It also needs an attack in
 .venv/bin/python scripts/invitations.py remove
 .venv/bin/python scripts/invitations.py block
 .venv/bin/python scripts/invitations.py unblock
+.venv/bin/python scripts/invitations.py events
 ```
 
 - This is for a database elsewhere. For the website on your computer, use

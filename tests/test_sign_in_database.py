@@ -238,9 +238,11 @@ def test_the_functions_are_locked_down(operator: psycopg.Connection) -> None:
     ).fetchall()
     signing_in = {"sign_in", "is_invited", "create_account"}
     signing_in |= {"start_session", "use_session", "end_session", "own_sessions"}
+    signing_in |= {"replace_session"}
     owners = dict.fromkeys(signing_in, "pennytrack_signin")
     owners["forget_old_previews"] = "pennytrack_cleaner"
     owners["forget_old_uses"] = "pennytrack_cleaner"
+    owners["forget_old_events"] = "pennytrack_cleaner"
     assert {row[0]: row[1] for row in rows} == owners
     for name, _, *rest in rows:
         fixed = ["search_path=pg_catalog, pg_temp"]
