@@ -25,6 +25,11 @@ def database_path() -> Path:
     return current_app.config["DATABASE_PATH"]
 
 
+def utc_now() -> datetime.datetime:
+    """Return this moment from the app's clock, which tests can fix."""
+    return current_app.config["NOW"]()
+
+
 def today() -> datetime.date:
     """Return today's date from the app's clock, which tests can fix (NFR-10)."""
     return current_app.config["TODAY"]()

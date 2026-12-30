@@ -85,7 +85,8 @@ The rules that keep the layers apart:
 | `budget_service.py` | `BudgetService`: set and stop budgets from a month onward, list the changes and report each budget's status (ADR 0011). |
 | `settings_service.py` | `SettingsService`: the currency symbol, which is for display only (ADR 0018), and whether the Mac app's welcome page has been finished (FR-31). |
 | `import_service.py` | `run_import()`: the one place an import is saved. It backs up the database first. The `import-csv` command, the Import / Export page and the API all call it. |
-| `export.py` | Writes the CSV export once (`write_csv()`), as a file for the menu (`export_expenses()`) or as bytes for a download (`csv_bytes()`) (ADR 0004). |
+| `export.py` | Writes the CSV export once (`write_csv()`), as a file for the menu (`export_expenses()`) or as bytes for a download (`csv_bytes()`) (ADR 0004). `write_export_file()` writes a whole file or nothing, for both exports. |
+| `complete_export.py` | Turns everything about a person into one JSON file with a version (ADR 0043). The editions say what they add. |
 
 ### Storage
 
@@ -151,7 +152,7 @@ imports this package.
 | `web/formatting.py` | How amounts, months and dates are written on the pages. |
 | `web/paging.py` | Pages of 25: `find_page()` asks for one page of the expenses that match, and `paginate()` splits a list. |
 | `web/import_drafts.py`, `web/import_view.py` | Previewed imports kept in memory for an hour in the Mac app, and what the Import / Export page says about them (ADR 0017). |
-| `web/downloads.py` | The CSV download, shared by the page and the API. |
+| `web/downloads.py` | The CSV download, shared by the page and the API, and the download of the complete export. |
 | `web/desktop.py` | `DesktopActions`: the few Mac things a page can ask of the Mac app (the save dialog and "Show in Finder"), given to `create_app()` as `DESKTOP_ACTIONS` by the app's shell, with the app's `LOG_FILE` and `BACKUPS_FOLDER`. `data_files()` lists the data folder, the database and the log file, each with a key that a "Show in Finder" button sends instead of a path. The web layer never imports the desktop package; in browser mode all three are None and the pages work as in 2.0. |
 | `web/backups_pages.py` | The Backups page (Step 17, FR-34, FR-35), app only: "Back up now" (a manual backup), every backup newest first with its kind, time and size, and restore with a confirmation page that shows the backup next to the current data. A listed backup is named by its file name, which must be in the list; a file chosen with the open dialog is kept by the app; the confirmation sends the SHA-256 it showed, so a backup that changed is checked again. `BackupService.restore()` does the work, with its safety backup first. "Back up now" also clears the dashboard's warning about a failed automatic backup. |
 | `web/import_1_0.py` | The Mac app's 1.0 import (Step 16, FR-32): choose an `expenses.json` with the open dialog (or the one found in the data folder), preview it (`preview_json()`), then back up the database as a CSV import does and run the same migration as `pennytrack migrate-json`, and show a check of the file against the database. The app keeps the chosen file; the page sends only the SHA-256 the preview showed, so a file that changed is previewed again. App only. |

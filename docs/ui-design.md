@@ -712,8 +712,9 @@ says "No budgets apply in November 2026."
 
 As built in Step 25 (ADR 0017):
 
-- The page has two sections, Export and Import. The Export form's dates are
-  optional; empty dates download every expense.
+- The page has two sections, Export and Import. Step 24 of 4.0 adds a third above
+  them, Everything, with one button for the complete export (ADR 0043). The Export
+  form's dates are optional; empty dates download every expense.
 - A preview appears under the Import form. It gives the counts (rows read,
   new, duplicates, errors), then every row with an error, every duplicate with
   the reason ("already stored as EXP-0003" or "same as row 4"), and the first
@@ -1131,7 +1132,7 @@ updates this section if it differs. Existing pages and the Mac app keep their lo
 | Session ended | Why, that saved data is still there, and that an unsent form was not saved. The same page has its own words for signing out, for cancelling at Google and for a problem at Google. |
 | New account | Three ways to start: add an expense, import a file, or add made-up expenses. Shown instead of the dashboard until there is an expense or a budget. Made-up expenses come with Step 26. |
 | Account menu | A button at the top right of every page, with the address, Settings and "Sign out". On a phone the coin and the arrow make room for it. |
-| Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" leads to Import / Export until the complete export comes (Step 24). Deleting comes with Step 29. |
+| Settings | Groups on cards: display (the currency symbol and the time zone, saved together), account, your data, and deleting the account in a red frame at the bottom. "Your data" has the complete export, and leads to Import / Export. Deleting comes with Step 29. |
 | Delete the account | What is removed, in numbers, and what happens to backups. The person types their email address. The button says "Delete this account". |
 | Limit reached | Which limit, that nothing was saved, and what to do |
 | Not ready | The database does not answer: wait a minute. A form that was sent was not saved, because PennyTrack asks who is signed in before it does anything. |

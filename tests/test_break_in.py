@@ -180,6 +180,7 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
     ("GET", "/reports"): look("/reports"),
     ("GET", "/import-export"): look("/import-export"),
     ("GET", "/import-export/export"): look("/import-export/export"),
+    ("GET", "/import-export/everything"): look("/import-export/everything"),
     # "Already there" would tell Sam that he guessed right.
     ("POST", "/import-export/preview"): attack(
         lambda sam: sam.upload("/import-export/preview", "Guess")
@@ -314,6 +315,8 @@ class World:
         for table in RECORDED:
             name = sql.Identifier("pennytrack", table)
             self.operator.execute(sql.SQL("DELETE FROM {}").format(name))
+        # The complete export lists them, so an old one must not look like a leak.
+        self.operator.execute("DELETE FROM pennytrack.sessions")
         self.store(SAM, ((1, 100, SAMS_OWN, None),), "Sam's hobby", 200, "$")
         if not without_kim:
             expenses = (
@@ -422,6 +425,8 @@ def answer(visitor: Visitor, attack: Attack) -> str:
     )
     for name in ("csrf_token", "form_code", "draft"):
         text = re.sub(rf'("?{name}"?(?: value=|:))"[^"]*"', r"\1", text)
+    # When he signed in.
+    text = re.sub(r'(_at": )"[-0-9T:]+Z"', r"\1", text)
     return re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.\d+", "stamp", text)
 
 

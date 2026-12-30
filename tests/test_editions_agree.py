@@ -19,6 +19,7 @@ from made_up_google import CLIENT_ID, CLIENT_SECRET
 
 from pennytrack.web import create_app
 from pennytrack_hosted.app import create_hosted_app
+from pennytrack_hosted.edition import HostedEdition
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase
 from pennytrack_hosted.sessions import Member
@@ -234,4 +235,9 @@ def test_every_shared_page_says_the_same(
             frame = frame[: frame.index("Settings", frame.index("Export")) + 1]
             assert words(theirs.text)[: len(frame)] == frame
         else:
-            assert words(theirs.text) == words(mine.text), path
+            told = theirs.text
+            if path == "/import-export":
+                # Only an account has an address and sign-in times.
+                assert told.count(HostedEdition.everything_adds) == 1
+                told = told.replace(HostedEdition.everything_adds, "")
+            assert words(told) == words(mine.text), path

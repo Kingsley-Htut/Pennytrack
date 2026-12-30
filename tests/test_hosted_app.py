@@ -4,6 +4,7 @@ These tests give it a temporary SQLite database, and say who is signed in throug
 ``create_hosted_app()``. ``test_member_pages_database.py`` uses the real ones.
 """
 
+import datetime
 import io
 import logging
 import re
@@ -20,6 +21,7 @@ from made_up_google import CLIENT_ID, CLIENT_SECRET
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
 from pennytrack_hosted.app import LIVE_PATH, create_hosted_app
+from pennytrack_hosted.postgres_storage import AccountDetails
 from pennytrack_hosted.security import (
     LIVE_ENDPOINT,
     PUBLIC_ENDPOINTS,
@@ -59,11 +61,19 @@ EXPENSE = {
 CSV = b"date,amount,category,description\n2026-12-02,3.50,Food,Made-up snack\n"
 
 
+class StandIn(SqliteExpenseRepository):
+    """SQLite instead of Postgres, for pages that do not depend on which it is."""
+
+    def account_details(self) -> AccountDetails:
+        created = datetime.datetime(2026, 12, 1, tzinfo=datetime.UTC)
+        return AccountDetails("sam@example.com", "10", created, ())
+
+
 def build(tmp_path: Path, *, signed_in: bool = True, **config: object) -> Flask:
     return create_hosted_app(
         SETTINGS,
         {"TESTING": True, **config},
-        open_storage=lambda: SqliteExpenseRepository(tmp_path / "test.db"),
+        open_storage=lambda: StandIn(tmp_path / "test.db"),
         current_member=lambda: SAM if signed_in else None,
     )
 

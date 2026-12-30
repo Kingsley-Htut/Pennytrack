@@ -11,8 +11,9 @@ from typing import Any
 from flask import current_app, flash, redirect, url_for
 from flask.typing import ResponseReturnValue
 
+from pennytrack.complete_export import EditionPart
 from pennytrack.csv_import import ImportPlan
-from pennytrack.export import DEFAULT_EXPORT_NAME
+from pennytrack.export import DEFAULT_EXPORT_NAME, write_export_file
 from pennytrack.export import export_expenses as write_export
 from pennytrack.import_service import ImportResult, run_import
 from pennytrack.models import Expense
@@ -25,7 +26,7 @@ from pennytrack.web.desktop import (
     in_app,
 )
 from pennytrack.web.desktop_pages import app_settings, welcome_due
-from pennytrack.web.downloads import csv_download
+from pennytrack.web.downloads import csv_download, json_download
 from pennytrack.web.edition import PageWarning, Storage
 from pennytrack.web.errors import (
     APP_SERVER_ERROR_MESSAGE,
@@ -42,6 +43,7 @@ class LocalEdition:
         "PennyTrack runs on this computer. Your data stays in a local database file."
     )
     plain_number_places = "CSV files, the JSON API and the terminal menu"
+    everything_adds = None
     expired_form_message = EXPIRED_FORM_MESSAGE
     preview_gone_message = (
         "This preview is no longer available, so nothing was imported. A preview "
@@ -133,6 +135,21 @@ class LocalEdition:
             count = write_export(path, expenses, overwrite=True)
             noun = "expense" if count == 1 else "expenses"
             flash(f"Exported {count} {noun} to {path}.", "success")
+        return redirect(url_for("pages.import_export"), code=303)
+
+    def complete_export_part(self) -> EditionPart:
+        """There is no account and no time zone here."""
+        return EditionPart("Mac")
+
+    def send_everything(self, content: bytes, name: str) -> ResponseReturnValue:
+        """Download the file, or save it with the Mac's dialog in the app."""
+        actions = desktop_actions()
+        if actions is None:
+            return json_download(content, name)
+        path = actions.choose_save_path(name)
+        if path is not None:
+            write_export_file(path, content, overwrite=True)
+            flash(f"Everything was saved to {path}.", "success")
         return redirect(url_for("pages.import_export"), code=303)
 
     def begin_import(self, storage: Storage) -> None:

@@ -23,6 +23,15 @@
 {% if notice %}{{ banner("error", notice) }}{% endif %}
 {{ error_summary([("file", file_error)] if file_error else []) }}
 
+<section class="page-section" aria-labelledby="everything-heading">
+  <h2 id="everything-heading">Everything</h2>
+  <p>One file with all your expenses, budgets, categories and settings. Anyone who has the file can read it, so keep it somewhere safe.{% if everything_adds %} {{ everything_adds }}{% endif %}</p>
+  {% if everything_error %}{{ banner("error", everything_error) }}{% endif %}
+  <div class="form-actions">
+    <a class="button button-primary" href="{{ url_for('pages.export_everything') }}">Download everything</a>
+  </div>
+</section>
+
 <section class="page-section" aria-labelledby="export-heading">
   <h2 id="export-heading">Export</h2>
   <p>Download your expenses as a CSV file for a spreadsheet or a backup. Leave both dates empty to download every expense.</p>

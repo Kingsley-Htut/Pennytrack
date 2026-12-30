@@ -60,6 +60,8 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M40 | 21 | Five previews of 5 MiB for each of 50 members could reach 1.25 GiB. The planned free database holds 1 GB. | No, a Mac has room | Working out the largest case | Each account keeps only its newest preview, for an hour. Limits follow in step 27. |
 | M41 | 21 | Memory is emptied by a restart, but a database keeps a file until something deletes it. The website sees only one account at a time, so it could not clear away the files of people who never come back. | No | Asking who deletes it | A function with a role of its own deletes everybody's expired previews, and can do nothing else. |
 | M42 | 22 | The same file sent to `POST /api/import` several times at once was imported more than once, in 19 of 20 tries. Each request looked for duplicates before the others had saved. On the Import page, an expense added in another tab at that moment became a duplicate without a warning. The Mac app's JSON API has the same mistake, in 10 of 10 tries. | No, no test sent two imports at once | Reading which steps are locked, then sending requests together | An import locks the account before it looks for duplicates. For the Mac app it is a [known limitation](known_limitations.md). |
+| M43 | 24 | No text has a limit. The storage took a description of 1,000,000 characters, so counting expenses would not have protected a free database. A category of 5,000 characters is refused with "try again in a minute", which never helps. | No, a Mac has room | Measuring how much space an account needs | Limits agreed in ADR 0043. Step 27 builds them. |
+| M44 | 24 | An older test compared two pages that hold a form's token, which has the time in it. It failed whenever a new second began between them. | It was the test itself | It failed once in step 22 | The test leaves the token out and still compares everything else. |
 
 ## What the existing tests protected
 
@@ -121,6 +123,13 @@ says honestly whether an existing test caught it. The write-up at the end of
   as a missing lock or an amount that is a few cents off. The first version of the new
   tests missed two. An older test noticed one of those, and a new test now notices the
   other.
+- **Step 24:** both editions got a new button and a new address, and nothing else on
+  the Mac pages changed. Four kinds of tests were updated on purpose: those that list
+  every address, database function and version, the one that compares the shared pages
+  (the hosted page has one more sentence), the stand-in for the hosted storage, and
+  the test of M44. Writing a CSV file now shares its code with the new export, and its
+  tests passed without a change. The new code was broken on purpose in 14 ways, one at
+  a time, and the tests noticed every one.
 
 ## To check on the real host
 

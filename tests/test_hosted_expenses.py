@@ -154,6 +154,11 @@ def test_a_form_with_a_mistake_keeps_its_code_and_stamp(member: Member) -> None:
 # Another member's expenses
 
 
+def without_codes(page: str) -> str:
+    """Leave out a form's one-time code, and its token, which has the time in it."""
+    return re.sub(r'((?:form_code|csrf_token)" value=")[^"]*', r"\1", page)
+
+
 def test_another_member_s_expense_looks_like_one_that_does_not_exist(
     member: Member, stranger: Member
 ) -> None:
@@ -174,8 +179,7 @@ def test_another_member_s_expense_looks_like_one_that_does_not_exist(
         real = stranger.api(method, path.format("EXP-0002"), **options)
         none = stranger.api(method, path.format("EXP-0777"), **options)
         assert real.status_code == none.status_code == 404, (method, path)
-        same = re.sub(r'(form_code" value=")[^"]*', r"\1", real.text)
-        other = re.sub(r'(form_code" value=")[^"]*', r"\1", none.text)
+        same, other = without_codes(real.text), without_codes(none.text)
         assert same.replace("EXP-0002", "EXP-0777") == other, (method, path)
     assert member.descriptions() == ["Second", "Weekly groceries"]
     assert stranger.descriptions() == ["Theirs"]

@@ -100,6 +100,8 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_member_pages_database.py` | Two members on the whole website with real sessions and Postgres: only their own data, 80 requests on four connections, a block that works at the next request, and previews that belong to one member |
 | | `tests/test_postgres_drafts.py` | Previewed imports in Postgres: one for each account, once, for an hour, also after a restart, a double click and a failed import. Clearing away reaches only expired ones |
 | | `tests/test_break_in.py` | One member attacks another through every page and API address: see [Break-in tests](#break-in-tests). A new address fails until it has an attack |
+| | `tests/test_complete_export.py` | The complete export: the whole file, exact totals, odd characters, and how the Mac edition saves or downloads it |
+| | `tests/test_complete_export_database.py` | A member's complete export with real sessions: everything of their own, nothing of anybody else's, and no code or fingerprint |
 | | `tests/test_many_at_once.py` | Many requests at the same moment in one account: imports, numbers, whole changes, every cent and the order of lists. See [Many requests at once](#many-requests-at-once) |
 | | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |
 | | `tests/test_no_personal_paths.py` | No project file names a real home folder: examples, tests and docs use `/Users/someone` or `/Users/you` (requirements-v3.1 NFR-23) |
