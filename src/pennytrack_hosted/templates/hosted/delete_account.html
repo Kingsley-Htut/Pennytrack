@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components.html" import error_summary, field %}
+{% block title %}{% if error %}Error: {% endif %}Delete your account?{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Delete your account?</h1>
+</div>
+{{ error_summary(error_list) }}
+<p class="lead">{% if what %}This deletes {{ what }}, with your settings and your sign-in.{% else %}This deletes your settings and your sign-in. Nothing else is recorded.{% endif %}</p>
+<p>It happens at once, in every browser, and cannot be undone. To come back later, you need a new invitation.</p>
+<h2>Keep a copy first</h2>
+<p><a href="{{ url_for('pages.export_everything') }}">Download everything</a> if you may want it again.</p>
+<h2>What is left afterwards</h2>
+<ul>
+  <li>Backups hold a copy for up to 30 days. If one is ever restored, your account is deleted again before PennyTrack reopens.</li>
+  <li>For that, a random number that stood for your account is kept for about 90 days. So are your security events, such as the times you signed in. Neither has your name, address or expenses.</li>
+</ul>
+<form class="form" method="post" action="{{ url_for('leaving.delete') }}" data-busy-label="Deleting..." novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% call(described_by) field("email", "Type your email address to confirm", error, "This account is " ~ email ~ ".") %}
+  <input class="input" type="email" id="email" name="email" value="{{ typed }}" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="{{ described_by }}"{% if error %} aria-invalid="true"{% endif %}>
+  {% endcall %}
+  <div class="form-actions">
+    <button class="button button-danger" type="submit">Delete this account</button>
+    <a class="button button-secondary" href="{{ url_for('pages.settings') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

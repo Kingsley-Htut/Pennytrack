@@ -19,7 +19,7 @@ import pytest
 from conftest import add_account
 from flask import Flask, request
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET
+from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
 from werkzeug.test import TestResponse
 
 from pennytrack.web.context import expense_service, repository
@@ -41,6 +41,7 @@ SETTINGS = HostedSettings(
     "postgresql://db.example/pennytrack",
     CLIENT_ID,
     CLIENT_SECRET,
+    LIST_URL,
 )
 EXPENSE = {
     "date": "2026-12-10",

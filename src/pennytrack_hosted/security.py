@@ -29,6 +29,7 @@ PUBLIC_ENDPOINTS = SHARED_ENDPOINTS | {
     "sign_in.create_account",
     "sign_in.sign_out",
     "sign_in.signed_out",
+    "sign_in.account_deleted",
 }
 # A visitor sees the front page here, and a member the dashboard.
 HOME_ENDPOINT = "pages.dashboard"

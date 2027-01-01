@@ -106,6 +106,7 @@ tests are described in more detail under [Journey tests](#journey-tests).
 | | `tests/test_import_everything.py` | From a Mac database to a member's account on the whole website: every amount, what is kept or replaced, refusals that change nothing, a double click, and a failure in each part |
 | | `tests/test_limits.py` | Limits for each account: long texts everywhere, the last expense that fits, many requests for one last place, and files and exports in any 24 hours |
 | | `tests/test_security_events.py` | Security events: what is recorded and what is not, strangers without a name, who sees them, that the website cannot change them, and 90 days |
+| | `tests/test_account_deletion.py` | Deleting an account: everything of its own and nothing of anybody else's, each step that can fail, a double click, a list that the website can only add to, and deleting again after a restored copy |
 | | `tests/test_made_up_data.py` | Made-up data: any day of a year, only in an account without expenses, once, and removed without touching what somebody added or changed |
 | | `tests/test_many_at_once.py` | Many requests at the same moment in one account: imports, numbers, whole changes, every cent and the order of lists. See [Many requests at once](#many-requests-at-once) |
 | | `tests/test_hosted_screens.py` | The visitors' screens: contrast, no inline styles or scripts (only files of the website), described pictures, and Google's button as Google's own unchanged file |

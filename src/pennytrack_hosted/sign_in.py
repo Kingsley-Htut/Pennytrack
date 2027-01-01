@@ -47,6 +47,8 @@ READING_SECONDS = 15 * 60
 
 # A key in the cookie for forms and messages. It never says who is signed in.
 _NEWCOMER = "newcomer"
+# Another one, for the page after an account was deleted. It names nobody.
+FAREWELL = "farewell"
 
 # (status, title, what happened, what to do)
 Message = tuple[int, str, str, str]
@@ -85,7 +87,8 @@ ENDED: Message = (
     401,
     "Welcome back",
     "You were signed out. That usually happens after a day without PennyTrack, and "
-    "after a week in any case. Everything you saved is still there.",
+    "after a week in any case. Everything you saved is still there, unless you "
+    "deleted your account.",
     "A form you had not sent was not saved.",
 )
 SIGNED_OUT: Message = (
@@ -99,6 +102,13 @@ NOT_SIGNED_OUT: Message = (
     "You are still signed in",
     "PennyTrack could not reach its database, so it could not sign you out.",
     "Wait a minute, go back and choose Sign out again.",
+)
+DELETED: Message = (
+    200,
+    "Your account is deleted",
+    "Your expenses, budgets, categories and settings are gone, and you are signed out "
+    "in every browser. Backups are erased within 30 days.",
+    "PennyTrack no longer knows your Google account. Thank you for trying it.",
 )
 BLOCKED: Message = (
     403,
@@ -129,7 +139,7 @@ def show_message(message: Message) -> ResponseReturnValue:
     """Show one of the messages above on a card, with the button to try again."""
     status, title, what, advice = message
     # Signing in again helps with everything except these.
-    button = message not in (NOT_SIGNED_OUT, BLOCKED, WAKING)
+    button = message not in (NOT_SIGNED_OUT, BLOCKED, DELETED, WAKING)
     page = render_template(
         "hosted/message.html",
         title=title,
@@ -258,6 +268,13 @@ def register_sign_in(
         if member is not None:
             return redirect(url_for("pages.dashboard"), code=303)
         return show_message(SIGNED_OUT)
+
+    @pages.get("/account-deleted")
+    def account_deleted() -> ResponseReturnValue:
+        # Only right after it happened. Anybody else would read something untrue.
+        if session.pop(FAREWELL, None) is None:
+            return redirect(url_for("pages.dashboard"), code=303)
+        return show_message(DELETED)
 
     app.register_blueprint(pages)
 

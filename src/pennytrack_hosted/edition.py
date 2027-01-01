@@ -125,7 +125,7 @@ class HostedEdition:
         except StorageError:
             return None
 
-    def _known_member(self) -> Member:
+    def known_member(self) -> Member:
         """Return the member. Nobody else gets this far (security.py)."""
         member = self._current_member()
         if member is None:
@@ -169,7 +169,7 @@ class HostedEdition:
 
     def settings_page(self) -> ResponseReturnValue:
         """Answer with the page that also has the time zone and the account."""
-        return member_pages.settings_page(self._known_member())
+        return member_pages.settings_page(self.known_member())
 
     def import_drafts(self, kind: str = CSV) -> DraftStore:
         """Return this account's previewed import, in Postgres (ADR 0042)."""

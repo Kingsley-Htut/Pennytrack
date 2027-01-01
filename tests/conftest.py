@@ -6,6 +6,7 @@ import secrets
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from types import ModuleType
 from urllib.parse import urlsplit
 
 import psycopg
@@ -29,6 +30,7 @@ from pennytrack_hosted.request_database import use_account
 
 APP_PASSWORD = secrets.token_hex(24)
 BACKUP_PASSWORD = secrets.token_hex(24)
+LIST_PASSWORD = secrets.token_hex(24)
 
 
 @pytest.fixture(scope="session")
@@ -65,6 +67,26 @@ def migrated_template(postgres_server: str) -> Iterator[str]:
         }
         assert tool.main(["logins"], {tool.URL_SETTING: address, **given}) == 0
         yield urlsplit(address).path.removeprefix("/")
+
+
+def load_list_tool() -> ModuleType:
+    """Return scripts/deleted_accounts.py, which is not a package."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "deleted_accounts.py"
+    spec = importlib.util.spec_from_file_location("deleted_accounts", path)
+    assert spec is not None and spec.loader is not None
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
+@pytest.fixture
+def deleted_list(postgres_server: str) -> Iterator[str]:
+    """The address of an empty list of deleted accounts, for the website's login."""
+    tool = load_list_tool()
+    with temporary_database(postgres_server) as address:
+        given = {tool.LIST_SETTING: address, tool.PASSWORD_SETTING: LIST_PASSWORD}
+        assert tool.main(["set-up"], given) == 0
+        yield signed_in_as(address, tool.LOGIN, LIST_PASSWORD)
 
 
 @pytest.fixture

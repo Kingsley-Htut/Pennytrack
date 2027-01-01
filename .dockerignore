@@ -10,6 +10,7 @@
 !migrations
 !scripts/migrate_database.py
 !scripts/invitations.py
+!scripts/deleted_accounts.py
 # The Mac app's window is no use online.
 src/pennytrack/desktop
 **/__pycache__

@@ -142,6 +142,7 @@ the pages for Mac folders, backups, restoring a database and the 1.0 import.
   from the live service at once.
 - The page says that backups expire within 30 days, and that a deleted account
   is deleted again if a backup is ever restored.
+- If the deletion cannot be noted for that, nothing is deleted, and the page says so.
 
 #### FR-57 Demo data
 

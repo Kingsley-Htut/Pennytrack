@@ -14,7 +14,7 @@ from psycopg import conninfo
 from pennytrack.repository import StorageError
 
 # The newest migration this website needs. A test compares it with them.
-REQUIRED_VERSION = 10
+REQUIRED_VERSION = 11
 CONNECT_SECONDS = 10
 # Ways to connect that are always encrypted. Without one of them, Postgres may
 # quietly go on in plain text.
@@ -56,7 +56,7 @@ def encrypted(url: str) -> str:
 
 # Whether this login could go around the rules that keep accounts apart (ADR
 # 0035): by its own powers, as a member of another role, or as an owner.
-_TOO_POWERFUL = """
+TOO_POWERFUL = """
     SELECT rolsuper OR rolbypassrls OR rolcreaterole
         OR EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid)
         OR EXISTS (SELECT FROM pg_class c WHERE c.relowner = r.oid
@@ -75,7 +75,7 @@ def read_version(url: str) -> int:
             row = connection.execute(
                 "SELECT version_num FROM pennytrack.schema_version"
             ).fetchone()
-            power = connection.execute(_TOO_POWERFUL).fetchone()
+            power = connection.execute(TOO_POWERFUL).fetchone()
     except (psycopg.errors.UndefinedTable, psycopg.errors.InvalidSchemaName):
         return 0
     except psycopg.errors.InsufficientPrivilege:

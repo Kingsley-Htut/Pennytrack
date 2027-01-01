@@ -67,6 +67,7 @@ says honestly whether an existing test caught it. The write-up at the end of
 | M47 | 26 | Removing made-up budgets failed: the website's login had no right to delete a budget, because nothing had needed it. | The new tests, on the first run. The narrow rights of step 13 worked as intended | Running the tests on a real Postgres | It may delete marked budgets only. A rule in Postgres refuses the others. |
 | M48 | 27 | Two requests at once could both have taken the last place for a category or a budget. Only adding expenses locked the account. | No, there was no limit | Reading which steps are locked, as in M42 | Both lock the account and count after that. A test holds one request open while another one tries. |
 | M49 | 27 | A file that is refused made the website read every expense first, so broken files could use up the monthly traffic. | No, reading a file on a Mac costs nothing | Reading the order of the steps | A use is counted before anything is read, also for a file that is refused. |
+| M50 | 29 | Somebody who deleted the account in one browser would have read in another one that "everything you saved is still there". | No, an account could not be deleted | Asking what every other browser shows afterwards | The page now says "unless you deleted your account", and a test deletes from a second browser. |
 
 ## What the existing tests protected
 
@@ -153,6 +154,14 @@ says honestly whether an existing test caught it. The write-up at the end of
   days, with the random ID only. Tests that list tables, functions and versions got the
   new ones. The new code was broken on purpose in 27 ways, one at a time. The first
   version of the tests missed one, and now they notice all of them.
+- **Step 29:** the Mac pages did not change. Tests that list every address, setting,
+  function and file of the image got the new ones. Two checks were changed on purpose:
+  `compose.yaml` now starts two Postgres servers instead of one, and the page about a
+  session that ended no longer promises that everything is still there, because the
+  account may have been deleted in another browser (M50). The new code was broken on
+  purpose in 39 ways, one at a time. The first version of the tests missed nine. The
+  one that mattered most: with a login that the rules bind, deleting again after a
+  restore could have said that there was nothing to delete. New tests notice all nine.
 
 ## To check on the real host
 

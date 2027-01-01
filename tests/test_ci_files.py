@@ -72,6 +72,12 @@ def test_actions_are_named_by_their_exact_code_and_only_read() -> None:
 
 def test_github_and_compose_use_the_same_postgres() -> None:
     pattern = r"image: (postgres:\S+)"
-    assert re.findall(pattern, read(".github/workflows/ci.yml")) == re.findall(
-        pattern, read("compose.yaml")
-    )
+    # compose.yaml starts two of them: the main database, and the list of deleted
+    # accounts (ADR 0048).
+    found = [
+        set(re.findall(pattern, read(name)))
+        for name in (".github/workflows/ci.yml", "compose.yaml")
+    ]
+    assert found[0] == found[1] and len(found[0]) == 1
+    # The script for a developer's computer must not take the two for one long name.
+    assert "compose.yaml | sort -u)" in read("scripts/test_with_postgres.zsh")

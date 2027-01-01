@@ -17,8 +17,8 @@ cd "${0:A:h}/.." || stop "The project folder was not found."
 command -v docker >/dev/null 2>&1 || stop "The docker command was not found. Install Docker Desktop first."
 docker info >/dev/null 2>&1 || stop "Docker is not running. Open Docker Desktop, wait until it is ready and try again."
 
-image="$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' compose.yaml)"
-[[ -n "$image" ]] || stop "compose.yaml names no Postgres image."
+image="$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' compose.yaml | sort -u)"
+[[ -n "$image" && "$image" != *$'\n'* ]] || stop "compose.yaml must name one Postgres image."
 password="$(openssl rand -hex 32)" || stop "A random password could not be made."
 
 print -r -- "Starting a throwaway Postgres."

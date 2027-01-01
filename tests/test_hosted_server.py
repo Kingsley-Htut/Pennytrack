@@ -19,7 +19,7 @@ from contextlib import contextmanager
 
 import pytest
 from flask import Flask, request
-from made_up_google import CLIENT_ID, CLIENT_SECRET, GOOGLE_ENVIRONMENT
+from made_up_google import CLIENT_ID, CLIENT_SECRET, GOOGLE_ENVIRONMENT, LIST_URL
 
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.__main__ import main, open_hosted_server, stop_like_ctrl_c
@@ -28,6 +28,7 @@ from pennytrack_hosted.sessions import Member
 from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
+    DELETED_LIST_URL,
     PORT,
     SECRET_KEY,
     HostedSettings,
@@ -64,7 +65,9 @@ SAM = Member(uuid.uuid4(), "sam@example.com")
 
 def open_app() -> Flask:
     """The website for someone who is signed in, with two extra pages."""
-    settings = HostedSettings(HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET)
+    settings = HostedSettings(
+        HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET, LIST_URL
+    )
     app = create_hosted_app(settings, current_member=lambda: SAM)
     app.add_url_rule("/test/scheme", "scheme", lambda: request.scheme)
     return app
@@ -128,6 +131,7 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
         SECRET_KEY: SECRET,
         DATABASE_URL: DATABASE,
         PORT: str(port),
+        DELETED_LIST_URL: LIST_URL,
         **GOOGLE_ENVIRONMENT,
     }
     with subprocess.Popen(
@@ -175,6 +179,7 @@ def start_and_stop(database: str) -> tuple[int, str, list[int]]:
         SECRET_KEY: SECRET,
         DATABASE_URL: database,
         PORT: str(port),
+        DELETED_LIST_URL: LIST_URL,
         **GOOGLE_ENVIRONMENT,
     }
     answers: list[int] = []

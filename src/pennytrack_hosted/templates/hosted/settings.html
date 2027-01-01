@@ -89,5 +89,16 @@
     {% endif %}
   </div>
 </section>
+
+<section class="setting-group" aria-labelledby="delete-heading">
+  <div class="setting-words">
+    <h2 id="delete-heading">Delete your account</h2>
+    <p class="muted">With everything in it, at once and for good.</p>
+  </div>
+  <div class="setting-card setting-card-danger setting-row">
+    <p>You see what will be deleted first.</p>
+    <a class="button button-danger" href="{{ url_for('leaving.question') }}">Delete account</a>
+  </div>
+</section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('sign_in.static', filename='time-zone.js') }}" defer></script>{% endblock %}
