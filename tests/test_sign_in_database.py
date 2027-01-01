@@ -238,7 +238,7 @@ def test_the_functions_are_locked_down(operator: psycopg.Connection) -> None:
     ).fetchall()
     signing_in = {"sign_in", "is_invited", "create_account"}
     signing_in |= {"start_session", "use_session", "end_session", "own_sessions"}
-    signing_in |= {"replace_session"}
+    signing_in |= {"replace_session", "delete_own_account"}
     owners = dict.fromkeys(signing_in, "pennytrack_signin")
     owners["forget_old_previews"] = "pennytrack_cleaner"
     owners["forget_old_uses"] = "pennytrack_cleaner"

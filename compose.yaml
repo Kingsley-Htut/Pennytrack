@@ -18,6 +18,8 @@ services:
       PENNYTRACK_GOOGLE_CLIENT_SECRET: ${PENNYTRACK_GOOGLE_CLIENT_SECRET:-}
       # The restricted login, never the administrator's (ADR 0035).
       PENNYTRACK_DATABASE_URL: postgresql://pennytrack_app:${PENNYTRACK_LOCAL_APP_PASSWORD:-}@db/pennytrack
+      # The list of deleted accounts, on a server of its own (ADR 0048).
+      PENNYTRACK_DELETED_LIST_URL: postgresql://pennytrack_recorder:${PENNYTRACK_LOCAL_RECORDER_PASSWORD:-}@deleted-list/deleted
     # Only this computer can open it.
     ports: ["127.0.0.1:8000:8000"]
     networks: [front, back]
@@ -30,6 +32,8 @@ services:
       db:
         condition: service_healthy
       logins:
+        condition: service_completed_successfully
+      deleted-list-set-up:
         condition: service_completed_successfully
     healthcheck:
       test: [CMD, python, -m, pennytrack_hosted.healthcheck]
@@ -87,6 +91,55 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  # Makes the list of deleted accounts and its login, then ends.
+  deleted-list-set-up:
+    image: pennytrack-migrate:local
+    platform: linux/amd64
+    command: [python, scripts/deleted_accounts.py, set-up]
+    environment:
+      PENNYTRACK_LIST_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_LIST_PASSWORD:-}@deleted-list/deleted
+      PENNYTRACK_NEW_LIST_PASSWORD: ${PENNYTRACK_LOCAL_RECORDER_PASSWORD:-}
+    networks: [back]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      deleted-list:
+        condition: service_healthy
+      # It builds the image that this uses.
+      migrate:
+        condition: service_completed_successfully
+
+  # Shows that list. It runs only when scripts/hosted_invite.zsh asks for it.
+  deleted-accounts:
+    image: pennytrack-migrate:local
+    platform: linux/amd64
+    profiles: [operator]
+    entrypoint: [python, scripts/deleted_accounts.py]
+    command: [show]
+    environment:
+      PENNYTRACK_LIST_DATABASE_URL: postgresql://postgres:${PENNYTRACK_LOCAL_LIST_PASSWORD:-}@deleted-list/deleted
+    networks: [back]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # A second server, as online, where restoring one cannot change the other.
+  deleted-list:
+    image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_DB: deleted
+      POSTGRES_PASSWORD: ${PENNYTRACK_LOCAL_LIST_PASSWORD:-}
+    tmpfs: [/var/lib/postgresql]
+    networks: [back]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready --username postgres --dbname deleted"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
 
   db:
     image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import add_account
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET
+from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
 
 from pennytrack.web import create_app
 from pennytrack_hosted.app import create_hosted_app
@@ -132,6 +132,7 @@ def editions(
             hosted_database,
             CLIENT_ID,
             CLIENT_SECRET,
+            LIST_URL,
         ),
         CONFIG,
         open_storage=database.open_storage,

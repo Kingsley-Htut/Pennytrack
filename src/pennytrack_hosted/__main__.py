@@ -14,6 +14,7 @@ from flask import Flask
 from waitress.server import BaseWSGIServer, create_server
 
 from pennytrack.web.server import LocalServer
+from pennytrack_hosted.account_deletion import AccountDeletion, DeletedAccounts
 from pennytrack_hosted.accounts import PostgresAccounts
 from pennytrack_hosted.app import create_hosted_app
 from pennytrack_hosted.daily_limits import DailyUses
@@ -67,6 +68,9 @@ def build_website(settings: HostedSettings) -> tuple[Flask, RequestDatabase]:
         accounts=PostgresAccounts(database),
         session_store=PostgresSessions(database),
         note_use=DailyUses(database, signed_in_account),
+        delete_account=AccountDeletion(
+            database, DeletedAccounts(settings.deleted_list_url), signed_in_account
+        ),
     )
     database.register(app)
     return app, database

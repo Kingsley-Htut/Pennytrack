@@ -40,7 +40,8 @@ zsh scripts/hosted_invite.zsh add
 ```
 
 `list` shows members and invitations, and `remove` takes an invitation back.
-`block` signs a member out at once and keeps them out until `unblock`. No email is
+`block` signs a member out at once and keeps them out until `unblock`. `deleted` shows
+the list of deleted accounts. No email is
 sent. After signing in, the pages work as in the Mac app, with your own data. Use
 made-up expenses only. The website's cookies need HTTPS. Chrome and Safari make an
 exception for `localhost`, but other browsers may not.
@@ -51,10 +52,10 @@ zsh scripts/hosted_stop.zsh
 
 - **Secrets** are random, made at each start, never shown and never saved. Only the
   two values from Google are read from the Keychain.
-- **The database** is kept in memory, so stopping erases it, with its accounts and
-  invitations. A separate container
-  creates its tables at each start. Nothing outside the containers can reach it,
-  and it cannot reach the internet.
+- **The databases** are kept in memory, so stopping erases them, with the accounts,
+  invitations and the list of deleted accounts, which has a server of its own. A separate container
+  creates their tables at each start. Nothing outside the containers can reach them,
+  and they cannot reach the internet.
 - **The website** can be opened only from your own computer.
 
 To see what it writes, run `docker compose logs web`.
@@ -78,6 +79,7 @@ The website reads these from its environment and refuses to start without them.
 | `PENNYTRACK_ADDRESS` | The one address it answers, such as `localhost:8000` |
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
 | `PENNYTRACK_DATABASE_URL` | Where Postgres is, with the restricted login `pennytrack_app`. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
+| `PENNYTRACK_DELETED_LIST_URL` | Where the list of deleted accounts is, with the login `pennytrack_recorder`. It must be on another server than the main database ([ADR 0048](decisions/0048-deleting-an-account.md)). |
 | `PENNYTRACK_GOOGLE_CLIENT_ID` | The public name of the website's sign-in client at Google |
 | `PENNYTRACK_GOOGLE_CLIENT_SECRET` | The secret that proves to Google that a request comes from this website |
 | `PORT` | The port to listen on, 8000 if the host names none |
@@ -154,6 +156,23 @@ in `pennytrack_hosted/security.py`. It also needs an attack in
   same address again gives it 14 new days.
 - `block` finds an account by the address that Google named at its last sign-in. It
   ends every session at once and deletes nothing.
+
+## Delete accounts again after a restore
+
+```bash
+.venv/bin/python scripts/deleted_accounts.py set-up
+.venv/bin/python scripts/deleted_accounts.py show
+.venv/bin/python scripts/deleted_accounts.py again
+```
+
+- Members delete their own accounts in Settings. Each deletion is noted in a list in
+  another database, because a restored backup would bring the account back
+  ([ADR 0048](decisions/0048-deleting-an-account.md)).
+- `set-up` makes that list and the login `pennytrack_recorder`. Run it once more to
+  change the login's password.
+- `again` is for after a restore, **before the website opens**. It says how many deleted
+  accounts are back, and asks before it deletes them.
+- All three ask for the addresses without showing them.
 
 ## Change the image
 

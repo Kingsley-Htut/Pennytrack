@@ -692,7 +692,7 @@ built on the shared part of the web app.
 
 | File | Responsibility |
 |---|---|
-| `settings.py` | Reads the address, the secret key, the database address and Google's client ID and secret from the host's environment. Refuses to start if one is missing or weak, and never shows its value. |
+| `settings.py` | Reads the address, the secret key, the addresses of both databases and Google's client ID and secret from the host's environment. Refuses to start if one is missing or weak, and never shows its value. |
 | `security.py` | Refuses every address except its own, and closes every page that is not on a short public list. Visitors see the front page. Adds the headers a website needs. |
 | `sign_in.py` | The front page and the steps of signing in and out, with their screens in `templates/hosted/` (ADR 0036). Someone who is still reading what is stored is kept in their own browser only. |
 | `google.py` | Sends people to Google through Authlib and reads the signed answer: state, nonce, PKCE, the exact return address and a checked email address. Never stores Google's tokens. |
@@ -709,6 +709,7 @@ built on the shared part of the web app.
 | `limits.py`, `daily_limits.py` | How much one account may keep, and how often it may check files and export (ADR 0043, ADR 0046). |
 | `complete_import.py` | Reads a complete export that somebody uploads, and trusts nothing in it (ADR 0044). |
 | `activity.py` | The newest security events of an account, for Settings (ADR 0047). |
+| `account_deletion.py`, `delete_pages.py` | Deletes an account after its member typed the address, and notes the random ID in a list in another database, so that a restored backup cannot bring it back (ADR 0048). |
 | `everything_pages.py` | The preview and the import of a complete export. |
 | `made_up_data.py`, `made_up_pages.py` | Made-up expenses and budgets to look around, and the pages that add and remove them (ADR 0045). |
 | `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account, a CSV file or a complete export. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
@@ -718,7 +719,8 @@ built on the shared part of the web app.
 
 Its tables are made by `migrations/`, which the operator runs with
 `scripts/migrate_database.py`. The operator invites and
-blocks people with `scripts/invitations.py`.
+blocks people with `scripts/invitations.py`, and keeps the list of deleted accounts with
+`scripts/deleted_accounts.py`.
 
 `Dockerfile` packs the website into one `linux/amd64` image that runs as an ordinary
 user (ADR 0038). `requirements-hosted.txt` names every package in it with a
@@ -737,7 +739,9 @@ moves what it builds into the section above.
 ```text
 Browser --HTTPS--> Render: the website --encrypted SQL--> Neon: Postgres 18
    |                                                      (row-level security)
-   +--sign-in--> Google
+   +--sign-in--> Google         |
+                                +--only when an account is deleted--> Neon, another
+                                                 project: the list of deleted accounts
 The owner's Mac --migrations and encrypted backups, separate logins--> Neon
 ```
 

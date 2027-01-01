@@ -56,12 +56,13 @@ Every record listed here has the status Accepted.
 | [0045](0045-made-up-data.md) | Made-up data is marked when it is added | 4.0, being built |
 | [0046](0046-keeping-to-the-limits.md) | How the limits for each account are kept | 4.0, being built |
 | [0047](0047-security-events.md) | Security events are recorded in Postgres for 90 days | 4.0, being built |
+| [0048](0048-deleting-an-account.md) | Deleted accounts are listed in a database of their own | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0048) and the same layout as records 0005 onwards:
+Use the next number (0049) and the same layout as records 0005 onwards:
 
-- a title line, `# 0048: Title`
+- a title line, `# 0049: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`

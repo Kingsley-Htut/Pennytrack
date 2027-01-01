@@ -187,6 +187,7 @@ def check_running(image: str) -> None:
         *("--publish", "127.0.0.1::8000", "--env", f"PENNYTRACK_ADDRESS={ADDRESS}"),
         *("--env", f"PENNYTRACK_SECRET_KEY={secrets.token_hex(32)}"),
         *("--env", "PENNYTRACK_DATABASE_URL=postgresql://nowhere.test/none"),
+        *("--env", "PENNYTRACK_DELETED_LIST_URL=postgresql://elsewhere.test/none"),
         *("--env", "PENNYTRACK_GOOGLE_CLIENT_ID=0-x.apps.googleusercontent.com"),
         *("--env", f"PENNYTRACK_GOOGLE_CLIENT_SECRET={secrets.token_hex(16)}"),
         image,

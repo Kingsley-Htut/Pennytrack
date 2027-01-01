@@ -113,6 +113,7 @@ def test_the_image_leaves_out_everything_that_is_not_named() -> None:
         "!migrations",
         "!scripts/migrate_database.py",
         "!scripts/invitations.py",
+        "!scripts/deleted_accounts.py",
     }
 
 
@@ -130,6 +131,8 @@ def test_no_secret_is_written_down() -> None:
         "PENNYTRACK_LOCAL_PASSWORD",
         "PENNYTRACK_LOCAL_APP_PASSWORD",
         "PENNYTRACK_LOCAL_BACKUP_PASSWORD",
+        "PENNYTRACK_LOCAL_LIST_PASSWORD",
+        "PENNYTRACK_LOCAL_RECORDER_PASSWORD",
         "PENNYTRACK_GOOGLE_CLIENT_ID",
         "PENNYTRACK_GOOGLE_CLIENT_SECRET",
     ):
@@ -168,6 +171,7 @@ def test_the_checker_accepts_what_belongs_in_the_image(name: str) -> None:
         "app/migrations/env.py",
         "app/scripts/migrate_database.py",
         "app/scripts/invitations.py",
+        "app/scripts/deleted_accounts.py",
         "app/operator/alembic/__init__.py",
         "app/packages/alembic/__init__.py",
         "./app/src/other/file.py",
@@ -206,3 +210,13 @@ def test_the_local_website_uses_the_restricted_login() -> None:
     addresses = re.findall(r"PENNYTRACK_DATABASE_URL: (\S+)", read("compose.yaml"))
     assert len(addresses) == 1
     assert addresses[0].startswith("postgresql://pennytrack_app:")
+
+
+def test_the_local_list_of_deleted_accounts_is_on_another_server() -> None:
+    text = read("compose.yaml")
+    addresses = re.findall(r"PENNYTRACK_DELETED_LIST_URL: (\S+)", text)
+    assert len(addresses) == 1
+    assert addresses[0].startswith("postgresql://pennytrack_recorder:")
+    assert addresses[0].endswith("@deleted-list/deleted")
+    images = re.findall(r"image: (postgres:\S+)", text)
+    assert len(images) == 2 and len(set(images)) == 1

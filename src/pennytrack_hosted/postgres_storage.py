@@ -100,6 +100,9 @@ _SELECT_EVENTS = """
     SELECT kind, happened_at FROM pennytrack.security_events
     WHERE account_id = %s ORDER BY happened_at DESC, id DESC LIMIT %s
 """
+# It names no account: Postgres deletes the one of this transaction, whatever this class
+# believes (migration 0011).
+_DELETE_ACCOUNT = "SELECT pennytrack.delete_own_account()"
 _ADD_CATEGORIES = """
     INSERT INTO pennytrack.categories (account_id, name)
     SELECT %s, new.name FROM unnest(%s::text[]) WITH ORDINALITY AS new (name, place)
@@ -253,6 +256,11 @@ class PostgresStorage(PostgresQueries):
         self._rows(_ADD_EVENT, kind)
         with plain_errors():
             self._connection.execute("SELECT pennytrack.forget_old_events()")
+
+    def delete_account(self) -> bool:
+        """Delete the account with everything in it. False if it is gone already."""
+        with plain_errors():
+            return self._connection.execute(_DELETE_ACCOUNT).fetchone() == (True,)
 
     def import_drafts(self, kind: str = CSV) -> PostgresDrafts:
         """Return where this account's previewed import is kept."""

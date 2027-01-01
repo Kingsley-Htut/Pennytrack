@@ -16,7 +16,7 @@ import pytest
 from fake_google import FakeGoogle
 from flask import Flask
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET
+from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
 
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
@@ -39,6 +39,7 @@ SETTINGS = HostedSettings(
     "postgresql://db.example/pennytrack",
     CLIENT_ID,
     CLIENT_SECRET,
+    LIST_URL,
 )
 SAM = Member(uuid.uuid4(), "sam@example.com")
 MAC_ONLY = {"backups", "desktop_pages", "import_1_0"}
@@ -134,7 +135,7 @@ def test_every_page_is_closed_unless_it_is_public(
 def test_only_shared_files_and_the_steps_of_signing_in_are_public() -> None:
     assert SHARED_ENDPOINTS == {"static", "favicon", "live", "sign_in.static"}
     steps = {"start", "callback", "new_account", "create_account"}
-    steps |= {"sign_out", "signed_out"}
+    steps |= {"sign_out", "signed_out", "account_deleted"}
     assert PUBLIC_ENDPOINTS == SHARED_ENDPOINTS | {f"sign_in.{step}" for step in steps}
 
 
@@ -226,6 +227,7 @@ def test_only_the_mac_pages_are_missing(tmp_path: Path) -> None:
     own = PUBLIC_ENDPOINTS - {"static", "favicon"} | {"member.welcome"}
     own |= {"everything.preview", "everything.confirm"}
     own |= {"made_up.add", "made_up.ask", "made_up.remove"}
+    own |= {"leaving.question", "leaving.delete"}
     assert hosted - local == own
     assert LIVE_ENDPOINT in hosted
     assert {endpoint.split(".")[0] for endpoint in missing} == MAC_ONLY

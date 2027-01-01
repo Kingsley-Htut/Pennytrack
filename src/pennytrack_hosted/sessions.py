@@ -176,7 +176,7 @@ class Sessions:
         code = self._code()
         if code is not None:
             self._store.end(fingerprint(code))
-        self._forget()
+        self.forget()
 
     def member(self) -> Member | None:
         """Return who is signed in, or None."""
@@ -198,7 +198,7 @@ class Sessions:
         new_code = secrets.token_urlsafe(CODE_BYTES)
         use = self._store.use(fingerprint(code), fingerprint(new_code))
         if use is None:
-            self._forget()
+            self.forget()
             g.session_ended = True
             return None
         if use.renewed:
@@ -218,7 +218,8 @@ class Sessions:
     def _keep(self, code: str) -> None:
         g.session_cookie = self._signer.sign(code).decode("ascii")
 
-    def _forget(self) -> None:
+    def forget(self) -> None:
+        """Make this browser forget its code. The session itself has to end too."""
         g.session_cookie = ""
 
     @staticmethod

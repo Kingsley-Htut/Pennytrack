@@ -1,11 +1,12 @@
 """The hosted edition refuses to start with missing or weak settings (FR-47)."""
 
 import pytest
-from made_up_google import CLIENT_ID, CLIENT_SECRET
+from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
 
 from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
+    DELETED_LIST_URL,
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
     PORT,
@@ -19,6 +20,7 @@ GOOD = {
     ADDRESS: "pennytrack.example",
     SECRET_KEY: "0123456789abcdefghijklmnopqrstuv",
     DATABASE_URL: "postgresql://app:made-up-password@db.example/pennytrack",
+    DELETED_LIST_URL: LIST_URL,
     GOOGLE_CLIENT_ID: CLIENT_ID,
     GOOGLE_CLIENT_SECRET: CLIENT_SECRET,
 }
@@ -29,6 +31,7 @@ def test_good_settings_are_read() -> None:
     assert settings.address == "pennytrack.example"
     assert settings.secret_key == GOOD[SECRET_KEY]
     assert settings.database_url == GOOD[DATABASE_URL]
+    assert settings.deleted_list_url == LIST_URL
     assert settings.google_client_id == CLIENT_ID
     assert settings.google_client_secret == CLIENT_SECRET
 
@@ -82,6 +85,7 @@ def test_secrets_stay_out_of_the_settings_text() -> None:
     assert GOOD[SECRET_KEY] not in text
     assert "made-up-password" not in text
     assert CLIENT_SECRET not in text
+    assert "made-up-words" not in text
 
 
 @pytest.mark.parametrize(
@@ -117,3 +121,25 @@ def test_an_address_that_cannot_be_read_is_refused() -> None:
     with pytest.raises(SettingsError, match="cannot be read") as caught:
         read_settings({**GOOD, DATABASE_URL: url})
     assert "made-up-password" not in str(caught.value)
+
+
+@pytest.mark.parametrize("host", ["db.example", "DB.example", "db-pooler.example"])
+def test_the_list_of_deleted_accounts_needs_a_server_of_its_own(host: str) -> None:
+    """Restoring the main database would take the list back in time as well."""
+    url = f"postgresql://recorder:made-up-words@{host}/deleted"
+    with pytest.raises(SettingsError, match=f"{DELETED_LIST_URL} must not be") as error:
+        read_settings({**GOOD, DELETED_LIST_URL: url})
+    assert "made-up-words" not in str(error.value)
+
+
+def test_the_list_is_reached_encrypted() -> None:
+    url = f"{LIST_URL}?sslmode=disable"
+    with pytest.raises(SettingsError, match=f"{DELETED_LIST_URL} must not turn off"):
+        read_settings({**GOOD, DELETED_LIST_URL: url})
+
+
+def test_a_pool_of_the_same_server_is_noticed_the_other_way_round() -> None:
+    main = "postgresql://app:made-up-password@db-pooler.example/pennytrack"
+    url = "postgresql://recorder:made-up-words@db.example/deleted"
+    with pytest.raises(SettingsError, match="must not be the main database"):
+        read_settings({**GOOD, DATABASE_URL: main, DELETED_LIST_URL: url})

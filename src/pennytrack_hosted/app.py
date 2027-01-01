@@ -11,8 +11,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from pennytrack.repository import StorageError
 from pennytrack.web.edition import Storage
 from pennytrack.web.shared_app import build_shared_app
+from pennytrack_hosted.account_deletion import DeleteAccount, no_deletion
 from pennytrack_hosted.accounts import Accounts, NoAccounts
 from pennytrack_hosted.daily_limits import NoteUse, no_limit
+from pennytrack_hosted.delete_pages import register_delete_pages
 from pennytrack_hosted.edition import HostedEdition
 from pennytrack_hosted.everything_pages import register_everything_pages
 from pennytrack_hosted.google import Google
@@ -61,12 +63,13 @@ def create_hosted_app(
     session_store: SessionStore | None = None,
     current_member: Callable[[], Member | None] | None = None,
     note_use: NoteUse = no_limit,
+    delete_account: DeleteAccount = no_deletion,
 ) -> Flask:
     """Build the website.
 
-    ``open_storage``, ``accounts``, ``session_store`` and ``note_use`` come from the
-    database. Tests replace them, and can say who is signed in with
-    ``current_member``.
+    ``open_storage``, ``accounts``, ``session_store``, ``note_use`` and
+    ``delete_account`` come from the database. Tests replace them, and can say who is
+    signed in with ``current_member``.
     They are arguments, not settings, so nothing in the host's environment can
     open the website by mistake. ``config`` is for tests.
     """
@@ -91,9 +94,8 @@ def create_hosted_app(
             visitors=visitor_pages(sessions),
         ),
     )
-    app = build_shared_app(
-        HostedEdition(open_storage, member, note_use), values, guards
-    )
+    edition = HostedEdition(open_storage, member, note_use)
+    app = build_shared_app(edition, values, guards)
     app.add_url_rule(LIVE_PATH, LIVE_ENDPOINT, live)
     google = Google(
         app,
@@ -105,6 +107,7 @@ def create_hosted_app(
     register_member_pages(app)
     register_everything_pages(app)
     register_made_up_pages(app)
+    register_delete_pages(app, delete_account, sessions, edition.known_member)
     sessions.register(app)
     # The host ends HTTPS and passes requests on with a header that says so.
     # Only that header, from the one proxy in front, is believed.

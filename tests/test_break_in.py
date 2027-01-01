@@ -258,6 +258,15 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
     ("POST", "/settings"): attack(
         lambda sam: sam.form("/settings", currency_symbol="x", time_zone="Asia/Tokyo")
     ),
+    # Its question says how much there is, also after a wrong address.
+    ("GET", "/settings/delete-account"): look("/settings/delete-account"),
+    ("POST", "/settings/delete-account"): (
+        Attack(lambda sam: sam.form("/settings/delete-account", email=SAM)),
+        Attack(
+            lambda sam: sam.form("/settings/delete-account", email="x"),
+            refused_with=400,
+        ),
+    ),
     ("GET", "/welcome"): look("/welcome"),
     # The JSON API
     ("GET", "/api/health"): look("/api/health"),
@@ -317,6 +326,7 @@ FOR_EVERYBODY: dict[tuple[str, str], tuple[Attack, ...]] = {
     ),
     ("POST", "/sign-out"): attack(lambda sam: sam.form("/sign-out")),
     ("GET", "/signed-out"): look("/signed-out"),
+    ("GET", "/account-deleted"): look("/account-deleted"),
 }
 ATTACKS = FOR_MEMBERS | FOR_EVERYBODY
 # These show nothing that anybody recorded, so nothing can be reached with them.
@@ -374,6 +384,18 @@ class World:
 
     def fill(self, *, without_kim: bool = False, kims_file: str = "csv") -> None:
         """Put back what both members have, whatever happened before."""
+        for email, account in self.accounts.items():
+            # One attack ends with Sam's own account gone.
+            self.operator.execute(
+                "INSERT INTO pennytrack.accounts (id) VALUES (%s) "
+                "ON CONFLICT DO NOTHING",
+                [account],
+            )
+            self.operator.execute(
+                "INSERT INTO pennytrack.google_identities VALUES (%s, %s, %s) "
+                "ON CONFLICT DO NOTHING",
+                [account, GOOGLE_IDS[email], email],
+            )
         for table in RECORDED:
             name = sql.Identifier("pennytrack", table)
             self.operator.execute(sql.SQL("DELETE FROM {}").format(name))
@@ -467,8 +489,10 @@ class World:
 
 
 @pytest.fixture
-def world(hosted_database: str, google: FakeGoogle) -> Iterator[World]:
-    app, database = website.build_website(settings_for(hosted_database))
+def world(
+    hosted_database: str, deleted_list: str, google: FakeGoogle
+) -> Iterator[World]:
+    app, database = website.build_website(settings_for(hosted_database, deleted_list))
     app.config["NOW"] = lambda: NOW
     address = as_operator(hosted_database)
     with psycopg.connect(address, autocommit=True) as operator:
@@ -620,8 +644,9 @@ def test_every_attack_works_without_both(
     break_the_code(world, monkeypatch)
     break_the_rules(world, *TABLES)
     worked = set(successes(world))
-    # Whoever is still signed in is sent on from there to the dashboard.
-    assert worked - {("GET", "/signed-out")} == FOR_MEMBERS.keys() - SHOW_NO_DATA
+    # Whoever is still signed in is sent on from these to the dashboard.
+    sent_on = {("GET", "/signed-out"), ("GET", "/account-deleted")}
+    assert worked - sent_on == FOR_MEMBERS.keys() - SHOW_NO_DATA
 
 
 @pytest.mark.parametrize("table", RECORDED)
