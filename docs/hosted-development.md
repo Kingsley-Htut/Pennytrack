@@ -200,3 +200,17 @@ in `pennytrack_hosted/security.py`. It also needs an attack in
 - **Time zones:** governments change their clocks, and `tzdata` has the rules. Raise
   it when a new version comes out, usually a few times a year.
 - **Files:** `.dockerignore` leaves out everything that it does not name.
+
+## Publish the image
+
+```bash
+zsh scripts/publish_image.zsh
+zsh scripts/check_published_image.zsh
+```
+
+- Only the owner can do this, and only for the newest commit of `main`. The first command
+  asks before it starts, and GitHub builds, checks and publishes the image
+  ([ADR 0050](decisions/0050-publishing-the-image.md)).
+- The second one downloads it without signing in and checks it again.
+- Both show the image's digest. The load test and the host name it that way.
+- Publishing puts no website online.

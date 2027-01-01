@@ -58,12 +58,13 @@ Every record listed here has the status Accepted.
 | [0047](0047-security-events.md) | Security events are recorded in Postgres for 90 days | 4.0, being built |
 | [0048](0048-deleting-an-account.md) | Deleted accounts are listed in a database of their own | 4.0, being built |
 | [0049](0049-health-checks-and-logs.md) | Two health checks, and logs that name nobody | 4.0, being built |
+| [0050](0050-publishing-the-image.md) | The image is public in GitHub's registry | 4.0, being built |
 
 ## Writing a new record
 
-Use the next number (0050) and the same layout as records 0005 onwards:
+Use the next number (0051) and the same layout as records 0005 onwards:
 
-- a title line, `# 0050: Title`
+- a title line, `# 0051: Title`
 - `## Status`, with `Accepted (YYYY-MM-DD)` once it is agreed
 - an optional `Related:` line naming other records
 - `## Context`, `## Options considered`, `## Decision` and `## Consequences`
