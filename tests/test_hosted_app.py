@@ -16,7 +16,7 @@ import pytest
 from fake_google import FakeGoogle
 from flask import Flask
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
+from made_up_google import CLIENT_ID, CLIENT_SECRET, HEALTH_KEY, LIST_URL
 
 from pennytrack.sqlite_repository import SqliteExpenseRepository
 from pennytrack.web import create_app
@@ -40,6 +40,7 @@ SETTINGS = HostedSettings(
     CLIENT_ID,
     CLIENT_SECRET,
     LIST_URL,
+    HEALTH_KEY,
 )
 SAM = Member(uuid.uuid4(), "sam@example.com")
 MAC_ONLY = {"backups", "desktop_pages", "import_1_0"}
@@ -136,7 +137,9 @@ def test_only_shared_files_and_the_steps_of_signing_in_are_public() -> None:
     assert SHARED_ENDPOINTS == {"static", "favicon", "live", "sign_in.static"}
     steps = {"start", "callback", "new_account", "create_account"}
     steps |= {"sign_out", "signed_out", "account_deleted"}
-    assert PUBLIC_ENDPOINTS == SHARED_ENDPOINTS | {f"sign_in.{step}" for step in steps}
+    steps = {f"sign_in.{step}" for step in steps}
+    # It asks for a key of its own (test_health.py).
+    assert PUBLIC_ENDPOINTS == SHARED_ENDPOINTS | steps | {"database_health"}
 
 
 def test_nobody_is_signed_in_unless_a_caller_says_so() -> None:
@@ -244,6 +247,10 @@ def test_every_page_works_and_says_nothing_about_a_mac(
         if method != "GET" or endpoint == "static" or "sign_in" in endpoint:
             continue
         reply = member.get(path, base_url=BASE)
+        if path == "/health/database":
+            # Only for the operator, with a key (test_health.py).
+            assert reply.status_code == 404
+            continue
         if path == "/welcome":
             # Only for an account with nothing in it (test_member_pages.py).
             assert reply.headers["Location"] == "/"

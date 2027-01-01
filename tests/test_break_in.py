@@ -315,6 +315,7 @@ FOR_MEMBERS: dict[tuple[str, str], tuple[Attack, ...]] = {
 # Open to everybody. These are about whoever uses the browser, or the same for all.
 FOR_EVERYBODY: dict[tuple[str, str], tuple[Attack, ...]] = {
     ("GET", "/health/live"): look("/health/live"),
+    ("GET", "/health/database"): look("/health/database"),
     ("GET", "/favicon.ico"): look("/favicon.ico"),
     ("GET", "/static/<path:filename>"): look("/static/css/base.css"),
     ("GET", "/hosted-static/<path:filename>"): look("/hosted-static/hosted.css"),

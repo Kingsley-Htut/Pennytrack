@@ -19,7 +19,7 @@ import pytest
 from conftest import add_account
 from flask import Flask, request
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
+from made_up_google import CLIENT_ID, CLIENT_SECRET, HEALTH_KEY, LIST_URL
 from werkzeug.test import TestResponse
 
 from pennytrack.web.context import expense_service, repository
@@ -42,6 +42,7 @@ SETTINGS = HostedSettings(
     CLIENT_ID,
     CLIENT_SECRET,
     LIST_URL,
+    HEALTH_KEY,
 )
 EXPENSE = {
     "date": "2026-12-10",

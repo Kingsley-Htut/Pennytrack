@@ -8,7 +8,8 @@ The list gets the random account ID and nothing else. This website can only add 
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 import psycopg
 
@@ -55,6 +56,18 @@ class DeletedAccounts:
         It connects only when somebody deletes an account, which is rare. Keeping a
         connection would keep a second free database awake.
         """
+        with self._connected() as connection:
+            connection.execute(
+                "SELECT pennytrack.remember_deleted_account(%s)", [account_id]
+            )
+
+    def answer(self) -> None:
+        """Raise ListError if the list could not be used now. It adds nothing."""
+        with self._connected():
+            pass
+
+    @contextmanager
+    def _connected(self) -> Iterator[psycopg.Connection]:
         try:
             with psycopg.connect(
                 self._url, connect_timeout=CONNECT_SECONDS
@@ -62,9 +75,7 @@ class DeletedAccounts:
                 for question in (TOO_POWERFUL, _SEES_THE_LIST):
                     if connection.execute(question).fetchone() != (False,):
                         raise ListError("the list's login has too much power")
-                connection.execute(
-                    "SELECT pennytrack.remember_deleted_account(%s)", [account_id]
-                )
+                yield connection
         except psycopg.Error as error:
             # Without its text, which can hold the database's address.
             kind = type(error).__name__

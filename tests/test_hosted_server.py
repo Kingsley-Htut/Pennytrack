@@ -5,6 +5,7 @@ do not show in Flask's test client (docs/migration-log.md, M8 and M9).
 """
 
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -20,6 +21,7 @@ from contextlib import contextmanager
 import pytest
 from flask import Flask, request
 from made_up_google import CLIENT_ID, CLIENT_SECRET, GOOGLE_ENVIRONMENT, LIST_URL
+from made_up_google import HEALTH_KEY as KEY
 
 from pennytrack.web.server import LocalServer
 from pennytrack_hosted.__main__ import main, open_hosted_server, stop_like_ctrl_c
@@ -29,6 +31,7 @@ from pennytrack_hosted.settings import (
     ADDRESS,
     DATABASE_URL,
     DELETED_LIST_URL,
+    HEALTH_KEY,
     PORT,
     SECRET_KEY,
     HostedSettings,
@@ -66,7 +69,7 @@ SAM = Member(uuid.uuid4(), "sam@example.com")
 def open_app() -> Flask:
     """The website for someone who is signed in, with two extra pages."""
     settings = HostedSettings(
-        HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET, LIST_URL
+        HOST, SECRET, DATABASE, CLIENT_ID, CLIENT_SECRET, LIST_URL, KEY
     )
     app = create_hosted_app(settings, current_member=lambda: SAM)
     app.add_url_rule("/test/scheme", "scheme", lambda: request.scheme)
@@ -132,6 +135,7 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
         DATABASE_URL: DATABASE,
         PORT: str(port),
         DELETED_LIST_URL: LIST_URL,
+        HEALTH_KEY: KEY,
         **GOOGLE_ENVIRONMENT,
     }
     with subprocess.Popen(
@@ -161,11 +165,18 @@ def test_the_command_serves_until_the_host_stops_it() -> None:
             process.kill()
     assert process.returncode == 0
     # The made-up database does not exist, and that is no reason not to start.
-    assert output.splitlines() == [
+    assert without_times(output) == [
         "The database does not answer. PennyTrack starts without it for now.",
         "PennyTrack is ready.",
+        "INFO GET /expenses 401",
         "PennyTrack has stopped.",
     ]
+
+
+def without_times(output: str) -> list[str]:
+    """Return what the real command wrote, without when and how long."""
+    lines = [re.sub(r"^[-0-9]{10} [0-9:,]{12} ", "", x) for x in output.splitlines()]
+    return [re.sub(r" \d+ ms$", "", line) for line in lines]
 
 
 def start_and_stop(database: str) -> tuple[int, str, list[int]]:
@@ -180,6 +191,7 @@ def start_and_stop(database: str) -> tuple[int, str, list[int]]:
         DATABASE_URL: database,
         PORT: str(port),
         DELETED_LIST_URL: LIST_URL,
+        HEALTH_KEY: KEY,
         **GOOGLE_ENVIRONMENT,
     }
     answers: list[int] = []
@@ -213,7 +225,14 @@ def start_and_stop(database: str) -> tuple[int, str, list[int]]:
 def test_the_command_starts_with_its_real_database(hosted_database: str) -> None:
     code, output, answers = start_and_stop(hosted_database)
     assert code == 0
-    assert output.splitlines() == ["PennyTrack is ready.", "PennyTrack has stopped."]
+    assert without_times(output) == [
+        "PennyTrack is ready.",
+        "INFO GET /expenses 401",
+        "INFO GET /budgets 401",
+        "INFO GET /categories 401",
+        "INFO GET /api/settings 401",
+        "PennyTrack has stopped.",
+    ]
     # Being connected to a database opens nothing.
     assert answers == [401, 401, 401, 401]
 

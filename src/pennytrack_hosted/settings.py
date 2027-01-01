@@ -18,6 +18,7 @@ ADDRESS = "PENNYTRACK_ADDRESS"
 SECRET_KEY = "PENNYTRACK_SECRET_KEY"
 DATABASE_URL = "PENNYTRACK_DATABASE_URL"
 DELETED_LIST_URL = "PENNYTRACK_DELETED_LIST_URL"
+HEALTH_KEY = "PENNYTRACK_HEALTH_KEY"
 GOOGLE_CLIENT_ID = "PENNYTRACK_GOOGLE_CLIENT_ID"
 GOOGLE_CLIENT_SECRET = "PENNYTRACK_GOOGLE_CLIENT_SECRET"
 # The host names this one itself, so it has no PENNYTRACK_ in front.
@@ -54,6 +55,7 @@ class HostedSettings:
     google_client_id: str
     google_client_secret: str = field(repr=False)
     deleted_list_url: str = field(repr=False)
+    health_key: str = field(repr=False)
 
 
 def _address_problem(value: str) -> str | None:
@@ -100,6 +102,7 @@ _CHECKS = {
     SECRET_KEY: _secret_problem,
     DATABASE_URL: _database_problem,
     DELETED_LIST_URL: _database_problem,
+    HEALTH_KEY: _secret_problem,
     GOOGLE_CLIENT_ID: _google_id_problem,
     GOOGLE_CLIENT_SECRET: _google_secret_problem,
 }
@@ -125,6 +128,9 @@ def read_settings(environment: Mapping[str, str]) -> HostedSettings:
     if not problems and _same_server(values[DATABASE_URL], values[DELETED_LIST_URL]):
         # Restoring that server would take the list back in time as well.
         problems.append(f"{DELETED_LIST_URL} must not be the main database's server.")
+    if values[HEALTH_KEY] and values[HEALTH_KEY] == values[SECRET_KEY]:
+        # The operator's computer has this one, and the other one signs every cookie.
+        problems.append(f"{HEALTH_KEY} must not be the same as {SECRET_KEY}.")
     if problems:
         raise SettingsError("PennyTrack cannot start. " + " ".join(problems))
     return HostedSettings(
@@ -134,6 +140,7 @@ def read_settings(environment: Mapping[str, str]) -> HostedSettings:
         google_client_id=values[GOOGLE_CLIENT_ID],
         google_client_secret=values[GOOGLE_CLIENT_SECRET],
         deleted_list_url=values[DELETED_LIST_URL],
+        health_key=values[HEALTH_KEY],
     )
 
 

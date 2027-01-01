@@ -7,6 +7,7 @@ here commits. Values reach Postgres only as parameters, never as SQL text.
 """
 
 import contextlib
+import logging
 import uuid
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
@@ -23,6 +24,8 @@ from pennytrack.money import from_cents, to_cents
 from pennytrack.repository import ExpenseNotFoundError, StorageError
 from pennytrack.validation import ValidationError, validate_expense_id
 from pennytrack_hosted.limits import check_expenses, check_text
+
+_LOGGER = logging.getLogger("pennytrack.database")
 
 COLUMNS = "number, date, amount_cents, category, description, row_id, version"
 _SELECT_ALL = f"""
@@ -78,6 +81,11 @@ NOT_SAVED = (
 Row = tuple[Any, ...]
 
 
+def log_problem(error: Exception) -> None:
+    """Write the kind of a database problem in the log, never its message."""
+    _LOGGER.warning("The database said no: %s", type(error).__name__)
+
+
 @contextlib.contextmanager
 def plain_errors() -> Iterator[None]:
     """Turn a database error into a StorageError that shows nothing private.
@@ -86,7 +94,8 @@ def plain_errors() -> Iterator[None]:
     """
     try:
         yield
-    except psycopg.Error:
+    except psycopg.Error as error:
+        log_problem(error)
         raise StorageError(NOT_SAVED) from None
 
 

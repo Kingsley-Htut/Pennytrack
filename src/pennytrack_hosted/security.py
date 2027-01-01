@@ -30,6 +30,8 @@ PUBLIC_ENDPOINTS = SHARED_ENDPOINTS | {
     "sign_in.sign_out",
     "sign_in.signed_out",
     "sign_in.account_deleted",
+    # It asks for a key of its own (health.py).
+    "database_health",
 }
 # A visitor sees the front page here, and a member the dashboard.
 HOME_ENDPOINT = "pages.dashboard"

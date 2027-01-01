@@ -15,7 +15,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from conftest import APP_PASSWORD
-from made_up_google import GOOGLE_ENVIRONMENT, LIST_URL
+from made_up_google import GOOGLE_ENVIRONMENT, HEALTH_KEY, LIST_URL
 from postgres import APP_LOGIN, as_operator, signed_in_as
 from psycopg import conninfo, sql
 
@@ -132,6 +132,7 @@ def start(url: str, port: int) -> subprocess.Popen:
         DATABASE_URL: url,
         PORT: str(port),
         "PENNYTRACK_DELETED_LIST_URL": LIST_URL,
+        "PENNYTRACK_HEALTH_KEY": HEALTH_KEY,
         **GOOGLE_ENVIRONMENT,
     }
     return subprocess.Popen(

@@ -15,7 +15,7 @@ import requests
 from fake_google import OTHER_KEY, FakeGoogle
 from flask import Flask
 from flask.testing import FlaskClient
-from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
+from made_up_google import CLIENT_ID, CLIENT_SECRET, HEALTH_KEY, LIST_URL
 from werkzeug.test import TestResponse
 
 from pennytrack.repository import StorageError
@@ -122,7 +122,13 @@ def accounts() -> FakeAccounts:
 def settings_for(database: str, deleted_list: str = LIST_URL) -> HostedSettings:
     secret = "0123456789abcdefghijklmnopqrstuv"
     return HostedSettings(
-        ADDRESS, secret, database, CLIENT_ID, CLIENT_SECRET, deleted_list
+        ADDRESS,
+        secret,
+        database,
+        CLIENT_ID,
+        CLIENT_SECRET,
+        deleted_list,
+        HEALTH_KEY,
     )
 
 

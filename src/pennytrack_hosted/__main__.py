@@ -23,6 +23,7 @@ from pennytrack_hosted.database import (
     DatabaseUnreachableError,
     DatabaseVersionError,
 )
+from pennytrack_hosted.logs import write_logs
 from pennytrack_hosted.postgres_storage import PostgresStorage
 from pennytrack_hosted.request_database import RequestDatabase
 from pennytrack_hosted.sessions import PostgresSessions, signed_in_account
@@ -62,15 +63,15 @@ def build_website(settings: HostedSettings) -> tuple[Flask, RequestDatabase]:
     database = RequestDatabase(
         settings.database_url, PostgresStorage, signed_in_account
     )
+    deleted = DeletedAccounts(settings.deleted_list_url)
     app = create_hosted_app(
         settings,
         open_storage=database.open_storage,
         accounts=PostgresAccounts(database),
         session_store=PostgresSessions(database),
         note_use=DailyUses(database, signed_in_account),
-        delete_account=AccountDeletion(
-            database, DeletedAccounts(settings.deleted_list_url), signed_in_account
-        ),
+        delete_account=AccountDeletion(database, deleted, signed_in_account),
+        checks={"database": database.answer, "deleted_list": deleted.answer},
     )
     database.register(app)
     return app, database
@@ -104,4 +105,5 @@ def main(environment: Mapping[str, str] = os.environ) -> int:
 
 
 if __name__ == "__main__":
+    write_logs()
     sys.exit(main())
