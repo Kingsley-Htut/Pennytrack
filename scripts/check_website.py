@@ -15,6 +15,7 @@ PENNYTRACK_HEALTH_KEY, or the command asks for them. The key is never shown.
 import getpass
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.error
@@ -22,6 +23,8 @@ import urllib.request
 from collections.abc import Mapping
 from http.client import HTTPException
 from urllib.parse import urlsplit
+
+import certifi
 
 ADDRESS_SETTING = "PENNYTRACK_CHECK_ADDRESS"
 KEY_SETTING = "PENNYTRACK_HEALTH_KEY"
@@ -58,9 +61,13 @@ def ask(url: str, key: str = "") -> tuple[int, bytes, float]:
     """Return the status, the answer and the seconds it took."""
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     asked = urllib.request.Request(url, headers=headers)
+    trusted = ssl.create_default_context()
+    # A Mac's Python may know no certificate authorities of its own.
+    trusted.load_verify_locations(certifi.where())
+    secure = urllib.request.HTTPSHandler(context=trusted)
     began = time.monotonic()
     try:
-        with urllib.request.build_opener(NoRedirects).open(
+        with urllib.request.build_opener(NoRedirects, secure).open(
             asked, timeout=LONGEST_WAIT
         ) as reply:
             status, body = reply.status, reply.read()

@@ -1,0 +1,67 @@
+name: Publish image
+
+# Puts the hosted edition's image where everybody can download it (ADR 0050).
+# It never runs by itself. The owner starts it with scripts/publish_image.zsh.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full commit on main to publish
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: publish-image
+
+# Helper actions are named by their exact code. Raise them on purpose.
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The only job that may write anything, and only to the registry.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NAME: ghcr.io/kingsley-htut/pennytrack-hosted
+    steps:
+      - name: Accept only the asked commit on main
+        env:
+          ASKED: ${{ inputs.commit }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_SHA" != "$ASKED" ]]; then
+            echo "main is not at the commit that was asked for."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: >-
+          docker build --platform linux/amd64 --provenance=false
+          --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --label "org.opencontainers.image.title=PennyTrack, hosted edition"
+          --tag "$NAME:$GITHUB_SHA" .
+
+      - name: Check the image
+        run: python3 scripts/check_container_image.py "$NAME:$GITHUB_SHA"
+
+      # Each commit is published once. A second try shows the first one's digest.
+      - name: Publish it
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          trap 'docker logout ghcr.io' EXIT
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          digest() {
+            docker buildx imagetools inspect "$NAME:$GITHUB_SHA" --format '{{.Manifest.Digest}}'
+          }
+          if ! found="$(digest 2>/dev/null)"; then
+            docker push "$NAME:$GITHUB_SHA"
+            found="$(digest)"
+          fi
+          echo "PUBLISHED $NAME@$found"
