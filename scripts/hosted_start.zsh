@@ -29,12 +29,13 @@ export PENNYTRACK_GOOGLE_CLIENT_ID PENNYTRACK_GOOGLE_CLIENT_SECRET
 docker compose down --remove-orphans --timeout 30 >/dev/null 2>&1 || stop "The copy that is running could not be stopped."
 
 PENNYTRACK_SECRET_KEY="$(openssl rand -hex 32)" || stop "A random secret could not be made."
+PENNYTRACK_HEALTH_KEY="$(openssl rand -hex 32)" || stop "A random key could not be made."
 PENNYTRACK_LOCAL_PASSWORD="$(openssl rand -hex 32)" || stop "A random password could not be made."
 PENNYTRACK_LOCAL_APP_PASSWORD="$(openssl rand -hex 32)" || stop "A random password could not be made."
 PENNYTRACK_LOCAL_BACKUP_PASSWORD="$(openssl rand -hex 32)" || stop "A random password could not be made."
 PENNYTRACK_LOCAL_LIST_PASSWORD="$(openssl rand -hex 32)" || stop "A random password could not be made."
 PENNYTRACK_LOCAL_RECORDER_PASSWORD="$(openssl rand -hex 32)" || stop "A random password could not be made."
-export PENNYTRACK_SECRET_KEY PENNYTRACK_LOCAL_PASSWORD PENNYTRACK_LOCAL_APP_PASSWORD PENNYTRACK_LOCAL_BACKUP_PASSWORD
+export PENNYTRACK_SECRET_KEY PENNYTRACK_HEALTH_KEY PENNYTRACK_LOCAL_PASSWORD PENNYTRACK_LOCAL_APP_PASSWORD PENNYTRACK_LOCAL_BACKUP_PASSWORD
 export PENNYTRACK_LOCAL_LIST_PASSWORD PENNYTRACK_LOCAL_RECORDER_PASSWORD
 
 print -r -- "Building the image. The first time takes a few minutes."
@@ -49,4 +50,5 @@ fi
 print -r -- ""
 print -r -- "DONE: open http://localhost:8000 in Chrome."
 print -r -- "Invite an address first: zsh scripts/hosted_invite.zsh add"
+print -r -- "Check the website with:  zsh scripts/hosted_check.zsh"
 print -r -- "Stop the website with:   zsh scripts/hosted_stop.zsh"

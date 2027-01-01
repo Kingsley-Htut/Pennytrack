@@ -2,6 +2,7 @@
 
 import pytest
 from made_up_google import CLIENT_ID, CLIENT_SECRET, LIST_URL
+from made_up_google import HEALTH_KEY as KEY
 
 from pennytrack_hosted.settings import (
     ADDRESS,
@@ -9,6 +10,7 @@ from pennytrack_hosted.settings import (
     DELETED_LIST_URL,
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
+    HEALTH_KEY,
     PORT,
     SECRET_KEY,
     SettingsError,
@@ -21,6 +23,7 @@ GOOD = {
     SECRET_KEY: "0123456789abcdefghijklmnopqrstuv",
     DATABASE_URL: "postgresql://app:made-up-password@db.example/pennytrack",
     DELETED_LIST_URL: LIST_URL,
+    HEALTH_KEY: KEY,
     GOOGLE_CLIENT_ID: CLIENT_ID,
     GOOGLE_CLIENT_SECRET: CLIENT_SECRET,
 }
@@ -86,6 +89,7 @@ def test_secrets_stay_out_of_the_settings_text() -> None:
     assert "made-up-password" not in text
     assert CLIENT_SECRET not in text
     assert "made-up-words" not in text
+    assert KEY not in text
 
 
 @pytest.mark.parametrize(
@@ -143,3 +147,10 @@ def test_a_pool_of_the_same_server_is_noticed_the_other_way_round() -> None:
     url = "postgresql://recorder:made-up-words@db.example/deleted"
     with pytest.raises(SettingsError, match="must not be the main database"):
         read_settings({**GOOD, DATABASE_URL: main, DELETED_LIST_URL: url})
+
+
+def test_the_health_key_is_strong_and_its_own() -> None:
+    with pytest.raises(SettingsError, match=f"{HEALTH_KEY} must have at least"):
+        read_settings({**GOOD, HEALTH_KEY: "short"})
+    with pytest.raises(SettingsError, match=f"{HEALTH_KEY} must not be the same"):
+        read_settings({**GOOD, HEALTH_KEY: GOOD[SECRET_KEY]})

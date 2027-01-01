@@ -21,7 +21,7 @@ from pennytrack.repository import StorageError
 from pennytrack.web.edition import Storage
 from pennytrack.web.errors import error_response
 from pennytrack_hosted.database import VersionCheck, encrypted
-from pennytrack_hosted.postgres_repository import plain_errors
+from pennytrack_hosted.postgres_repository import log_problem, plain_errors
 
 # As many as the server's threads: one request uses one connection.
 MOST_CONNECTIONS = 4
@@ -96,6 +96,14 @@ class RequestDatabase:
             open=False,
         )
 
+    def answer(self) -> None:
+        """Raise StorageError if the database cannot be used now.
+
+        The pool asks the database before it lends a connection.
+        """
+        with self.without_account():
+            pass
+
     def close(self) -> None:
         """Close every connection."""
         self._pool.close()
@@ -156,7 +164,8 @@ class RequestDatabase:
         self._pool.open()
         try:
             return self._pool.getconn()
-        except psycopg.Error:
+        except psycopg.Error as error:
+            log_problem(error)
             raise StorageError(BUSY) from None
 
     def _save_or_undo(self, response: Response) -> Response:
@@ -171,7 +180,8 @@ class RequestDatabase:
                 connection.commit()
             else:
                 connection.rollback()
-        except psycopg.Error:
+        except psycopg.Error as error:
+            log_problem(error)
             if not save:
                 return response
             # The page may have a message such as "added" waiting for the next

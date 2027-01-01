@@ -18,6 +18,8 @@ from pennytrack_hosted.delete_pages import register_delete_pages
 from pennytrack_hosted.edition import HostedEdition
 from pennytrack_hosted.everything_pages import register_everything_pages
 from pennytrack_hosted.google import Google
+from pennytrack_hosted.health import Checks, register_database_check
+from pennytrack_hosted.logs import register_request_log
 from pennytrack_hosted.made_up_pages import register_made_up_pages
 from pennytrack_hosted.member_pages import (
     member_today,
@@ -64,12 +66,13 @@ def create_hosted_app(
     current_member: Callable[[], Member | None] | None = None,
     note_use: NoteUse = no_limit,
     delete_account: DeleteAccount = no_deletion,
+    checks: Checks | None = None,
 ) -> Flask:
     """Build the website.
 
-    ``open_storage``, ``accounts``, ``session_store``, ``note_use`` and
-    ``delete_account`` come from the database. Tests replace them, and can say who is
-    signed in with ``current_member``.
+    ``open_storage``, ``accounts``, ``session_store``, ``note_use``,
+    ``delete_account`` and ``checks`` come from the database. Tests replace them, and
+    can say who is signed in with ``current_member``.
     They are arguments, not settings, so nothing in the host's environment can
     open the website by mistake. ``config`` is for tests.
     """
@@ -86,6 +89,7 @@ def create_hosted_app(
     sessions = Sessions(settings.secret_key, session_store or NoSessions())
     member = current_member or sessions.member
     guards = (
+        register_request_log,
         register_hosted_headers,
         partial(register_host_check, address=settings.address),
         partial(
@@ -97,6 +101,7 @@ def create_hosted_app(
     edition = HostedEdition(open_storage, member, note_use)
     app = build_shared_app(edition, values, guards)
     app.add_url_rule(LIVE_PATH, LIVE_ENDPOINT, live)
+    register_database_check(app, settings.health_key, checks or {})
     google = Google(
         app,
         settings.google_client_id,

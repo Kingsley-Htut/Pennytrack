@@ -14,6 +14,7 @@ services:
       PENNYTRACK_ADDRESS: localhost:8000
       # Without the start script these are empty, and nothing starts.
       PENNYTRACK_SECRET_KEY: ${PENNYTRACK_SECRET_KEY:-}
+      PENNYTRACK_HEALTH_KEY: ${PENNYTRACK_HEALTH_KEY:-}
       PENNYTRACK_GOOGLE_CLIENT_ID: ${PENNYTRACK_GOOGLE_CLIENT_ID:-}
       PENNYTRACK_GOOGLE_CLIENT_SECRET: ${PENNYTRACK_GOOGLE_CLIENT_SECRET:-}
       # The restricted login, never the administrator's (ADR 0035).

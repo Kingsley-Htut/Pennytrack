@@ -715,6 +715,8 @@ built on the shared part of the web app.
 | `postgres_drafts.py` | `PostgresDrafts`: the previewed import of an account, a CSV file or a complete export. Only the newest is kept, for an hour, and importing uses it up (ADR 0042, migration 0005). |
 | `request_database.py` | `RequestDatabase`: one transaction for each request. It first names its account, so that Postgres shows only those rows (ADR 0035), and is saved only after a success or with a new preview of an import, and a few connections kept ready (ADR 0034). Signing in borrows one without an account. |
 | `__main__.py` | `python -m pennytrack_hosted`: starts the server on the port the host names, and finishes running requests when the host asks it to stop. |
+| `health.py` | `/health/database`: whether both databases answer, and how fast, for whoever has the key (ADR 0049). |
+| `logs.py` | One line for each request, without who it was or what was asked for, and nothing that other packages say (ADR 0049). |
 | `healthcheck.py` | Asks `/health/live` from inside the container. |
 
 Its tables are made by `migrations/`, which the operator runs with

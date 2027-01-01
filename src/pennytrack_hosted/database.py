@@ -6,12 +6,15 @@ updating keeps the version that works. A newer one is fine: a migration keeps
 the website before it working, which may restart after the change.
 """
 
+import logging
 import threading
 
 import psycopg
 from psycopg import conninfo
 
 from pennytrack.repository import StorageError
+
+_LOGGER = logging.getLogger("pennytrack.database")
 
 # The newest migration this website needs. A test compares it with them.
 REQUIRED_VERSION = 11
@@ -118,7 +121,13 @@ class VersionCheck:
         """Check before a request uses the database, with a message for members."""
         try:
             self.run()
-        except (DatabaseVersionError, DatabaseLoginError, DatabaseUnreachableError):
+        except (
+            DatabaseVersionError,
+            DatabaseLoginError,
+            DatabaseUnreachableError,
+        ) as error:
+            # Their words are our own. They name no address and nobody.
+            _LOGGER.warning("%s", error)
             raise StorageError(
                 "PennyTrack cannot reach its data right now. Nothing was changed. "
                 "Please try again in a minute."

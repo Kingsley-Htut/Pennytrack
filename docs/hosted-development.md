@@ -58,7 +58,22 @@ zsh scripts/hosted_stop.zsh
   and they cannot reach the internet.
 - **The website** can be opened only from your own computer.
 
-To see what it writes, run `docker compose logs web`.
+To see what it writes, run `docker compose logs web`. Each request has one line, without
+who it was ([ADR 0049](decisions/0049-health-checks-and-logs.md)).
+
+## Ask whether it is well
+
+```bash
+zsh scripts/hosted_check.zsh
+```
+
+It says whether the website runs and whether both databases answer, and how long each
+took. For a website elsewhere, this asks for the address and the key, which it never
+shows:
+
+```bash
+.venv/bin/python scripts/check_website.py
+```
 
 ## Check the image
 
@@ -80,6 +95,7 @@ The website reads these from its environment and refuses to start without them.
 | `PENNYTRACK_SECRET_KEY` | A long random value that protects cookies and forms |
 | `PENNYTRACK_DATABASE_URL` | Where Postgres is, with the restricted login `pennytrack_app`. A database on another computer is always reached encrypted, and an address that turns encryption off is refused. |
 | `PENNYTRACK_DELETED_LIST_URL` | Where the list of deleted accounts is, with the login `pennytrack_recorder`. It must be on another server than the main database ([ADR 0048](decisions/0048-deleting-an-account.md)). |
+| `PENNYTRACK_HEALTH_KEY` | A long random value that lets the operator ask whether the databases answer. It must differ from the secret key. |
 | `PENNYTRACK_GOOGLE_CLIENT_ID` | The public name of the website's sign-in client at Google |
 | `PENNYTRACK_GOOGLE_CLIENT_SECRET` | The secret that proves to Google that a request comes from this website |
 | `PORT` | The port to listen on, 8000 if the host names none |
